@@ -1,14 +1,8 @@
-import { useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { Icon } from '../../components/Illustrations';
 import { robotModelInfo } from './content';
 import { ROBOT_MODELS, type RobotModel, type RobotState } from './model';
-import {
-  PuduRobotArt,
-  RobotStageLoading,
-  WorkstationArt,
-  WorkstationRoomBackdrop,
-} from './RobotArtwork';
+import { PuduRobotArt, WorkstationArt, WorkstationRoomBackdrop } from './RobotArtwork';
 import { RobotRiveActor } from './RobotRiveActor';
 
 interface WorkstationStageProps {
@@ -44,7 +38,6 @@ export function WorkstationStage({
   onTogglePower,
 }: WorkstationStageProps) {
   const reduced = Boolean(useReducedMotion());
-  const [riveStatus, setRiveStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
   // The single belly E-stop is the real power switch: depressed while resting, popped up while working.
   const estopPressed = !state.awake;
   const robotArt = (
@@ -63,7 +56,6 @@ export function WorkstationStage({
       <div className="robot-stage-backdrop" aria-hidden="true">
         <WorkstationRoomBackdrop className="robot-stage-room-svg" />
       </div>
-      {!reduced && <RobotStageLoading hidden={riveStatus !== 'loading'} />}
 
       <p className="sr-only" role="status" data-robot-status>
         {message}
@@ -89,7 +81,6 @@ export function WorkstationStage({
               alert={false}
               sleeping={!state.awake}
               fallback={robotArt}
-              onStatus={setRiveStatus}
             />
           )}
           <button

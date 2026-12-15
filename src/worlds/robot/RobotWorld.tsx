@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { motion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 import { AppHeader } from '../../components/AppHeader';
 import { Icon } from '../../components/Illustrations';
 import { appendSticker, pickAutoStickerSlot, type PhotoFrameId } from '../../game/memoryDecor';
@@ -18,9 +18,10 @@ import {
   type RobotAction,
   type RobotModel,
 } from './model';
-import { RobotJourneyArt, type RobotStickerKind } from './RobotArtwork';
+import { RobotJourneyArt, RobotStageLoading, type RobotStickerKind } from './RobotArtwork';
 import { ROBOT_POSE_PRESETS, type RobotPlacedSticker } from './RobotMemoryCard';
 import { RobotMemoryStudio } from './RobotMemoryStudio';
+import { RobotRivePool, type RobotRiveStatus } from './RobotRiveActor';
 import { useRobot } from './useRobot';
 import { WorkstationStage } from './WorkstationStage';
 
@@ -83,6 +84,7 @@ export default function RobotWorld({
   onGoHome,
 }: RobotWorldProps) {
   const { state, dispatch } = useRobot();
+  const reduced = Boolean(useReducedMotion());
   const heading = useRef<HTMLHeadingElement>(null);
   const yieldIndexRef = useRef(0);
   const chatterIndexRef = useRef(0);
@@ -91,6 +93,7 @@ export default function RobotWorld({
   const isSpeakingRef = useRef(false);
   isSpeakingRef.current = Boolean(audio.speaking);
 
+  const [rivePoolStatus, setRivePoolStatus] = useState<RobotRiveStatus>('loading');
   const [feedback, setFeedback] = useState('');
   const [captureStage, setCaptureStage] = useState<RobotCaptureStage>('idle');
   const [photoMode, setPhotoMode] = useState(false);
@@ -454,105 +457,108 @@ export default function RobotWorld({
           </div>
         </section>
         <div className="play-stage">
-          {captureStage !== 'idle' && (
-            <div
-              className={`camera-ceremony robot-count-overlay camera-ceremony-${captureStage}`}
-              aria-live="assertive"
-              aria-label="正在拍照留念"
-            >
-              <div className="camera-viewfinder" aria-hidden="true">
-                <span className="vf-corner vf-tl" />
-                <span className="vf-corner vf-tr" />
-                <span className="vf-corner vf-bl" />
-                <span className="vf-corner vf-br" />
-                <span className="vf-focus-ring" />
+          {!reduced && <RobotStageLoading hidden={rivePoolStatus !== 'loading'} />}
+          <RobotRivePool disabled={reduced} onStatus={setRivePoolStatus}>
+            {captureStage !== 'idle' && (
+              <div
+                className={`camera-ceremony robot-count-overlay camera-ceremony-${captureStage}`}
+                aria-live="assertive"
+                aria-label="正在拍照留念"
+              >
+                <div className="camera-viewfinder" aria-hidden="true">
+                  <span className="vf-corner vf-tl" />
+                  <span className="vf-corner vf-tr" />
+                  <span className="vf-corner vf-bl" />
+                  <span className="vf-corner vf-br" />
+                  <span className="vf-focus-ring" />
+                </div>
+                {(captureStage.startsWith('countdown-') || captureStage === 'cheese') && (
+                  <span
+                    key={captureStage}
+                    className={`camera-countdown-badge ${captureStage === 'cheese' ? 'camera-countdown-cheese' : ''}`}
+                  >
+                    {captureStage === 'countdown-3'
+                      ? '3'
+                      : captureStage === 'countdown-2'
+                        ? '2'
+                        : captureStage === 'countdown-1'
+                          ? '1'
+                          : '茄子！'}
+                  </span>
+                )}
+                {captureStage === 'flash' && <div className="camera-flash" />}
               </div>
-              {(captureStage.startsWith('countdown-') || captureStage === 'cheese') && (
-                <span
-                  key={captureStage}
-                  className={`camera-countdown-badge ${captureStage === 'cheese' ? 'camera-countdown-cheese' : ''}`}
-                >
-                  {captureStage === 'countdown-3'
-                    ? '3'
-                    : captureStage === 'countdown-2'
-                      ? '2'
-                      : captureStage === 'countdown-1'
-                        ? '1'
-                        : '茄子！'}
-                </span>
-              )}
-              {captureStage === 'flash' && <div className="camera-flash" />}
-            </div>
-          )}
-          {state.phase === 0 && (
-            <WorkstationStage
-              state={state}
-              message={message}
-              onSelectModel={handleSelectModel}
-              onWake={handleWake}
-              onTogglePower={handleTogglePower}
-            />
-          )}
-          {state.phase === 1 && (
-            <CorridorStage
-              state={state}
-              message={message}
-              onTriggerElevator={handleElevatorEvent}
-            />
-          )}
-          {state.phase === 2 && (
-            <AtriumStage
-              state={state}
-              message={message}
-              onToggleKidFollow={handleToggleKidFollow}
-              onSetKidFollow={handleSetKidFollow}
-              onArenaEvents={handleArenaEvents}
-              onTapRobotBody={handleTapRobotBody}
-              onToggleRobotPause={handleToggleRobotPause}
-              onReturnToElevator={handleReturnToElevator}
-              onSpeakYieldNow={handleSpeakYieldNow}
-              onObstacleCleared={handleObstacleCleared}
-              onSummon={handleSummon}
-            />
-          )}
-          {state.phase === 3 && !photoMode && (
-            <MaintenanceStage
-              state={state}
-              message={message}
-              onDoTask={handleDoMaintenance}
-              onOpenPhoto={startPhotoCountdown}
-            />
-          )}
-          {state.phase === 3 && photoMode && (
-            <RobotMemoryStudio
-              state={state}
-              date={date}
-              frame={photoFrame}
-              stickers={stickers}
-              selectedSticker={selectedSticker}
-              posePreset={posePreset}
-              photoNonce={photoNonce}
-              saving={saving}
-              feedback={feedback}
-              onSelectFrame={(next) => {
-                audio.playSfx('stamp');
-                setPhotoFrame(next);
-              }}
-              onStickerButton={handleStickerButton}
-              onStampAt={handleStampAt}
-              onClearStickers={() => {
-                audio.chime();
-                setStickers([]);
-                setSelectedSticker(null);
-              }}
-              onRobotBye={() => {
-                audio.playSfx('radarBeep');
-                speakLine('robot-bye');
-              }}
-              onRetake={startPhotoCountdown}
-              onSave={() => void handleSavePhoto()}
-            />
-          )}
+            )}
+            {state.phase === 0 && (
+              <WorkstationStage
+                state={state}
+                message={message}
+                onSelectModel={handleSelectModel}
+                onWake={handleWake}
+                onTogglePower={handleTogglePower}
+              />
+            )}
+            {state.phase === 1 && (
+              <CorridorStage
+                state={state}
+                message={message}
+                onTriggerElevator={handleElevatorEvent}
+              />
+            )}
+            {state.phase === 2 && (
+              <AtriumStage
+                state={state}
+                message={message}
+                onToggleKidFollow={handleToggleKidFollow}
+                onSetKidFollow={handleSetKidFollow}
+                onArenaEvents={handleArenaEvents}
+                onTapRobotBody={handleTapRobotBody}
+                onToggleRobotPause={handleToggleRobotPause}
+                onReturnToElevator={handleReturnToElevator}
+                onSpeakYieldNow={handleSpeakYieldNow}
+                onObstacleCleared={handleObstacleCleared}
+                onSummon={handleSummon}
+              />
+            )}
+            {state.phase === 3 && !photoMode && (
+              <MaintenanceStage
+                state={state}
+                message={message}
+                onDoTask={handleDoMaintenance}
+                onOpenPhoto={startPhotoCountdown}
+              />
+            )}
+            {state.phase === 3 && photoMode && (
+              <RobotMemoryStudio
+                state={state}
+                date={date}
+                frame={photoFrame}
+                stickers={stickers}
+                selectedSticker={selectedSticker}
+                posePreset={posePreset}
+                photoNonce={photoNonce}
+                saving={saving}
+                feedback={feedback}
+                onSelectFrame={(next) => {
+                  audio.playSfx('stamp');
+                  setPhotoFrame(next);
+                }}
+                onStickerButton={handleStickerButton}
+                onStampAt={handleStampAt}
+                onClearStickers={() => {
+                  audio.chime();
+                  setStickers([]);
+                  setSelectedSticker(null);
+                }}
+                onRobotBye={() => {
+                  audio.playSfx('radarBeep');
+                  speakLine('robot-bye');
+                }}
+                onRetake={startPhotoCountdown}
+                onSave={() => void handleSavePhoto()}
+              />
+            )}
+          </RobotRivePool>
         </div>
 
         <div className="journey-actions">

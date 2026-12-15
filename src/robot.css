@@ -324,10 +324,31 @@
 }
 
 .robot-rive-host,
+.robot-rive-slot,
 .robot-rive-layer {
   position: absolute;
   inset: 0;
   pointer-events: none;
+}
+
+/* Parking bay for pre-warmed Rive robot canvases (both cc1 & mt1).
+   Stays within the viewport (invisible, behind everything) so WebGL2 advances
+   past the initial splash at full frame rate; inactive instances pause once ready. */
+.robot-rive-parking {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: -1;
+  width: 224px;
+  height: 224px;
+  opacity: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.robot-rive-parking-slot {
+  position: absolute;
+  inset: 0;
 }
 
 /* Failure-fallback SVG fills the same square footprint as the Rive canvas. */

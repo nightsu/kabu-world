@@ -85,6 +85,8 @@ try {
 
     await page.getByRole('button', { name: '去看扫地机器人' }).click();
     await page.getByRole('heading', { name: '工作站出发' }).waitFor();
+    // Wait once for the unified world-level loading curtain to finish pre-warming both models.
+    await page.locator('.robot-stage-loading.is-hidden').waitFor({ timeout: 10000 });
     await assertSingleScreen(page, '.robot-setup-dock');
 
     // Phase 0: Model, light, wake
@@ -95,6 +97,40 @@ try {
       window.playedAudio.some((src) => src.includes('/robot-wake') && !src.includes('wide')),
     );
     await page.getByRole('button', { name: '选择小度' }).click();
+    // Switching models must be instant with zero repeated loading curtain.
+    assert.equal(
+      await page.locator('.robot-stage-loading:not(.is-hidden)').count(),
+      0,
+      'Switching robot models must not re-show the loading curtain',
+    );
+    assert.equal(
+      await page.locator('.workstation-robot-btn .robot-rive-layer[data-ready="true"]').count(),
+      1,
+      'Switched model Rive canvas is immediately ready in stage slot',
+    );
+    // Verify the switched Rive canvas is genuinely past the black Rive splash (not a black box).
+    const switchedPastSplash = await page.evaluate(() => {
+      const canvas = document.querySelector('.workstation-robot-btn .robot-rive-layer canvas');
+      if (!canvas || !canvas.width || !canvas.height) return false;
+      const probe = document.createElement('canvas');
+      probe.width = 16;
+      probe.height = 16;
+      const ctx = probe.getContext('2d');
+      ctx.drawImage(canvas, 0, 0, 16, 16);
+      const { data } = ctx.getImageData(0, 0, 16, 16);
+      const px = (x, y) => {
+        const i = (y * 16 + x) * 4;
+        return [data[i], data[i + 1], data[i + 2], data[i + 3]];
+      };
+      const corners = [px(1, 1), px(14, 1), px(1, 14), px(14, 14)];
+      const isBlackOpaque = ([r, g, b, a]) => a > 220 && r < 18 && g < 18 && b < 18;
+      return !corners.every(isBlackOpaque);
+    });
+    assert.equal(
+      switchedPastSplash,
+      true,
+      'Switched model Rive canvas must already be past the black Rive splash screen',
+    );
     await page.getByRole('button', { name: '再和机器人打个招呼' }).click();
     await page.waitForFunction(() =>
       window.playedAudio.some((src) => src.includes('robot-wake-wide')),
@@ -126,14 +162,34 @@ try {
     // Phase 2: Eye-level 2.5D Mall Atrium (body buttons + E-stop + elevator floor switching)
     await page.getByRole('button', { name: '去二楼大厅' }).click();
     await page.getByRole('heading', { name: '二楼大厅巡航' }).waitFor();
+    assert.equal(
+      await page.locator('.robot-stage-loading:not(.is-hidden)').count(),
+      0,
+      'Advancing to Atrium stage must not re-show the loading curtain',
+    );
+    assert.equal(
+      await page.locator('.arena-robot-btn .robot-rive-layer[data-ready="true"]').count(),
+      1,
+      'Atrium stage immediately receives the pre-warmed Rive canvas',
+    );
 
-    // Test Red E-Stop slap button pauses & resumes cleaning
+    // Test Red E-Stop slap button pauses & resumes cleaning with matching voice lines
+    const beforeEstopCount = await page.evaluate(() => window.playedAudio.length);
     await page.getByRole('button', { name: '拍下肚子上的开关' }).click({ force: true });
     await page
       .locator('.arena-robot-btn[data-robot-mode="paused"][data-estop-pressed="true"]')
       .waitFor();
+    await page.waitForFunction(
+      (start) => window.playedAudio.slice(start).some((src) => src.includes('robot-power-pause')),
+      beforeEstopCount,
+    );
+    const beforeResumeCount = await page.evaluate(() => window.playedAudio.length);
     await page.getByRole('button', { name: '再拍一下肚子上的开关' }).click({ force: true });
     await page.locator('.arena-robot-btn[data-estop-pressed="false"]').waitFor();
+    await page.waitForFunction(
+      (start) => window.playedAudio.slice(start).some((src) => src.includes('robot-resume')),
+      beforeResumeCount,
+    );
 
     // Test clicking background elevator returns to Phase 1 keeping floor = 2, then down to 1F
     if (viewport.width === 1280) {

@@ -27,7 +27,6 @@ import {
   MallBackdropSvg,
   ObstacleArt,
   PuduRobotArt,
-  RobotStageLoading,
   type RobotExpression,
 } from './RobotArtwork';
 import { RobotRiveActor } from './RobotRiveActor';
@@ -80,7 +79,6 @@ export function AtriumStage({
   onSummon,
 }: AtriumStageProps) {
   const reduced = Boolean(useReducedMotion());
-  const [riveStatus, setRiveStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [arena, setArena] = useState<ArenaState>(() => createInitialArena());
   const [boardOpen, setBoardOpen] = useState(false);
   const [preview, setPreview] = useState('');
@@ -247,12 +245,11 @@ export function AtriumStage({
 
   function handleRobotButtonToggle(event: MouseEvent<HTMLButtonElement>) {
     event.stopPropagation();
-    let nextPaused = false;
-    setArena((prev) => {
-      const res = toggleRobotPause(prev, 'estop');
-      nextPaused = res.paused;
-      return res.arena;
-    });
+    // Compute the next paused state synchronously from current arena; React 18/19
+    // defers functional updater callbacks until render, so mutating a local variable
+    // inside `setArena((prev) => ...)` leaves it at its initial value (`false`).
+    const nextPaused = arena.robot.mode !== 'paused';
+    setArena((prev) => toggleRobotPause(prev, 'estop').arena);
     pulseSignal(nextPaused ? 'yield' : 'sound', nextPaused ? 1900 : 1200);
     onToggleRobotPause(nextPaused);
   }
@@ -284,14 +281,10 @@ export function AtriumStage({
       onObstacleCleared('kid');
       return;
     }
-    let clearedKind: ObstacleKind | null = null;
-    setArena((prev) => {
-      const res = dismissObstacle(prev, id);
-      clearedKind = res.cleared?.kind ?? null;
-      return res.arena;
-    });
-    if (clearedKind) {
-      onObstacleCleared(clearedKind);
+    const existing = arena.obstacles.find((o) => o.id === id && o.status !== 'clearing');
+    setArena((prev) => dismissObstacle(prev, id).arena);
+    if (existing) {
+      onObstacleCleared(existing.kind);
     }
   }
 
@@ -302,7 +295,6 @@ export function AtriumStage({
       <p className="sr-only" role="status" data-robot-status>
         {message}
       </p>
-      {!reduced && <RobotStageLoading hidden={riveStatus !== 'loading'} />}
 
       {/* Eye-level 2.5D Mall Atrium Stage */}
       <div
@@ -516,7 +508,6 @@ export function AtriumStage({
               lookX={lookTargetX}
               lookY={lookTargetY}
               fallback={robotArt}
-              onStatus={setRiveStatus}
             />
           )}
           <button

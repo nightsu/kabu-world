@@ -237,27 +237,44 @@ export function MaintenanceStage({ state, message, onDoTask, onOpenPhoto }: Main
           }}
           transition={reduced ? { duration: 0.08 } : { duration: 0.95, ease: [0.25, 0.1, 0.25, 1] }}
         >
-          <PuduRobotArt
-            model={state.model}
-            expression={
-              activeTask === 'refill' || activeTask === 'drain'
-                ? 'happy'
-                : docked
-                  ? 'sleep'
-                  : refilled
-                    ? 'happy'
-                    : 'working'
-            }
-            waterLevel={robotWater}
-            brushAngle={activeTask === 'drain' ? 140 : 0}
-          />
-          {!reduced && (
+          {reduced ? (
+            <PuduRobotArt
+              model={state.model}
+              expression={
+                activeTask === 'refill' || activeTask === 'drain'
+                  ? 'happy'
+                  : docked
+                    ? 'sleep'
+                    : refilled
+                      ? 'happy'
+                      : 'working'
+              }
+              waterLevel={robotWater}
+              brushAngle={activeTask === 'drain' ? 140 : 0}
+            />
+          ) : (
             <RobotRiveActor
               model={state.model}
               paused={activeTask !== 'drain'}
               estopPressed={false}
               alert={false}
               sleeping={docked && !activeTask}
+              fallback={
+                <PuduRobotArt
+                  model={state.model}
+                  expression={
+                    activeTask === 'refill' || activeTask === 'drain'
+                      ? 'happy'
+                      : docked
+                        ? 'sleep'
+                        : refilled
+                          ? 'happy'
+                          : 'working'
+                  }
+                  waterLevel={robotWater}
+                  brushAngle={activeTask === 'drain' ? 140 : 0}
+                />
+              }
             />
           )}
           {docked && (

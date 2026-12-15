@@ -1,4 +1,14 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import { createPortal } from 'react-dom';
 import { useRive } from '@rive-app/react-webgl2';
 import {
   initRiveRuntime,
@@ -6,7 +16,7 @@ import {
   preloadRiveAssets,
   waitForFirstRiveFrame,
 } from '../../lib/riveLoader';
-import type { RobotModel } from './model';
+import { ROBOT_MODELS, type RobotModel } from './model';
 
 const publishedRobotRive = import.meta.glob<string>('../../assets/rive/robot-actors.riv', {
   eager: true,
@@ -22,20 +32,49 @@ export function preloadRobotRiveAssets(): Promise<void> {
   return preloadRiveAssets([robotRiveUrl]);
 }
 
-interface RobotRiveActorProps {
-  model: RobotModel;
+export type RobotRiveStatus = 'loading' | 'ready' | 'failed';
+
+export interface RobotRivePose {
   paused: boolean;
   estopPressed: boolean;
   alert: boolean;
   sleeping: boolean;
   lookX?: number;
   lookY?: number;
+}
+
+export interface RobotRiveActorProps extends RobotRivePose {
+  model: RobotModel;
   className?: string;
   /** Rendered only if Rive genuinely fails (or is unavailable) — never as a loading placeholder. */
   fallback?: ReactNode;
   /** Reports load progress so the stage can show a loading curtain until Rive is ready. */
-  onStatus?: (status: 'loading' | 'ready' | 'failed') => void;
+  onStatus?: (status: RobotRiveStatus) => void;
 }
+
+const DEFAULT_POSE: RobotRivePose = {
+  paused: true,
+  estopPressed: false,
+  alert: false,
+  sleeping: false,
+  lookX: 0,
+  lookY: 0,
+};
+
+interface PooledAttachment {
+  model: RobotModel;
+  host: HTMLElement;
+  pose: RobotRivePose;
+}
+
+interface RobotRivePoolContextValue {
+  status: RobotRiveStatus;
+  attach: (attachment: PooledAttachment) => void;
+  updatePose: (host: HTMLElement, model: RobotModel, pose: RobotRivePose) => void;
+  detach: (host: HTMLElement) => void;
+}
+
+const RobotRivePoolContext = createContext<RobotRivePoolContextValue | null>(null);
 
 function RobotRiveCanvas({
   buffer,
@@ -46,9 +85,17 @@ function RobotRiveCanvas({
   sleeping,
   lookX = 0,
   lookY = 0,
+  active = true,
+  target,
   fallback,
   onStatus,
-}: Omit<RobotRiveActorProps, 'className'> & { buffer: ArrayBuffer }) {
+}: Omit<RobotRiveActorProps, 'className'> & {
+  buffer: ArrayBuffer;
+  /** When false, pauses rendering once past the initial Rive splash to save GPU. */
+  active?: boolean;
+  /** Current portal host element; changing it triggers a resize to fit the new stage slot. */
+  target?: HTMLElement | null;
+}) {
   const [loaded, setLoaded] = useState(false);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -64,24 +111,55 @@ function RobotRiveCanvas({
       onLoad: () => setLoaded(true),
       onLoadError: () => setFailed(true),
     },
-    { useOffscreenRenderer: true },
+    { useOffscreenRenderer: true, shouldUseIntersectionObserver: false },
   );
 
   const vm = loaded ? rive?.viewModelInstance : undefined;
 
   useEffect(() => {
     if (!loaded || !rive || !vm || failed) return;
-    let active = true;
+    let mounted = true;
     void waitForFirstRiveFrame(rive, requestAnimationFrame, {
       canvas,
       expectOpaqueStage: false,
     }).then(() => {
-      if (active) setReady(true);
+      if (mounted) setReady(true);
     });
     return () => {
-      active = false;
+      mounted = false;
     };
   }, [loaded, rive, vm, canvas, failed]);
+
+  useEffect(() => {
+    if (!loaded || !rive || failed) return;
+    // Let unready instances advance silently past the initial Rive splash while parked,
+    // then pause inactive instances to save GPU until they are shown on stage.
+    if (!active && ready) {
+      rive.pause();
+      return;
+    }
+    rive.resizeDrawingSurfaceToCanvas();
+    if (!rive.isPlaying) rive.play('MainSM');
+    const frame = window.requestAnimationFrame(() => {
+      rive.resizeDrawingSurfaceToCanvas();
+      if (!rive.isPlaying) rive.play('MainSM');
+      rive.drawFrame();
+    });
+    const observer =
+      typeof ResizeObserver !== 'undefined' && canvas?.parentElement
+        ? new ResizeObserver(() => {
+            rive.resizeDrawingSurfaceToCanvas();
+            rive.drawFrame();
+          })
+        : undefined;
+    if (observer && canvas?.parentElement) {
+      observer.observe(canvas.parentElement);
+    }
+    return () => {
+      window.cancelAnimationFrame(frame);
+      observer?.disconnect();
+    };
+  }, [loaded, rive, canvas, active, ready, failed, target]);
 
   useEffect(() => {
     if (!vm || failed) return;
@@ -99,7 +177,10 @@ function RobotRiveCanvas({
     setBool('isSleeping', sleeping);
     setNum('lookX', Math.max(-1, Math.min(1, lookX)));
     setNum('lookY', Math.max(-1, Math.min(1, lookY)));
-  }, [vm, failed, paused, estopPressed, alert, sleeping, lookX, lookY]);
+    if (active && ready) {
+      rive?.drawFrame();
+    }
+  }, [vm, rive, failed, active, ready, paused, estopPressed, alert, sleeping, lookX, lookY]);
 
   useEffect(() => {
     onStatus?.(failed ? 'failed' : ready ? 'ready' : 'loading');
@@ -108,18 +189,193 @@ function RobotRiveCanvas({
   if (failed) return <>{fallback ?? null}</>;
 
   return (
-    <div className="robot-rive-layer" data-ready={ready} aria-hidden="true">
+    <div className="robot-rive-layer" data-ready={ready && active} aria-hidden="true">
       <RiveComponent />
     </div>
   );
 }
 
 /**
- * Optional compiled Rive robot renderer: activates automatically once
- * `npm run rive:robot` publishes `src/assets/rive/robot-actors.riv`.
+ * World-level persistent pool that pre-warms both `cc1` and `mt1` Rive instances once
+ * when entering the Robot world, then teleports the active instance into whichever stage
+ * mounts `<RobotRiveActor>`. Switching models or advancing between stages is instant with
+ * zero re-initialization or repeated loading curtains.
  */
-export function RobotRiveActor(props: RobotRiveActorProps) {
+export function RobotRivePool({
+  disabled = false,
+  onStatus,
+  children,
+}: {
+  disabled?: boolean;
+  onStatus?: (status: RobotRiveStatus) => void;
+  children: ReactNode;
+}) {
   const [buffer, setBuffer] = useState<ArrayBuffer | null>(null);
+  const [bufferFailed, setBufferFailed] = useState(false);
+  const [modelStatuses, setModelStatuses] = useState<Record<RobotModel, RobotRiveStatus>>({
+    cc1: 'loading',
+    mt1: 'loading',
+  });
+  const [attachment, setAttachment] = useState<PooledAttachment | null>(null);
+  const parkingRefs = useRef<Record<RobotModel, HTMLDivElement | null>>({
+    cc1: null,
+    mt1: null,
+  });
+
+  useEffect(() => {
+    if (disabled || !robotRiveUrl) return;
+    let active = true;
+    void initRiveRuntime()
+      .then(() => loadRiveBuffer(robotRiveUrl))
+      .then((loaded) => {
+        if (active) setBuffer(loaded);
+      })
+      .catch(() => {
+        if (active) setBufferFailed(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [disabled]);
+
+  const status: RobotRiveStatus = useMemo(() => {
+    if (disabled) return 'ready';
+    if (!robotRiveUrl || bufferFailed) return 'failed';
+    if (!buffer) return 'loading';
+    const statuses = ROBOT_MODELS.map((m) => modelStatuses[m]);
+    if (statuses.some((s) => s === 'loading')) return 'loading';
+    if (statuses.every((s) => s === 'failed')) return 'failed';
+    return 'ready';
+  }, [disabled, buffer, bufferFailed, modelStatuses]);
+
+  useEffect(() => {
+    onStatus?.(status);
+  }, [status, onStatus]);
+
+  const contextValue = useMemo<RobotRivePoolContextValue>(
+    () => ({
+      status,
+      attach: (next) => {
+        setAttachment(next);
+      },
+      updatePose: (host, model, pose) => {
+        setAttachment((prev) => {
+          if (prev && prev.host !== host) return prev;
+          return { host, model, pose };
+        });
+      },
+      detach: (host) => {
+        setAttachment((prev) => (prev?.host === host ? null : prev));
+      },
+    }),
+    [status],
+  );
+
+  const reportModelStatus = useMemo(
+    () => ({
+      cc1: (next: RobotRiveStatus) =>
+        setModelStatuses((prev) => (prev.cc1 === next ? prev : { ...prev, cc1: next })),
+      mt1: (next: RobotRiveStatus) =>
+        setModelStatuses((prev) => (prev.mt1 === next ? prev : { ...prev, mt1: next })),
+    }),
+    [],
+  );
+
+  return (
+    <RobotRivePoolContext.Provider value={contextValue}>
+      {children}
+      {!disabled && robotRiveUrl && (
+        <div className="robot-rive-parking" aria-hidden="true">
+          {ROBOT_MODELS.map((model) => (
+            <div
+              key={model}
+              className="robot-rive-parking-slot"
+              ref={(el) => {
+                parkingRefs.current[model] = el;
+              }}
+            />
+          ))}
+        </div>
+      )}
+      {!disabled &&
+        buffer &&
+        ROBOT_MODELS.map((model) => {
+          const isAttached = attachment?.model === model && attachment.host.isConnected;
+          const target = isAttached ? attachment.host : parkingRefs.current[model];
+          if (!target) return null;
+          const pose = isAttached ? attachment.pose : DEFAULT_POSE;
+          return (
+            <RobotRivePoolEntry
+              key={model}
+              buffer={buffer}
+              model={model}
+              pose={pose}
+              active={isAttached}
+              target={target}
+              onStatus={reportModelStatus[model]}
+            />
+          );
+        })}
+    </RobotRivePoolContext.Provider>
+  );
+}
+
+/**
+ * Keeps a single `<RobotRiveCanvas>` mounted in a stable off-DOM container and moves
+ * that DOM node between the parking bay and the active stage host, so WebGL2/Rive is
+ * initialized strictly once per model for the entire lifetime of RobotWorld.
+ */
+function RobotRivePoolEntry({
+  buffer,
+  model,
+  pose,
+  active,
+  target,
+  onStatus,
+}: {
+  buffer: ArrayBuffer;
+  model: RobotModel;
+  pose: RobotRivePose;
+  active: boolean;
+  target: HTMLElement;
+  onStatus: (status: RobotRiveStatus) => void;
+}) {
+  const [slot] = useState<HTMLDivElement>(() => {
+    const el = document.createElement('div');
+    el.className = 'robot-rive-slot';
+    return el;
+  });
+
+  useLayoutEffect(() => {
+    target.appendChild(slot);
+    return () => {
+      if (slot.parentNode === target) {
+        target.removeChild(slot);
+      }
+    };
+  }, [slot, target]);
+
+  return createPortal(
+    <RobotRiveCanvas
+      buffer={buffer}
+      model={model}
+      paused={pose.paused}
+      estopPressed={pose.estopPressed}
+      alert={pose.alert}
+      sleeping={pose.sleeping}
+      lookX={pose.lookX}
+      lookY={pose.lookY}
+      active={active}
+      target={target}
+      onStatus={onStatus}
+    />,
+    slot,
+  );
+}
+
+function StandaloneRobotRiveActor(props: RobotRiveActorProps) {
+  const [buffer, setBuffer] = useState<ArrayBuffer | null>(null);
+  const [bufferFailed, setBufferFailed] = useState(false);
 
   useEffect(() => {
     if (!robotRiveUrl) return;
@@ -129,18 +385,20 @@ export function RobotRiveActor(props: RobotRiveActorProps) {
       .then((loaded) => {
         if (active) setBuffer(loaded);
       })
-      .catch(() => undefined);
+      .catch(() => {
+        if (active) setBufferFailed(true);
+      });
     return () => {
       active = false;
     };
   }, []);
 
   useEffect(() => {
-    if (!robotRiveUrl) props.onStatus?.('failed');
+    if (!robotRiveUrl || bufferFailed) props.onStatus?.('failed');
     else if (!buffer) props.onStatus?.('loading');
-  }, [buffer, props.onStatus]);
+  }, [buffer, bufferFailed, props.onStatus]);
 
-  if (!robotRiveUrl) return <>{props.fallback ?? null}</>;
+  if (!robotRiveUrl || bufferFailed) return <>{props.fallback ?? null}</>;
   if (!buffer) return null;
 
   return (
@@ -160,4 +418,71 @@ export function RobotRiveActor(props: RobotRiveActorProps) {
       />
     </div>
   );
+}
+
+/**
+ * Optional compiled Rive robot renderer: activates automatically once
+ * `npm run rive:robot` publishes `src/assets/rive/robot-actors.riv`.
+ * When rendered inside `<RobotRivePool>`, reuses the pre-warmed persistent Rive
+ * instance across model switches and stage transitions without re-loading.
+ */
+export function RobotRiveActor(props: RobotRiveActorProps) {
+  const pool = useContext(RobotRivePoolContext);
+  const hostRef = useRef<HTMLDivElement | null>(null);
+
+  useLayoutEffect(() => {
+    if (!pool || !hostRef.current) return;
+    const host = hostRef.current;
+    pool.attach({
+      model: props.model,
+      host,
+      pose: {
+        paused: props.paused,
+        estopPressed: props.estopPressed,
+        alert: props.alert,
+        sleeping: props.sleeping,
+        lookX: props.lookX,
+        lookY: props.lookY,
+      },
+    });
+    return () => {
+      pool.detach(host);
+    };
+  }, [pool]);
+
+  useEffect(() => {
+    if (!pool || !hostRef.current) return;
+    pool.updatePose(hostRef.current, props.model, {
+      paused: props.paused,
+      estopPressed: props.estopPressed,
+      alert: props.alert,
+      sleeping: props.sleeping,
+      lookX: props.lookX,
+      lookY: props.lookY,
+    });
+  }, [
+    pool,
+    props.model,
+    props.paused,
+    props.estopPressed,
+    props.alert,
+    props.sleeping,
+    props.lookX,
+    props.lookY,
+  ]);
+
+  useEffect(() => {
+    if (!pool) return;
+    props.onStatus?.(pool.status);
+  }, [pool, pool?.status, props.onStatus]);
+
+  if (!pool) {
+    return <StandaloneRobotRiveActor {...props} />;
+  }
+
+  if (pool.status === 'failed') {
+    return <>{props.fallback ?? null}</>;
+  }
+
+  return <div ref={hostRef} className={`robot-rive-host ${props.className ?? ''}`} />;
 }
