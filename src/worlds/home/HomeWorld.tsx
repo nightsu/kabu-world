@@ -120,6 +120,11 @@ export function HomeWorld({
           </div>
         </div>
       </main>
+      <footer className="home-filing">
+        <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">
+          京ICP备2026088662号-1
+        </a>
+      </footer>
     </div>
   );
 }
