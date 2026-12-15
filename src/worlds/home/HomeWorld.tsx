@@ -124,6 +124,14 @@ export function HomeWorld({
         <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">
           京ICP备2026088662号-1
         </a>
+        <a
+          href="https://beian.mps.gov.cn/#/query/webSearch?code=11010802051750"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <img src="./police-filing.png" width="18" height="20" alt="" />
+          京公网安备11010802051750号
+        </a>
       </footer>
     </div>
   );
