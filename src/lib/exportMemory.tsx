@@ -51,6 +51,8 @@ export async function exportMemory(
   stagePhoto?: string,
   options?: {
     daisies?: Partial<Record<Animal, boolean>>;
+    standingAnimals?: Partial<Record<Animal, boolean>>;
+    animalOffsets?: Partial<Record<Animal, number>>;
     frame?: PhotoFrameId;
     stickers?: readonly PlacedSticker[];
     showRainbow?: boolean;
@@ -62,6 +64,8 @@ export async function exportMemory(
       <MemoryCard
         portraits={portraits}
         daisies={options?.daisies}
+        standingAnimals={options?.standingAnimals}
+        animalOffsets={options?.animalOffsets}
         stagePhoto={stagePhoto}
         state={state}
         date={date}

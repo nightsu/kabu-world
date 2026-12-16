@@ -1672,18 +1672,21 @@ main {
 }
 .picnic-scene .animal-rabbit,
 .picnic-scene.phase-2 .animal-rabbit {
-  left: calc(50% - var(--art-h) * 0.315);
+  left: calc(50% - var(--art-h) * 0.315 + var(--walk-x, 0%));
   width: calc(var(--art-h) * 0.295);
 }
 .picnic-scene .animal-bear,
 .picnic-scene.phase-2 .animal-bear {
-  left: 50%;
+  left: calc(50% + var(--walk-x, 0%));
   width: calc(var(--art-h) * 0.312);
 }
 .picnic-scene .animal-squirrel,
 .picnic-scene.phase-2 .animal-squirrel {
-  left: calc(50% + var(--art-h) * 0.315);
+  left: calc(50% + var(--art-h) * 0.315 + var(--walk-x, 0%));
   width: calc(var(--art-h) * 0.282);
+}
+.picnic-scene.phase-2 .animal {
+  touch-action: none;
 }
 .picnic-scene .serving-plate {
   bottom: -21%;
@@ -2035,17 +2038,17 @@ main {
   }
   .picnic-scene .animal-rabbit,
   .picnic-scene.phase-2 .animal-rabbit {
-    left: 26%;
+    left: calc(26% + var(--walk-x, 0%));
     width: clamp(78px, 23cqw, 114px);
   }
   .picnic-scene .animal-bear,
   .picnic-scene.phase-2 .animal-bear {
-    left: 50%;
+    left: calc(50% + var(--walk-x, 0%));
     width: clamp(84px, 25cqw, 122px);
   }
   .picnic-scene .animal-squirrel,
   .picnic-scene.phase-2 .animal-squirrel {
-    left: 74%;
+    left: calc(74% + var(--walk-x, 0%));
     width: clamp(74px, 22cqw, 108px);
   }
   .picnic-scene .serving-plate {
@@ -2236,15 +2239,15 @@ main {
     width: calc(var(--art-h) * 0.295);
   }
   .picnic-scene.phase-2 .animal-rabbit {
-    left: calc(50% - var(--art-h) * 0.315);
+    left: calc(50% - var(--art-h) * 0.315 + var(--walk-x, 0%));
     width: calc(var(--art-h) * 0.295);
   }
   .picnic-scene.phase-2 .animal-bear {
-    left: 50%;
+    left: calc(50% + var(--walk-x, 0%));
     width: calc(var(--art-h) * 0.312);
   }
   .picnic-scene.phase-2 .animal-squirrel {
-    left: calc(50% + var(--art-h) * 0.315);
+    left: calc(50% + var(--art-h) * 0.315 + var(--walk-x, 0%));
     width: calc(var(--art-h) * 0.282);
   }
   .picnic-scene.phase-2 .serving-plate {
@@ -2392,17 +2395,17 @@ main {
   }
   .picnic-scene .animal-rabbit,
   .picnic-scene.phase-2 .animal-rabbit {
-    left: calc(50% - var(--art-h) * 0.315);
+    left: calc(50% - var(--art-h) * 0.315 + var(--walk-x, 0%));
     width: calc(var(--art-h) * 0.295);
   }
   .picnic-scene .animal-bear,
   .picnic-scene.phase-2 .animal-bear {
-    left: 50%;
+    left: calc(50% + var(--walk-x, 0%));
     width: calc(var(--art-h) * 0.312);
   }
   .picnic-scene .animal-squirrel,
   .picnic-scene.phase-2 .animal-squirrel {
-    left: calc(50% + var(--art-h) * 0.315);
+    left: calc(50% + var(--art-h) * 0.315 + var(--walk-x, 0%));
     width: calc(var(--art-h) * 0.282);
   }
   .picnic-scene .serving-plate {

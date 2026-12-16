@@ -230,6 +230,23 @@ try {
     await assertOneScreen(page);
     await page.getByRole('button', { name: '和小青蛙玩', exact: true }).click();
     await page.getByRole('button', { name: '和小猫头鹰玩', exact: true }).click();
+    assert.equal(
+      await page.locator('.animal-rabbit').getAttribute('data-standing'),
+      'true',
+      'Tapping owl companion in Phase 2 invites all meadow friends to stand up and dance',
+    );
+    for (const animal of ['rabbit', 'bear', 'squirrel']) {
+      const box = await page.locator(`.animal-${animal}`).boundingBox();
+      await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.45);
+      await page.mouse.down();
+      await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.45 + 32, { steps: 5 });
+      await page.mouse.up();
+      assert.equal(
+        await page.locator(`.animal-${animal}`).getAttribute('data-standing'),
+        'false',
+        `Swipe-down sits ${animal} cozily back down`,
+      );
+    }
     await page.getByRole('button', { name: '小兔', exact: true }).click();
     assert.equal(await page.locator('.animal-rabbit .animal-playing').count(), 1);
     const rabbitBox = await page.locator('.animal-rabbit').boundingBox();
@@ -248,7 +265,7 @@ try {
       /摸摸长耳朵/,
       'Repeated head tap rotates to a different line',
     );
-    await page.locator('.reaction-bubble').waitFor();
+    await page.locator('.animal-rabbit .reaction-bubble').waitFor();
     await page.mouse.click(
       rabbitBox.x + rabbitBox.width * 0.5,
       rabbitBox.y + rabbitBox.height * 0.45,
@@ -838,12 +855,96 @@ try {
     'true',
     'Live drag-feeding favorite food triggers peer celebration',
   );
+  assert.equal(
+    await live.locator('.animal-bear').getAttribute('data-standing'),
+    'true',
+    'Feeding favorite food pops Bear up onto two standing plush legs',
+  );
 
-  // Verify live Rive showDaisy flower crown renders visibly on puppet canvas
+  // Verify swipe-up-to-stand, horizontal meadow walk-drag, and swipe-down-to-sit on live Rive puppet
   const rabbitPuppetCanvas = live.locator(
     '.animal-rabbit .puppet-canvas[data-ready="true"] canvas',
   );
   await rabbitPuppetCanvas.waitFor();
+  assert.equal(await live.locator('.animal-rabbit').getAttribute('data-standing'), 'false');
+  await live.waitForTimeout(260);
+  const rabbitSeatedShot = await rabbitPuppetCanvas.screenshot();
+
+  const liveRabbitBox = await live.locator('.animal-rabbit').boundingBox();
+  await live.mouse.move(
+    liveRabbitBox.x + liveRabbitBox.width * 0.5,
+    liveRabbitBox.y + liveRabbitBox.height * 0.65,
+  );
+  await live.mouse.down();
+  await live.mouse.move(
+    liveRabbitBox.x + liveRabbitBox.width * 0.5,
+    liveRabbitBox.y + liveRabbitBox.height * 0.65 - 38,
+    { steps: 6 },
+  );
+  await live.mouse.up();
+  assert.equal(
+    await live.locator('.animal-rabbit').getAttribute('data-standing'),
+    'true',
+    'Upward swipe stands Rabbit up on two legs',
+  );
+  await live.waitForTimeout(350);
+  const rabbitStandingShot = await rabbitPuppetCanvas.screenshot();
+  assert.ok(
+    !rabbitSeatedShot.equals(rabbitStandingShot),
+    'Live Rabbit Rive canvas renders distinct upright bipedal standing posture',
+  );
+
+  // Drag Rabbit horizontally to walk across the meadow
+  const beforeWalkBox = await live.locator('.animal-rabbit').boundingBox();
+  await live.mouse.move(
+    beforeWalkBox.x + beforeWalkBox.width * 0.5,
+    beforeWalkBox.y + beforeWalkBox.height * 0.55,
+  );
+  await live.mouse.down();
+  await live.mouse.move(
+    beforeWalkBox.x + beforeWalkBox.width * 0.5 + 64,
+    beforeWalkBox.y + beforeWalkBox.height * 0.55,
+    { steps: 8 },
+  );
+  assert.equal(
+    await live.locator('.animal-rabbit').getAttribute('data-walking'),
+    'true',
+    'Horizontal drag activates bipedal WalkLayer',
+  );
+  await live.mouse.up();
+  assert.equal(
+    await live.locator('.animal-rabbit').getAttribute('data-walking'),
+    'false',
+    'Releasing horizontal walk stops WalkLayer while keeping standing spot',
+  );
+  const afterWalkBox = await live.locator('.animal-rabbit').boundingBox();
+  assert.ok(
+    afterWalkBox.x - beforeWalkBox.x > 35,
+    'Horizontal walk shifts Rabbit smoothly across the meadow',
+  );
+  await live.screenshot({ path: join(output, 'standing-live-1280.png') });
+
+  // Swipe down on Bear to test sitting cozily back down, while leaving Rabbit proudly standing for the souvenir photo!
+  const standingBearBox = await live.locator('.animal-bear').boundingBox();
+  await live.mouse.move(
+    standingBearBox.x + standingBearBox.width * 0.5,
+    standingBearBox.y + standingBearBox.height * 0.45,
+  );
+  await live.mouse.down();
+  await live.mouse.move(
+    standingBearBox.x + standingBearBox.width * 0.5,
+    standingBearBox.y + standingBearBox.height * 0.45 + 38,
+    { steps: 6 },
+  );
+  await live.mouse.up();
+  assert.equal(
+    await live.locator('.animal-bear').getAttribute('data-standing'),
+    'false',
+    'Downward swipe sits Bear cozily back down',
+  );
+  await live.waitForTimeout(300);
+
+  // Verify live Rive showDaisy flower crown renders visibly on puppet canvas
   const beforeDaisyShot = await rabbitPuppetCanvas.screenshot();
   await live.getByRole('button', { name: '给好朋友戴小雏菊花朵', exact: true }).click();
   await live.waitForTimeout(550);

@@ -128,6 +128,7 @@ function PicnicStageCanvas({
   buffer,
   state,
   daisy,
+  animalOffsets = {},
   paused,
   reducedMotion,
   puppets,
@@ -136,6 +137,7 @@ function PicnicStageCanvas({
   buffer: ArrayBuffer;
   state: PicnicState;
   daisy: boolean;
+  animalOffsets?: Partial<Record<Animal, number>>;
   paused: boolean;
   reducedMotion: boolean;
   puppets: Puppets;
@@ -307,7 +309,9 @@ function PicnicStageCanvas({
               const puppetCanvas = puppets[animal]?.captureCenteredCanvas?.();
               if (puppetCanvas) {
                 const slot = slots[animal];
-                ctx.drawImage(puppetCanvas, slot.x, slot.y, slot.w, slot.h);
+                const offsetPx = ((animalOffsets[animal] ?? 0) / 100) * 1200;
+                const drawX = Math.max(120, Math.min(845, slot.x + offsetPx));
+                ctx.drawImage(puppetCanvas, drawX, slot.y, slot.w, slot.h);
               }
             }
             // Draw the foreground umbrella canopy AFTER the animals so tall ears tuck
@@ -369,7 +373,7 @@ function PicnicStageCanvas({
         else if (!reducedMotion) rive.play();
       },
     }),
-    [rive, vm, canvas, failed, puppets, reducedMotion, state.weather, state.phase],
+    [rive, vm, canvas, failed, puppets, reducedMotion, state.weather, state.phase, animalOffsets],
   );
 
   if (failed) return null;
@@ -384,6 +388,7 @@ function PicnicStageCanvas({
 export function PicnicStageRive({
   state,
   daisy = false,
+  animalOffsets = {},
   paused = false,
   reducedMotion = false,
   puppets,
@@ -391,6 +396,7 @@ export function PicnicStageRive({
 }: {
   state: PicnicState;
   daisy?: boolean;
+  animalOffsets?: Partial<Record<Animal, number>>;
   paused?: boolean;
   reducedMotion?: boolean;
   puppets: Puppets;
@@ -417,6 +423,7 @@ export function PicnicStageRive({
       buffer={buffer}
       state={state}
       daisy={daisy}
+      animalOffsets={animalOffsets}
       paused={paused}
       reducedMotion={reducedMotion}
       puppets={puppets}

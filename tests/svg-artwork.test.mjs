@@ -81,6 +81,16 @@ test('serving plate, owl, weather, journey icons, and animal fallbacks contain z
     assert.equal(crowned.includes('<image'), false);
     assert.ok(crowned.includes('data-daisy-crown="true"'));
     assert.ok(crowned.includes('data-daisy="true"'));
+    assert.ok(crowned.includes('data-standing="false"'));
+    assert.equal(crowned.includes('data-standing-legs="true"'), false);
+
+    const standing = renderToStaticMarkup(
+      createElement(AnimalArt, { animal, happy: true, standing: true }),
+    );
+    assert.equal(standing.includes('<image'), false);
+    assert.ok(standing.includes('data-standing="true"'));
+    assert.ok(standing.includes('data-standing-legs="true"'));
+    assert.ok(standing.includes('cy="96"'), `${animal} standing SVG keeps cy="96" head ellipse`);
   }
   const daisyPatch = renderToStaticMarkup(
     createElement(MeadowDaisyPatchArt, { daisies: { rabbit: true, bear: false } }),

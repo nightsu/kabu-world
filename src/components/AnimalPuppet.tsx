@@ -15,7 +15,8 @@ export type PuppetAction =
   | 'onSpecial'
   | 'onEatNormal'
   | 'onEatFavorite'
-  | 'onFidget';
+  | 'onFidget'
+  | 'onJumpJoy';
 export interface Puppet {
   play: (action: PuppetAction) => void;
   look: (x: number | null, y: number | null, options?: { touch?: boolean }) => void;
@@ -32,6 +33,9 @@ function AnimalPuppetCanvas({
   rain,
   daisy,
   speaking,
+  standing,
+  walking,
+  mouthProximity,
   paused,
   puppets,
 }: {
@@ -41,6 +45,9 @@ function AnimalPuppetCanvas({
   rain: boolean;
   daisy: boolean;
   speaking: boolean;
+  standing: boolean;
+  walking: boolean;
+  mouthProximity: number;
   paused: boolean;
   puppets: Puppets;
 }) {
@@ -229,14 +236,20 @@ function AnimalPuppetCanvas({
       isRaining: rain,
       showDaisy: daisy,
       isSpeaking: speaking,
+      isStanding: standing,
+      isWalking: walking,
     })) {
       const property = vm.boolean(name);
       if (property) property.value = value;
     }
+    const proximityProp = vm.number('mouthProximity');
+    if (proximityProp) {
+      proximityProp.value = Math.max(0, Math.min(1, mouthProximity));
+    }
     if (rive && !rive.isPlaying) {
       rive.drawFrame();
     }
-  }, [vm, rive, animal, selected, rain, daisy, speaking]);
+  }, [vm, rive, animal, selected, rain, daisy, speaking, standing, walking, mouthProximity]);
 
   return (
     <div className="puppet-canvas" data-ready={ready && !failed} aria-hidden="true">
@@ -251,6 +264,9 @@ export default function AnimalPuppet({
   rain,
   daisy,
   speaking = false,
+  standing = false,
+  walking = false,
+  mouthProximity = 0,
   paused = false,
   puppets,
 }: {
@@ -259,6 +275,9 @@ export default function AnimalPuppet({
   rain: boolean;
   daisy: boolean;
   speaking?: boolean;
+  standing?: boolean;
+  walking?: boolean;
+  mouthProximity?: number;
   paused?: boolean;
   puppets: Puppets;
 }) {
@@ -286,6 +305,9 @@ export default function AnimalPuppet({
       rain={rain}
       daisy={daisy}
       speaking={speaking}
+      standing={standing}
+      walking={walking}
+      mouthProximity={mouthProximity}
       paused={paused}
       puppets={puppets}
     />

@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { blanketNames, chapters, foodNames } from '../../game/content';
+import { animalNames, blanketNames, chapters, foodNames } from '../../game/content';
 import type { Animal, Discovery, Food, PicnicAction } from '../../game/model';
-import { ANIMALS } from '../../game/model';
+import { ANIMALS, favorites } from '../../game/model';
 import {
   appendSticker,
   PHOTO_POSE_PRESETS,
@@ -81,6 +81,9 @@ export default function PicnicWorld({
   const [cameraPulseNonce, setCameraPulseNonce] = useState(0);
   const [reactions, setReactions] = useState<Partial<Record<Animal, AnimalReaction>>>({});
   const [daisies, setDaisies] = useState<Partial<Record<Animal, boolean>>>({});
+  const [standingAnimals, setStandingAnimals] = useState<Partial<Record<Animal, boolean>>>({});
+  const [animalOffsets, setAnimalOffsets] = useState<Partial<Record<Animal, number>>>({});
+  const [mouthProximities, setMouthProximities] = useState<Partial<Record<Animal, number>>>({});
   const [draggedFood, setDraggedFood] = useState<{ food: Food; x: number; y: number } | null>(null);
   const [draggedDaisy, setDraggedDaisy] = useState<{ x: number; y: number } | null>(null);
   const closeBasket = useCallback(() => setBasketOpen(false), []);
@@ -278,16 +281,51 @@ export default function PicnicWorld({
   }
 
   const performFeed = useCallback(
-    (animal: Animal, food: Food) => {
+    (animal: Animal, food: Food, options?: { highCatch?: boolean }) => {
+      const shouldStandAndJump = Boolean(options?.highCatch) || food === favorites[animal];
+      if (shouldStandAndJump) {
+        setStandingAnimals((prev) => (prev[animal] ? prev : { ...prev, [animal]: true }));
+        audio.playSfx('hop');
+      }
+      setMouthProximities({});
       dispatch({ type: 'FEED', animal });
       audio.chime();
       audio.playSfx(food === 'water' ? 'drink' : 'eat');
-      sceneHandleRef.current?.notifyFed(animal, food);
+      sceneHandleRef.current?.notifyFed(animal, food, options);
       warmPhaseAudio(2);
       sayChoice(pickFeedVoice(animal, food), animal);
     },
     [audio, dispatch],
   );
+
+  const handlePostureChange = useCallback(
+    (animal: Animal, standing: boolean, source: 'swipe' | 'walk') => {
+      warmPhaseAudio(2);
+      setStandingAnimals((prev) => ({ ...prev, [animal]: standing }));
+      if (standing) {
+        audio.chime();
+        audio.playSfx('hop');
+        showReaction(animal, 'sparkle');
+        if (source === 'swipe') {
+          setFeedback(`哇！${animalNames[animal]}站起来啦，真神气！`);
+          audio.speakById(`invite-${animal}`, { restart: true });
+          audio.setAmbient(state.phase === 1 || state.phase === 2 ? state.weather : 'none');
+        }
+      } else {
+        audio.playSfx('step');
+        if (source === 'swipe') {
+          setFeedback(`${animalNames[animal]}暖呼呼地坐下来休息啦。`);
+          audio.speakById(`pat-${animal}`, { restart: true });
+          audio.setAmbient(state.phase === 1 || state.phase === 2 ? state.weather : 'none');
+        }
+      }
+    },
+    [audio, state.phase, state.weather],
+  );
+
+  const handleAnimalOffsetChange = useCallback((animal: Animal, offsetPct: number) => {
+    setAnimalOffsets((prev) => ({ ...prev, [animal]: offsetPct }));
+  }, []);
 
   function onAnimal(animal: Animal, zone: TouchZone) {
     warmPhaseAudio(state.phase);
@@ -308,6 +346,12 @@ export default function PicnicWorld({
     dispatch({ type: 'DISCOVER', item });
     audio.chime();
     warmPhaseAudio(state.phase);
+    if (state.phase === 2 && item === 'owl') {
+      setStandingAnimals({ rabbit: true, bear: true, squirrel: true });
+      audio.playSfx('hop');
+      sceneHandleRef.current?.notifyMeadowDance();
+      showReaction('bear', 'music');
+    }
     sayChoice(pickDiscoveryReaction(item, state.phase));
   }
 
@@ -398,36 +442,62 @@ export default function PicnicWorld({
     let finished = false;
     document.body.classList.add('food-dragging');
 
-    const findAnimalAtPoint = (clientX: number, clientY: number): Animal | null => {
+    const findAnimalDrop = (
+      clientX: number,
+      clientY: number,
+    ): { animal: Animal; highCatch: boolean } | null => {
       for (const animal of ANIMALS) {
         const el = document.querySelector<HTMLElement>(`.animal-${animal}`);
         if (!el) continue;
         const rect = el.getBoundingClientRect();
         if (
-          clientX >= rect.left - 8 &&
-          clientX <= rect.right + 8 &&
-          clientY >= rect.top - 8 &&
+          clientX >= rect.left - 12 &&
+          clientX <= rect.right + 12 &&
+          clientY >= rect.top - 48 &&
           clientY <= rect.bottom + 8
         ) {
-          return animal;
+          const highCatch = clientY <= rect.top + rect.height * 0.35;
+          return { animal, highCatch };
         }
       }
       return null;
     };
 
+    const computeProximities = (clientX: number, clientY: number) => {
+      const next: Partial<Record<Animal, number>> = {};
+      for (const animal of ANIMALS) {
+        const el = document.querySelector<HTMLElement>(`.animal-${animal}`);
+        if (!el) continue;
+        const rect = el.getBoundingClientRect();
+        const cx = rect.left + rect.width * 0.5;
+        const cy = rect.top + rect.height * 0.42;
+        const dist = Math.hypot(clientX - cx, clientY - cy);
+        if (dist < 185) {
+          next[animal] = Number(Math.max(0, Math.min(1, 1 - dist / 185)).toFixed(3));
+        } else {
+          next[animal] = 0;
+        }
+      }
+      setMouthProximities(next);
+    };
+
+    computeProximities(draggedFood.x, draggedFood.y);
+
     const updateDragPoint = (x: number, y: number) => {
       if (finished) return;
       setDraggedFood({ food: activeFood, x, y });
+      computeProximities(x, y);
       stageRef.current?.lookAt(x, y, { touch: true });
     };
 
     const finishDragAt = (x: number, y: number) => {
       if (finished) return;
       finished = true;
-      const targetAnimal = findAnimalAtPoint(x, y);
+      const dropTarget = findAnimalDrop(x, y);
       setDraggedFood(null);
-      if (targetAnimal) {
-        performFeed(targetAnimal, activeFood);
+      setMouthProximities({});
+      if (dropTarget) {
+        performFeed(dropTarget.animal, activeFood, { highCatch: dropTarget.highCatch });
       }
     };
 
@@ -446,6 +516,7 @@ export default function PicnicWorld({
       if (!finished) {
         finished = true;
         setDraggedFood(null);
+        setMouthProximities({});
       }
     };
 
@@ -464,6 +535,7 @@ export default function PicnicWorld({
       if (!finished) {
         finished = true;
         setDraggedFood(null);
+        setMouthProximities({});
       }
     };
 
@@ -660,6 +732,9 @@ export default function PicnicWorld({
       setStagePhoto(undefined);
       setPortraits({});
       setDaisies({});
+      setStandingAnimals({});
+      setAnimalOffsets({});
+      setMouthProximities({});
       setStickers([]);
       setSelectedSticker(null);
       setPhotoFrame('classic');
@@ -770,6 +845,8 @@ export default function PicnicWorld({
       const { exportMemory } = await import('../../lib/exportMemory');
       await exportMemory(state, date, portraits, stagePhoto, {
         daisies,
+        standingAnimals,
+        animalOffsets,
         frame: photoFrame,
         stickers,
         showRainbow: photoRainbow,
@@ -822,6 +899,8 @@ export default function PicnicWorld({
               date={date}
               portraits={portraits}
               daisies={daisies}
+              standingAnimals={standingAnimals}
+              animalOffsets={animalOffsets}
               stagePhoto={stagePhoto}
               frame={photoFrame}
               stickers={stickers}
@@ -846,6 +925,9 @@ export default function PicnicWorld({
             stageRef={stageRef}
             sceneHandleRef={sceneHandleRef}
             daisies={daisies}
+            standingAnimals={standingAnimals}
+            animalOffsets={animalOffsets}
+            mouthProximities={mouthProximities}
             hidden={state.phase === 3 && !retaking}
             state={state}
             message={message}
@@ -867,6 +949,8 @@ export default function PicnicWorld({
             onFlybyTap={onFlybyTap}
             onAction={act}
             onAnimal={onAnimal}
+            onPostureChange={handlePostureChange}
+            onAnimalOffsetChange={handleAnimalOffsetChange}
             onDiscover={onDiscover}
             onBasketTap={onBasketTap}
             onFood={onFood}

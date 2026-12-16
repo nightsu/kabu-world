@@ -19,6 +19,8 @@ interface MemoryStudioProps {
   date: string;
   portraits: Portraits;
   daisies?: Partial<Record<Animal, boolean>>;
+  standingAnimals?: Partial<Record<Animal, boolean>>;
+  animalOffsets?: Partial<Record<Animal, number>>;
   stagePhoto?: string;
   frame: PhotoFrameId;
   stickers: readonly PlacedSticker[];
@@ -49,6 +51,8 @@ export function MemoryStudio({
   date,
   portraits,
   daisies,
+  standingAnimals = {},
+  animalOffsets = {},
   stagePhoto,
   frame,
   stickers,
@@ -101,6 +105,8 @@ export function MemoryStudio({
           <MemoryCard
             portraits={portraits}
             daisies={daisies}
+            standingAnimals={standingAnimals}
+            animalOffsets={animalOffsets}
             stagePhoto={stagePhoto}
             state={state}
             date={date}
@@ -113,12 +119,16 @@ export function MemoryStudio({
             <div className="memory-animal-hotspots">
               {ANIMAL_HOTSPOTS.map(({ animal, leftPct }) => {
                 const waving = byeWave?.animal === animal;
+                const adjustedLeft = Math.max(
+                  14,
+                  Math.min(86, leftPct + (animalOffsets[animal] ?? 0)),
+                );
                 return (
                   <button
                     key={animal}
                     type="button"
                     className={`memory-animal-hotspot ${waving ? 'waving' : ''}`}
-                    style={{ left: `${leftPct}%` }}
+                    style={{ left: `${adjustedLeft}%` }}
                     aria-label={`和${animalNames[animal]}挥手再见`}
                     onClick={(event) => {
                       event.stopPropagation();

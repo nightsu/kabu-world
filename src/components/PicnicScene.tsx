@@ -5,6 +5,7 @@ import {
   useImperativeHandle,
   useRef,
   useState,
+  type CSSProperties,
   type RefObject,
 } from 'react';
 import type { Animal, Blanket, Discovery, Food, PicnicAction, PicnicState } from '../game/model';
@@ -56,6 +57,11 @@ const GAIT_DURATION_MS: Record<Animal, number> = {
   bear: 1120,
   squirrel: 820,
 };
+const ANIMAL_OFFSET_BOUNDS: Record<Animal, readonly [number, number]> = {
+  rabbit: [-12, 34],
+  bear: [-26, 26],
+  squirrel: [-34, 12],
+};
 
 function PeekBush({ animal, leaving }: { animal: Animal; leaving: boolean }) {
   return (
@@ -99,9 +105,10 @@ function PeekBush({ animal, leaving }: { animal: Animal; leaving: boolean }) {
 }
 
 export interface PicnicSceneHandle {
-  notifyFed: (animal: Animal, food: Food) => void;
+  notifyFed: (animal: Animal, food: Food, options?: { highCatch?: boolean }) => void;
   notifyDaisyGifted: (animal: Animal, wearing: boolean) => void;
   notifyAllDaisiesToggled: (wearing: boolean) => void;
+  notifyMeadowDance: () => void;
   summonPeekingFriends: () => void;
 }
 
@@ -111,6 +118,9 @@ interface Props {
   sceneHandleRef?: RefObject<PicnicSceneHandle | null>;
   daisy?: boolean;
   daisies?: Partial<Record<Animal, boolean>>;
+  standingAnimals?: Partial<Record<Animal, boolean>>;
+  animalOffsets?: Partial<Record<Animal, number>>;
+  mouthProximities?: Partial<Record<Animal, number>>;
   hidden?: boolean;
   state: PicnicState;
   message: string;
@@ -132,6 +142,8 @@ interface Props {
   onFlybyTap?: () => void;
   onAction: (action: PicnicAction) => void;
   onAnimal: (animal: Animal, zone: TouchZone) => void;
+  onPostureChange?: (animal: Animal, standing: boolean, source: 'swipe' | 'walk') => void;
+  onAnimalOffsetChange?: (animal: Animal, offsetPct: number) => void;
   onDiscover: (item: Discovery) => void;
   onBasketTap?: () => void;
   onFood?: (food: Food) => void;
@@ -149,6 +161,9 @@ export function PicnicScene({
   sceneHandleRef,
   daisy = false,
   daisies,
+  standingAnimals = {},
+  animalOffsets = {},
+  mouthProximities = {},
   hidden = false,
   state,
   message,
@@ -170,6 +185,8 @@ export function PicnicScene({
   onFlybyTap,
   onAction,
   onAnimal,
+  onPostureChange,
+  onAnimalOffsetChange,
   onDiscover,
   onBasketTap,
   onFood,
@@ -177,6 +194,8 @@ export function PicnicScene({
   const [plays, setPlays] = useState<Record<string, number>>({});
   const [companionPlays, setCompanionPlays] = useState<Record<string, number>>({});
   const [lastAction, setLastAction] = useState<Record<string, 'greet' | 'eat'>>({});
+  const [walkingAnimals, setWalkingAnimals] = useState<Partial<Record<Animal, boolean>>>({});
+  const [danceWalking, setDanceWalking] = useState(false);
   const [cardFriendIndex, setCardFriendIndex] = useState(0);
   const [basketBounce, setBasketBounce] = useState(0);
   const [daisyBounce, setDaisyBounce] = useState(0);
@@ -196,6 +215,13 @@ export function PicnicScene({
   const sceneRef = useRef<HTMLElement>(null);
   const suppressHeldClickRef = useRef(false);
   const suppressDaisyClickRef = useRef(false);
+  const suppressAnimalClickRef = useRef<Partial<Record<Animal, boolean>>>({});
+  const suppressAnimalTimerRef = useRef<Partial<Record<Animal, number>>>({});
+  const danceTimerRef = useRef<number>(0);
+  const standingRef = useRef(standingAnimals);
+  standingRef.current = standingAnimals;
+  const offsetsRef = useRef(animalOffsets);
+  offsetsRef.current = animalOffsets;
   const reduced = Boolean(useReducedMotion());
   const displayPhase = state.phase === 3 && !hidden ? 2 : state.phase;
   const animalsVisible = !hidden && state.phase >= 2;
@@ -320,7 +346,13 @@ export function PicnicScene({
     return clearArrivalTimers;
   }, [state.phase, reduced, puppets, clearArrivalTimers]);
 
-  useEffect(() => clearArrivalTimers, [clearArrivalTimers]);
+  useEffect(
+    () => () => {
+      clearArrivalTimers();
+      if (danceTimerRef.current) window.clearTimeout(danceTimerRef.current);
+    },
+    [clearArrivalTimers],
+  );
 
   useEffect(() => {
     if (reduced || !animalsVisible) return;
@@ -382,9 +414,16 @@ export function PicnicScene({
   useImperativeHandle(
     sceneHandleRef,
     () => ({
-      notifyFed: (animal, food) => {
+      notifyFed: (animal, food, options) => {
         if (arrivalsRef.current[animal] === 'peeking') {
           summonAllPeeking(120);
+        }
+        if (options?.highCatch && food !== favorites[animal]) {
+          puppets[animal]?.play('onJumpJoy');
+          setLastAction((previous) => ({ ...previous, [animal]: 'eat' }));
+          play(animal);
+          ambient.notifyAnimalInteraction(animal, true);
+          return;
         }
         triggerAnimalVisuals(animal, 'wave', food);
       },
@@ -406,6 +445,22 @@ export function PicnicScene({
         setLastAction({ rabbit: 'greet', bear: 'greet', squirrel: 'greet' });
         ambient.notifyAnimalInteraction('rabbit', false);
       },
+      notifyMeadowDance: () => {
+        summonAllPeeking(120);
+        setDanceWalking(true);
+        if (danceTimerRef.current) window.clearTimeout(danceTimerRef.current);
+        ANIMALS.forEach((animal, idx) => {
+          const t = window.setTimeout(() => {
+            puppets[animal]?.play('onJumpJoy');
+            play(animal);
+          }, idx * 95);
+          arrivalTimersRef.current.push(t);
+        });
+        danceTimerRef.current = window.setTimeout(() => {
+          danceTimerRef.current = 0;
+          setDanceWalking(false);
+        }, 1250);
+      },
       summonPeekingFriends: () => {
         summonAllPeeking(160);
       },
@@ -426,6 +481,7 @@ export function PicnicScene({
           <PicnicStageRive
             state={state}
             daisy={anyDaisy}
+            animalOffsets={animalOffsets}
             paused={hidden}
             reducedMotion={reduced}
             puppets={puppets}
@@ -635,17 +691,144 @@ export function PicnicScene({
         const plateContents = servings.map((item) => foodNames[item.food]);
         const arrivalState = state.phase === 2 ? arrivals[animal] : 'seated';
         const wearingDaisy = Boolean(resolvedDaisies[animal]);
+        const isStanding = arrivalState === 'arriving' || Boolean(standingAnimals[animal]);
+        const isWalking =
+          arrivalState === 'arriving' || Boolean(walkingAnimals[animal]) || danceWalking;
+        const offsetPct = animalOffsets[animal] ?? 0;
+        const proximity = mouthProximities[animal] ?? 0;
+        const walkStyle =
+          offsetPct !== 0
+            ? ({ '--walk-x': `${offsetPct.toFixed(2)}%` } as CSSProperties)
+            : undefined;
         return (
           <motion.button
             key={animal}
             type="button"
             className={`animal animal-${animal} ${state.selected ? 'ready-to-share' : ''} ${!animalsVisible ? 'animal-parked' : ''}`}
+            style={walkStyle}
             data-arrival={arrivalState}
             data-daisy={wearingDaisy ? 'true' : 'false'}
+            data-standing={isStanding ? 'true' : 'false'}
+            data-walking={isWalking ? 'true' : 'false'}
             aria-label={animalNames[animal]}
             aria-hidden={!animalsVisible || undefined}
             tabIndex={!animalsVisible ? -1 : undefined}
+            onPointerDown={(event) => {
+              if (state.phase !== 2 || state.selected || event.button > 0) return;
+              const startX = event.clientX;
+              const startY = event.clientY;
+              const initialOffset = offsetsRef.current[animal] ?? 0;
+              const sceneRect = sceneRef.current?.getBoundingClientRect();
+              const sceneWidth = sceneRect?.width || window.innerWidth || 1200;
+              const [minOff, maxOff] = ANIMAL_OFFSET_BOUNDS[animal];
+              let gestureMode: 'none' | 'swipe' | 'walk' = 'none';
+              let lastStepX = startX;
+
+              const suppressNextClick = () => {
+                suppressAnimalClickRef.current[animal] = true;
+                if (suppressAnimalTimerRef.current[animal]) {
+                  window.clearTimeout(suppressAnimalTimerRef.current[animal]);
+                }
+                suppressAnimalTimerRef.current[animal] = window.setTimeout(() => {
+                  suppressAnimalClickRef.current[animal] = false;
+                  suppressAnimalTimerRef.current[animal] = 0;
+                }, 400);
+              };
+
+              const updateGesture = (cx: number, cy: number) => {
+                const dx = cx - startX;
+                const dy = cy - startY;
+
+                if (gestureMode === 'none') {
+                  if (Math.abs(dx) > 20 && Math.abs(dx) >= Math.abs(dy) * 0.85) {
+                    gestureMode = 'walk';
+                    suppressNextClick();
+                    if (arrivalsRef.current[animal] === 'peeking') {
+                      summonAllPeeking(120);
+                    }
+                    if (!standingRef.current[animal]) {
+                      onPostureChange?.(animal, true, 'walk');
+                    }
+                    setWalkingAnimals((prev) => ({ ...prev, [animal]: true }));
+                  } else if (dy < -18 && Math.abs(dy) > Math.abs(dx)) {
+                    gestureMode = 'swipe';
+                    suppressNextClick();
+                    if (arrivalsRef.current[animal] === 'peeking') {
+                      summonAnimal(animal, 0, true);
+                    }
+                    onPostureChange?.(animal, true, 'swipe');
+                    puppets[animal]?.play('onJumpJoy');
+                    play(animal);
+                    cleanup();
+                    return;
+                  } else if (dy > 18 && Math.abs(dy) > Math.abs(dx)) {
+                    gestureMode = 'swipe';
+                    suppressNextClick();
+                    if (standingRef.current[animal]) {
+                      onPostureChange?.(animal, false, 'swipe');
+                      puppets[animal]?.play('onWave');
+                      play(animal);
+                    }
+                    cleanup();
+                    return;
+                  }
+                }
+
+                if (gestureMode === 'walk') {
+                  const deltaPct = (dx / sceneWidth) * 100;
+                  const nextOffset = Math.max(minOff, Math.min(maxOff, initialOffset + deltaPct));
+                  onAnimalOffsetChange?.(animal, nextOffset);
+                  if (Math.abs(cx - lastStepX) > 38) {
+                    lastStepX = cx;
+                    onSfx?.(animal === 'bear' ? 'step' : 'hop');
+                  }
+                }
+              };
+
+              const handlePointerMove = (moveEvent: PointerEvent) => {
+                updateGesture(moveEvent.clientX, moveEvent.clientY);
+              };
+
+              const handleTouchMove = (touchEvent: TouchEvent) => {
+                const touch = touchEvent.touches[0];
+                if (!touch) return;
+                if (
+                  Math.hypot(touch.clientX - startX, touch.clientY - startY) > 10 &&
+                  touchEvent.cancelable
+                ) {
+                  touchEvent.preventDefault();
+                }
+                updateGesture(touch.clientX, touch.clientY);
+              };
+
+              const cleanup = () => {
+                if (gestureMode === 'walk') {
+                  setWalkingAnimals((prev) => ({ ...prev, [animal]: false }));
+                }
+                window.removeEventListener('pointermove', handlePointerMove);
+                window.removeEventListener('pointerup', cleanup);
+                window.removeEventListener('pointercancel', cleanup);
+                window.removeEventListener('touchmove', handleTouchMove);
+                window.removeEventListener('touchend', cleanup);
+                window.removeEventListener('touchcancel', cleanup);
+              };
+
+              window.addEventListener('pointermove', handlePointerMove, { passive: true });
+              window.addEventListener('pointerup', cleanup);
+              window.addEventListener('pointercancel', cleanup);
+              window.addEventListener('touchmove', handleTouchMove, { passive: false });
+              window.addEventListener('touchend', cleanup);
+              window.addEventListener('touchcancel', cleanup);
+            }}
             onClick={(event) => {
+              if (suppressAnimalClickRef.current[animal]) {
+                suppressAnimalClickRef.current[animal] = false;
+                if (suppressAnimalTimerRef.current[animal]) {
+                  window.clearTimeout(suppressAnimalTimerRef.current[animal]);
+                  suppressAnimalTimerRef.current[animal] = 0;
+                }
+                return;
+              }
               if (state.phase === 2 && arrivalsRef.current[animal] === 'peeking') {
                 if (!state.selected) {
                   summonAnimal(animal, 0, true);
@@ -674,6 +857,7 @@ export function PicnicScene({
                   animal={animal}
                   happy={state.phase === 3}
                   daisy={wearingDaisy}
+                  standing={isStanding}
                   gesture={
                     servings.length > 0 && lastAction[animal] === 'eat'
                       ? 'eat'
@@ -689,6 +873,9 @@ export function PicnicScene({
                     rain={state.weather === 'rain'}
                     daisy={wearingDaisy}
                     speaking={speakingAnimal === animal}
+                    standing={isStanding}
+                    walking={isWalking}
+                    mouthProximity={proximity}
                     paused={!animalsVisible}
                     puppets={puppets}
                   />
