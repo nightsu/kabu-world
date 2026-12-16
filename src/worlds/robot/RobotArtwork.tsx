@@ -6,7 +6,7 @@ import {
   type RobotModel,
   type RobotPhase,
 } from './model';
-import type { RobotCruiseMode } from './cruiseEngine';
+import type { DustSpotKind, RobotCruiseMode } from './cruiseEngine';
 
 /** Purely pictorial cyber-neon LED swatch icon for zero-literacy color cycling. */
 export function LightStripCyclerArt({ lightIndex }: { lightIndex: LightIndex }) {
@@ -1191,7 +1191,7 @@ export function WorkstationRoomBackdrop({ className = '' }: { className?: string
   );
 }
 
-export function FloorDustArt({ kind }: { kind: 'leaf' | 'crumb' | 'spill' }) {
+export function FloorDustArt({ kind }: { kind: DustSpotKind }) {
   if (kind === 'leaf') {
     return (
       <svg viewBox="0 0 36 26" fill="none" aria-hidden="true">
@@ -1206,12 +1206,41 @@ export function FloorDustArt({ kind }: { kind: 'leaf' | 'crumb' | 'spill' }) {
       </svg>
     );
   }
-  if (kind === 'spill') {
+  if (kind === 'spill' || kind === 'water') {
     return (
       <svg viewBox="0 0 38 24" fill="none" aria-hidden="true">
-        <ellipse cx="18" cy="13" rx="14" ry="7" fill="#8ed9d9" opacity="0.72" />
-        <ellipse cx="26" cy="9" rx="5" ry="3" fill="#bceeed" opacity="0.85" />
-        <ellipse cx="13" cy="11" rx="4" ry="1.8" fill="#ffffff" opacity="0.65" />
+        <ellipse cx="18" cy="13" rx="14" ry="7" fill="#7fd0ee" opacity="0.78" />
+        <ellipse cx="27" cy="8" rx="5" ry="3.2" fill="#b4ecff" opacity="0.88" />
+        <ellipse cx="13" cy="11" rx="4" ry="1.8" fill="#ffffff" opacity="0.72" />
+      </svg>
+    );
+  }
+  if (kind === 'petal') {
+    return (
+      <svg viewBox="0 0 38 26" fill="none" aria-hidden="true">
+        <rect
+          x="5"
+          y="10"
+          width="8"
+          height="6"
+          rx="2"
+          transform="rotate(-18 9 13)"
+          fill="#f27d7a"
+          stroke="#98413e"
+          strokeWidth="1.3"
+        />
+        <rect
+          x="16"
+          y="7"
+          width="8"
+          height="6"
+          rx="2"
+          transform="rotate(14 20 10)"
+          fill="#f7cf54"
+          stroke="#987424"
+          strokeWidth="1.3"
+        />
+        <circle cx="29" cy="16" r="3.4" fill="#67b8e6" stroke="#366c8e" strokeWidth="1.3" />
       </svg>
     );
   }

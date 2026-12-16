@@ -273,17 +273,21 @@ export function MemoryCard({
         <svg x="865" y="24" width="115" height="115" viewBox="0 0 100 100">
           <WeatherArt weather={state.weather} />
         </svg>
-        {ANIMALS.map((animal, i) => (
-          <g key={animal} data-memory-plate={animal}>
-            <ServingArt
-              foods={state.served.filter((item) => item.animal === animal).map((item) => item.food)}
-              x={370 + i * 158}
-              y={358}
-              width={150}
-              height={84}
-            />
-          </g>
-        ))}
+        {ANIMALS.map((animal, i) => {
+          const animalServings = state.served.filter((item) => item.animal === animal);
+          return (
+            <g key={animal} data-memory-plate={animal}>
+              <ServingArt
+                foods={animalServings.map((item) => item.food)}
+                servings={animalServings}
+                x={370 + i * 158}
+                y={358}
+                width={150}
+                height={84}
+              />
+            </g>
+          );
+        })}
         {!stagePhoto && state.weather === 'rain' && (
           <UmbrellaArt
             layer="canopy"

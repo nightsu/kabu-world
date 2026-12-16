@@ -9,10 +9,20 @@ export type Weather = 'sun' | 'rain';
 export type Blanket = 'peach' | 'sage' | 'lavender';
 export type Phase = 0 | 1 | 2 | 3;
 
+export type BiteStage = 0 | 1 | 2;
+export type CupLevel = 'full' | 'half' | 'empty';
+
+export interface ServedItem {
+  food: Food;
+  animal: Animal;
+  bites?: BiteStage;
+  cupLevel?: CupLevel;
+}
+
 export interface PicnicState {
   phase: Phase;
   packed: Food[];
-  served: { food: Food; animal: Animal }[];
+  served: ServedItem[];
   selected: Food | null;
   discoveries: Discovery[];
   weather: Weather;
@@ -22,6 +32,7 @@ export interface PicnicState {
 export type PicnicAction =
   | { type: 'PACK' | 'SELECT'; food: Food }
   | { type: 'FEED'; animal: Animal }
+  | { type: 'NIBBLE'; animal: Animal; food: Food }
   | { type: 'DISCOVER'; item: Discovery }
   | { type: 'WEATHER'; weather: Weather }
   | { type: 'BLANKET'; blanket: Blanket }
@@ -70,20 +81,48 @@ export function update(state: PicnicState, action: PicnicAction): PicnicState {
         selected: null,
       };
     case 'SELECT':
-      if (
-        state.phase !== 2 ||
-        !state.packed.includes(action.food) ||
-        state.served.some((item) => item.food === action.food)
-      )
-        return state;
+      if (state.phase !== 2 || !state.packed.includes(action.food)) return state;
       return { ...state, selected: state.selected === action.food ? null : action.food };
-    case 'FEED':
+    case 'FEED': {
       if (state.phase !== 2 || !state.selected || !ANIMALS.includes(action.animal)) return state;
+      const food = state.selected;
+      const animal = action.animal;
+      const existingIdx = state.served.findIndex(
+        (item) => item.animal === animal && item.food === food,
+      );
+      const freshEntry: ServedItem =
+        food === 'water' ? { food, animal, cupLevel: 'full' } : { food, animal, bites: 0 };
+      const served =
+        existingIdx >= 0
+          ? state.served.map((item, idx) => (idx === existingIdx ? freshEntry : item))
+          : [...state.served, freshEntry];
       return {
         ...state,
-        served: [...state.served, { food: state.selected, animal: action.animal }],
+        served,
         selected: null,
       };
+    }
+    case 'NIBBLE': {
+      if (state.phase !== 2 || !ANIMALS.includes(action.animal) || !FOODS.includes(action.food)) {
+        return state;
+      }
+      const idx = state.served.findIndex(
+        (item) => item.animal === action.animal && item.food === action.food,
+      );
+      if (idx < 0) return state;
+      const served = state.served.map((item, i) => {
+        if (i !== idx) return item;
+        if (item.food === 'water') {
+          const cur = item.cupLevel ?? 'full';
+          const nextLevel: CupLevel = cur === 'full' ? 'half' : cur === 'half' ? 'empty' : 'full';
+          return { ...item, cupLevel: nextLevel };
+        }
+        const curBites = item.bites ?? 0;
+        const nextBites: BiteStage = curBites === 0 ? 1 : curBites === 1 ? 2 : 0;
+        return { ...item, bites: nextBites };
+      });
+      return { ...state, served };
+    }
     case 'DISCOVER':
       if (
         state.phase !== 1 ||
@@ -117,15 +156,19 @@ function isUniqueList<T extends string>(list: readonly T[], value: unknown): val
   );
 }
 
-function isServing(value: unknown): value is PicnicState['served'][number] {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    'food' in value &&
-    'animal' in value &&
-    isOneOf(FOODS, value.food) &&
-    isOneOf(ANIMALS, value.animal)
-  );
+function isServing(value: unknown): value is ServedItem {
+  if (typeof value !== 'object' || value === null || !('food' in value) || !('animal' in value)) {
+    return false;
+  }
+  const raw = value as Record<string, unknown>;
+  if (!isOneOf(FOODS, raw.food) || !isOneOf(ANIMALS, raw.animal)) return false;
+  if (raw.bites !== undefined && raw.bites !== 0 && raw.bites !== 1 && raw.bites !== 2) {
+    return false;
+  }
+  if (raw.cupLevel !== undefined && !isOneOf(['full', 'half', 'empty'], raw.cupLevel)) {
+    return false;
+  }
+  return true;
 }
 
 /** Browser storage is untrusted. Invalid or older data always starts a fresh picnic. */
@@ -142,15 +185,12 @@ export function restore(value: unknown): PicnicState {
     !Array.isArray(served) ||
     !served.every(isServing) ||
     served.some((item) => !packed.includes(item.food)) ||
-    new Set(served.map((item) => item.food)).size !== served.length ||
+    new Set(served.map((item) => `${item.animal}:${item.food}`)).size !== served.length ||
     !isUniqueList(DISCOVERIES, discoveries) ||
     !isOneOf(['sun', 'rain'], weather) ||
     !isOneOf(['peach', 'sage', 'lavender'], blanket) ||
     (selected !== null &&
-      (!isOneOf(FOODS, selected) ||
-        phase !== 2 ||
-        !packed.includes(selected) ||
-        served.some((item) => item.food === selected))) ||
+      (!isOneOf(FOODS, selected) || phase !== 2 || !packed.includes(selected))) ||
     (phase > 0 && !packed.length) ||
     (phase === 3 && !served.length)
   )
@@ -158,7 +198,11 @@ export function restore(value: unknown): PicnicState {
   return {
     phase: phase as Phase,
     packed: [...packed],
-    served: served.map(({ food, animal }) => ({ food, animal })),
+    served: served.map(({ food, animal, bites, cupLevel }) => ({
+      food,
+      animal,
+      ...(food === 'water' ? { cupLevel: cupLevel ?? 'full' } : { bites: bites ?? 0 }),
+    })),
     selected: selected as Food | null,
     discoveries: [...discoveries],
     weather,

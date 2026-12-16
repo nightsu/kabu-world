@@ -15,19 +15,54 @@ test('food selection toggles and empty baskets cannot leave', () => {
   assert.deepEqual(step(state, 'PACK', { food: 'unknown' }).packed, ['apple']);
 });
 
-test('one food can be shared once, and any animal can receive it', () => {
+test('packed foods can be shared repeatedly across multiple friends and refilled on the same plate', () => {
   let state = sharing();
   assert.equal(step(state, 'NEXT').phase, 2);
   state = step(state, 'SELECT', { food: 'apple' });
   assert.equal(step(state, 'FEED', { animal: 'unknown' }).served.length, 0);
   state = step(state, 'FEED', { animal: 'bear' });
-  assert.deepEqual(state.served, [{ food: 'apple', animal: 'bear' }]);
+  assert.deepEqual(state.served, [{ food: 'apple', animal: 'bear', bites: 0 }]);
   assert.equal(state.selected, null);
-  assert.equal(
-    step(step(state, 'SELECT', { food: 'apple' }), 'FEED', { animal: 'rabbit' }).served.length,
-    1,
-  );
+
+  // Nibble bear's apple, then re-share apple to rabbit AND refill bear's apple!
+  state = step(state, 'NIBBLE', { animal: 'bear', food: 'apple' });
+  assert.equal(state.served[0].bites, 1);
+
+  state = step(step(state, 'SELECT', { food: 'apple' }), 'FEED', { animal: 'rabbit' });
+  assert.equal(state.served.length, 2);
+  assert.deepEqual(state.served[1], { food: 'apple', animal: 'rabbit', bites: 0 });
+
+  state = step(step(state, 'SELECT', { food: 'apple' }), 'FEED', { animal: 'bear' });
+  assert.equal(state.served.length, 2, 'Refilling same food on same plate keeps slot clean');
+  assert.equal(state.served[0].bites, 0, 'Refilling resets bite stage back to whole plump food');
   assert.equal(step(state, 'NEXT').phase, 3);
+});
+
+test('multi-bite snacks and pourable water cups cycle cleanly through nibble stages', () => {
+  let state = step(initialState(), 'PACK', { food: 'carrot' });
+  state = step(state, 'PACK', { food: 'water' });
+  state = step(step(state, 'NEXT'), 'NEXT');
+  state = step(step(state, 'SELECT', { food: 'carrot' }), 'FEED', { animal: 'rabbit' });
+  state = step(step(state, 'SELECT', { food: 'water' }), 'FEED', { animal: 'rabbit' });
+  assert.deepEqual(state.served, [
+    { food: 'carrot', animal: 'rabbit', bites: 0 },
+    { food: 'water', animal: 'rabbit', cupLevel: 'full' },
+  ]);
+
+  state = step(state, 'NIBBLE', { animal: 'rabbit', food: 'carrot' });
+  assert.equal(state.served[0].bites, 1);
+  state = step(state, 'NIBBLE', { animal: 'rabbit', food: 'carrot' });
+  assert.equal(state.served[0].bites, 2);
+  state = step(state, 'NIBBLE', { animal: 'rabbit', food: 'carrot' });
+  assert.equal(state.served[0].bites, 0);
+
+  state = step(state, 'NIBBLE', { animal: 'rabbit', food: 'water' });
+  assert.equal(state.served[1].cupLevel, 'half');
+  state = step(state, 'NIBBLE', { animal: 'rabbit', food: 'water' });
+  assert.equal(state.served[1].cupLevel, 'empty');
+  // Refilling water via FEED restores cupLevel to 'full'
+  state = step(step(state, 'SELECT', { food: 'water' }), 'FEED', { animal: 'rabbit' });
+  assert.equal(state.served[1].cupLevel, 'full');
 });
 
 test('forest surprises are optional and discoveries do not duplicate', () => {
@@ -67,37 +102,38 @@ test('going back from picnic preserves served plates while unpacking removes unp
   state = step(step(state, 'NEXT'), 'NEXT');
   state = step(step(state, 'SELECT', { food: 'apple' }), 'FEED', { animal: 'bear' });
   state = step(step(state, 'SELECT', { food: 'bread' }), 'FEED', { animal: 'rabbit' });
-  state = step(state, 'SELECT', { food: 'apple' }); // ignored since already served
+  state = step(state, 'SELECT', { food: 'apple' });
+  assert.equal(state.selected, 'apple', 'Packed food stays selectable for repeatable sharing');
 
   // Phase 2 -> Phase 1 preserves served plates and clears selected
   state = step(state, 'BACK');
   assert.equal(state.phase, 1);
   assert.equal(state.selected, null);
   assert.deepEqual(state.served, [
-    { food: 'apple', animal: 'bear' },
-    { food: 'bread', animal: 'rabbit' },
+    { food: 'apple', animal: 'bear', bites: 0 },
+    { food: 'bread', animal: 'rabbit', bites: 0 },
   ]);
 
   // Returning to Phase 2 keeps all shared food intact
   state = step(state, 'NEXT');
   assert.equal(state.phase, 2);
   assert.deepEqual(state.served, [
-    { food: 'apple', animal: 'bear' },
-    { food: 'bread', animal: 'rabbit' },
+    { food: 'apple', animal: 'bear', bites: 0 },
+    { food: 'bread', animal: 'rabbit', bites: 0 },
   ]);
 
   // Going all the way back to Phase 0 preserves served until unpacked, and unpacking filters served
   state = step(step(state, 'BACK'), 'BACK');
   assert.equal(state.phase, 0);
   assert.deepEqual(state.served, [
-    { food: 'apple', animal: 'bear' },
-    { food: 'bread', animal: 'rabbit' },
+    { food: 'apple', animal: 'bear', bites: 0 },
+    { food: 'bread', animal: 'rabbit', bites: 0 },
   ]);
   assert.deepEqual(restore(JSON.parse(JSON.stringify(state))), state);
 
   state = step(state, 'PACK', { food: 'apple' });
   assert.deepEqual(state.packed, ['bread']);
-  assert.deepEqual(state.served, [{ food: 'bread', animal: 'rabbit' }]);
+  assert.deepEqual(state.served, [{ food: 'bread', animal: 'rabbit', bites: 0 }]);
 });
 
 test('restore safely rejects broken saves, arbitrary values, and impossible states', () => {

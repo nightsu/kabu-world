@@ -83,11 +83,13 @@ export interface CleanSheenPoint {
   age: number;
 }
 
+export type DustSpotKind = 'leaf' | 'crumb' | 'spill' | 'water' | 'petal';
+
 export interface FloorDustSpot {
   id: number;
   x: number;
   y: number;
-  kind: 'leaf' | 'crumb' | 'spill';
+  kind: DustSpotKind;
   swept: boolean;
   sweepAge: number;
 }
@@ -128,6 +130,7 @@ export interface ArenaState {
   robot: RobotActorState;
   obstacles: ArenaObstacle[];
   dustSpots: FloorDustSpot[];
+  sweptCount: number;
   nextEntityId: number;
 }
 
@@ -237,6 +240,7 @@ export function createInitialArena(): ArenaState {
     },
     obstacles: [],
     dustSpots,
+    sweptCount: 0,
     nextEntityId: 10,
   };
 }
@@ -343,6 +347,82 @@ export function toggleRobotPause(
         speed: 0,
       },
     },
+  };
+}
+
+export function addDustSpot(
+  arena: ArenaState,
+  kind: DustSpotKind,
+  x: number,
+  y: number,
+  options?: { summon?: boolean },
+): ArenaState {
+  const spot = clampFloorPoint(x, y);
+  const kept = arena.dustSpots.slice(-7);
+  const newSpot: FloorDustSpot = {
+    id: arena.nextEntityId,
+    x: spot.x,
+    y: spot.y,
+    kind,
+    swept: false,
+    sweepAge: 0,
+  };
+  const shouldSummon = options?.summon !== false;
+  return {
+    ...arena,
+    dustSpots: [...kept, newSpot],
+    nextEntityId: arena.nextEntityId + 1,
+    robot: shouldSummon
+      ? {
+          ...arena.robot,
+          targetPoint: spot,
+        }
+      : arena.robot,
+  };
+}
+
+export function moveObstacle(
+  arena: ArenaState,
+  obstacleId: number,
+  x: number,
+  y: number,
+): ArenaState {
+  const clamped = {
+    x: Math.max(150, Math.min(1050, x)),
+    y: Math.max(245, Math.min(458, y)),
+  };
+  let found = false;
+  const obstacles = arena.obstacles.map((obs) => {
+    if (obs.id !== obstacleId || obs.status === 'clearing') return obs;
+    found = true;
+    return {
+      ...obs,
+      x: clamped.x,
+      y: clamped.y,
+      ttl: Math.max(obs.ttl, 16),
+      status: obs.status === 'yielding' ? ('waiting' as const) : obs.status,
+    };
+  });
+  if (!found) return arena;
+  const stillBlocking =
+    arena.robot.activeObstacleId === obstacleId
+      ? findForwardObstacle(arena.robot, obstacles)
+      : null;
+  const nextRobot =
+    arena.robot.activeObstacleId === obstacleId &&
+    !stillBlocking &&
+    (arena.robot.mode === 'braking' || arena.robot.mode === 'warning')
+      ? {
+          ...arena.robot,
+          mode: 'cruising' as const,
+          modeTimer: 0,
+          activeObstacleId: null,
+        }
+      : arena.robot;
+  return {
+    ...arena,
+    obstacles,
+    robot: nextRobot,
   };
 }
 
@@ -566,6 +646,7 @@ export function stepArena(
   }
 
   let nextEntityId = arena.nextEntityId;
+  let sweptCount = arena.sweptCount;
   const dustSpots: FloorDustSpot[] = [];
   let needReplacement = 0;
   for (const spot of arena.dustSpots) {
@@ -580,6 +661,7 @@ export function stepArena(
     }
     if (robot.speed > 4 && dist(robot.x, robot.y, spot.x, spot.y) < 62) {
       events.push({ type: 'swept', spotId: spot.id });
+      sweptCount += 1;
       dustSpots.push({ ...spot, swept: true, sweepAge: 0 });
     } else {
       dustSpots.push(spot);
@@ -608,6 +690,7 @@ export function stepArena(
       robot,
       obstacles,
       dustSpots,
+      sweptCount,
       nextEntityId,
     },
     events,

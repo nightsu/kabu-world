@@ -1,6 +1,6 @@
 import { useEffect, useId, useState } from 'react';
 import { useReducedMotion } from 'motion/react';
-import type { Animal, Blanket, Discovery, Food, Weather } from '../game/model';
+import type { Animal, BiteStage, Blanket, CupLevel, Discovery, Food, Weather } from '../game/model';
 
 export type ArtProps = {
   preserveAspectRatio?: string;
@@ -11,130 +11,302 @@ export type ArtProps = {
   height?: number;
 };
 
+export function PicnicCupArt({
+  level = 'full',
+  pouring = false,
+  ...props
+}: ArtProps & { level?: CupLevel; pouring?: boolean }) {
+  return (
+    <svg viewBox="0 0 80 96" aria-hidden="true" data-cup-level={level} {...props}>
+      <ellipse cx="38" cy="85" rx="22" ry="5.5" fill="#3a5d42" opacity=".15" />
+      <g stroke="#395768" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+        {/* Cute plush mug handle */}
+        <path
+          d="M57 44h6c6 0 10 5 10 11s-4 11-10 11h-8"
+          fill="none"
+          stroke="#5c7e90"
+          strokeWidth="4.2"
+        />
+        {/* Cup body */}
+        <path d="M17 34h42l-4 42c-1 6-5 9-11 9H32c-6 0-10-3-11-9l-4-42Z" fill="#fff9ec" />
+        {/* Sparkling sky-blue water fill */}
+        {level !== 'empty' && (
+          <g stroke="none">
+            <path
+              d={
+                level === 'full'
+                  ? 'M20 46c7-3 12 2 18 0s11-3 18 0l-2.6 30c-.6 4-3.2 6-7.4 6H30c-4.2 0-6.8-2-7.4-6L20 46Z'
+                  : 'M21.5 61c6-2.5 11 2 16.5 0s10.5-2.5 16.5 0l-1.5 15c-.6 4-3.2 6-7.4 6H30c-4.2 0-6.8-2-7.4-6l-1.1-15Z'
+              }
+              fill="#7fd0ee"
+            />
+            <ellipse
+              cx="38"
+              cy={level === 'full' ? 46 : 61}
+              rx={level === 'full' ? 17.5 : 16}
+              ry="4"
+              fill="#b8ecff"
+            />
+            <circle cx="31" cy={level === 'full' ? 56 : 69} r="2.2" fill="#ffffff" opacity=".88" />
+            <circle cx="44" cy={level === 'full' ? 63 : 73} r="1.7" fill="#ffffff" opacity=".82" />
+            {level === 'full' && (
+              <path
+                d="M45 39l1.6 3.6 3.6 1.6-3.6 1.6-1.6 3.6-1.6-3.6-3.6-1.6 3.6-1.6Z"
+                fill="#ffe580"
+              />
+            )}
+          </g>
+        )}
+        {level === 'empty' && (
+          <g stroke="none" opacity=".75">
+            <circle cx="34" cy="74" r="2.1" fill="#8fd5f0" />
+            <circle cx="43" cy="76" r="1.5" fill="#8fd5f0" />
+          </g>
+        )}
+        {/* Cup rim & stitched band */}
+        <ellipse cx="38" cy="34" rx="21" ry="5.2" fill="#eef8fc" />
+        <path
+          d="M22 54h32"
+          fill="none"
+          stroke="#e8a798"
+          strokeWidth="2.4"
+          strokeDasharray="4 4"
+          opacity=".75"
+        />
+        {/* Little heart emblem on cup */}
+        <path
+          d="M38 66c-3.5-2.8-5.5-5-5.5-7a3 3 0 0 1 5.5-1.2A3 3 0 0 1 43.5 59c0 2-2 4.2-5.5 7Z"
+          fill="#f28c88"
+          stroke="#8a4442"
+          strokeWidth="1.6"
+        />
+      </g>
+      {pouring && (
+        <g className="cup-pour-arc" aria-hidden="true">
+          <path
+            d="M58 8C46 12 40 21 38 33"
+            fill="none"
+            stroke="#7fd3f4"
+            strokeWidth="4.5"
+            strokeLinecap="round"
+            strokeDasharray="6 5"
+          />
+          <circle cx="33" cy="26" r="2.6" fill="#aef0ff" />
+          <circle cx="45" cy="24" r="2.2" fill="#aef0ff" />
+        </g>
+      )}
+    </svg>
+  );
+}
+
 export function FoodArt({
   food,
   shadow = true,
+  bites = 0,
   ...props
-}: ArtProps & { food: Food; shadow?: boolean }) {
+}: ArtProps & { food: Food; shadow?: boolean; bites?: BiteStage }) {
+  const maskId = useId();
+  const isBittenOnce = bites === 1 && food !== 'water';
+  const isCrumbs = bites === 2 && food !== 'water';
+
+  if (isCrumbs) {
+    const crumbColor =
+      food === 'apple' || food === 'strawberry'
+        ? '#ef6a6b'
+        : food === 'carrot'
+          ? '#f28738'
+          : food === 'banana'
+            ? '#f7d459'
+            : '#dfb074';
+    return (
+      <svg viewBox="0 0 120 120" aria-hidden="true" data-bite-stage="2" {...props}>
+        {shadow && (
+          <ellipse cx="60" cy="96" rx="26" ry="6" fill="#3a5d42" opacity=".12" stroke="none" />
+        )}
+        <g stroke="#6b4e35" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="44" cy="76" r="6.5" fill={crumbColor} />
+          <circle cx="65" cy="82" r="5" fill="#f9e6be" />
+          <circle cx="75" cy="69" r="4.2" fill={crumbColor} />
+          <circle cx="54" cy="66" r="3.4" fill="#ffe9a3" stroke="none" />
+          <path
+            d="M60 36l3 7 7 3-7 3-3 7-3-7-7-3 7-3Z"
+            fill="#ffe074"
+            stroke="#b58328"
+            strokeWidth="2"
+          />
+        </g>
+      </svg>
+    );
+  }
+
   return (
-    <svg viewBox="0 0 120 120" aria-hidden="true" {...props}>
-      {food === 'apple' && (
-        <g stroke="#5b392b" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round">
-          {shadow && (
-            <ellipse cx="60" cy="103" rx="30" ry="7" fill="#3a5d42" opacity=".15" stroke="none" />
-          )}
-          <path
-            d="M60 35C44 26 24 38 24 62c0 24 15 41 30 41 4 0 5-2 6-2s2 2 6 2c15 0 30-17 30-41 0-24-20-36-36-27Z"
-            fill="#e86259"
-          />
-          <path
-            d="M41 45c-6 7-8 16-6 25"
-            fill="none"
-            stroke="#ffd4cf"
-            strokeWidth="5"
-            opacity=".7"
-          />
-          <path d="M60 34c1-10 5-17 11-20" fill="none" stroke="#6c4532" strokeWidth="4.5" />
-          <path d="M63 23c10-9 22-7 25 2-9 6-19 6-25-2Z" fill="#7bb661" />
-        </g>
+    <svg
+      viewBox="0 0 120 120"
+      aria-hidden="true"
+      data-bite-stage={bites > 0 ? String(bites) : undefined}
+      {...props}
+    >
+      {isBittenOnce && (
+        <defs>
+          <mask id={maskId}>
+            <rect width="120" height="120" fill="#ffffff" />
+            <circle cx="84" cy="54" r="17" fill="#000000" />
+            <circle cx="77" cy="67" r="13" fill="#000000" />
+          </mask>
+        </defs>
       )}
-      {food === 'banana' && (
-        <g stroke="#6b4e24" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round">
-          {shadow && (
-            <ellipse cx="60" cy="101" rx="33" ry="7" fill="#3a5d42" opacity=".15" stroke="none" />
-          )}
-          <path
-            d="M27 78c18 22 57 18 70-12 7-15 6-33 0-43-4-4-11-3-11 3 1 13-3 26-14 36-11 10-25 13-39 8-6-2-10 3-6 8Z"
-            fill="#f7d459"
-          />
-          <path
-            d="M43 81c19 3 39-7 47-27"
-            fill="none"
-            stroke="#fff3b5"
-            strokeWidth="4.5"
-            opacity=".8"
-          />
-          <path d="M87 23c3-4 8-5 11-2" fill="none" stroke="#6b4e24" strokeWidth="5" />
-        </g>
-      )}
-      {food === 'bread' && (
-        <g stroke="#6d4728" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round">
-          {shadow && (
-            <ellipse cx="60" cy="102" rx="36" ry="7" fill="#3a5d42" opacity=".15" stroke="none" />
-          )}
-          <path
-            d="M23 50c-5-14 6-27 21-25 6-7 26-7 32 0 15-2 26 11 21 25l-4 40c-1 7-6 11-13 11H40c-7 0-12-4-13-11l-4-40Z"
-            fill="#c98544"
-          />
-          <path
-            d="M31 51c-3-10 5-19 16-18 5-5 21-5 26 0 11-1 19 8 16 18l-3 36c-1 4-4 7-9 7H43c-5 0-8-3-9-7l-3-36Z"
-            fill="#f9e6be"
-          />
-          <circle cx="48" cy="58" r="2.2" fill="#d9b27a" stroke="none" />
-          <circle cx="67" cy="64" r="2.6" fill="#d9b27a" stroke="none" />
-          <circle cx="55" cy="76" r="2" fill="#d9b27a" stroke="none" />
-        </g>
-      )}
-      {food === 'strawberry' && (
-        <g stroke="#652c31" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round">
-          {shadow && (
-            <ellipse cx="60" cy="103" rx="26" ry="7" fill="#3a5d42" opacity=".15" stroke="none" />
-          )}
-          <path
-            d="M60 31c21 0 34 14 31 35-3 20-18 36-31 36S32 86 29 66c-3-21 10-35 31-35Z"
-            fill="#ef5b67"
-          />
-          <path
-            d="M39 32c5-11 16-12 21-5 5-7 16-6 21 5-6 5-13 4-21 0-8 4-15 5-21 0Z"
-            fill="#6cb25c"
-          />
-          <path d="M60 18v11" fill="none" stroke="#538d46" strokeWidth="4" />
-          <g fill="#ffe9a3" stroke="none">
-            <ellipse cx="47" cy="53" rx="2.3" ry="3.4" />
-            <ellipse cx="60" cy="49" rx="2.3" ry="3.4" />
-            <ellipse cx="73" cy="54" rx="2.3" ry="3.4" />
-            <ellipse cx="52" cy="70" rx="2.3" ry="3.4" />
-            <ellipse cx="68" cy="70" rx="2.3" ry="3.4" />
-            <ellipse cx="60" cy="84" rx="2.3" ry="3.4" />
+      <g mask={isBittenOnce ? `url(#${maskId})` : undefined}>
+        {food === 'apple' && (
+          <g stroke="#5b392b" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round">
+            {shadow && (
+              <ellipse cx="60" cy="103" rx="30" ry="7" fill="#3a5d42" opacity=".15" stroke="none" />
+            )}
+            <path
+              d="M60 35C44 26 24 38 24 62c0 24 15 41 30 41 4 0 5-2 6-2s2 2 6 2c15 0 30-17 30-41 0-24-20-36-36-27Z"
+              fill="#e86259"
+            />
+            <path
+              d="M41 45c-6 7-8 16-6 25"
+              fill="none"
+              stroke="#ffd4cf"
+              strokeWidth="5"
+              opacity=".7"
+            />
+            <path d="M60 34c1-10 5-17 11-20" fill="none" stroke="#6c4532" strokeWidth="4.5" />
+            <path d="M63 23c10-9 22-7 25 2-9 6-19 6-25-2Z" fill="#7bb661" />
           </g>
-        </g>
-      )}
-      {food === 'carrot' && (
-        <g stroke="#6c3e20" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round">
-          {shadow && (
-            <ellipse cx="60" cy="103" rx="27" ry="6.5" fill="#3a5d42" opacity=".15" stroke="none" />
-          )}
-          <path
-            d="M74 36c9-12 21-15 26-8-4 8-12 13-22 14M68 33c3-14 11-22 20-18-1 10-6 18-16 22M64 33c-5-13-2-23 6-24 4 8 3 16-2 24"
-            fill="#6db45c"
-          />
-          <path
-            d="M66 34c11 4 15 16 8 27L42 98c-5 6-14 4-14-4l16-47c4-11 13-16 22-13Z"
-            fill="#f28738"
-          />
-          <path d="M52 54l12 4M45 70l10 3M39 83l7 2" fill="none" stroke="#c95d1d" strokeWidth="3" />
-        </g>
-      )}
-      {food === 'water' && (
-        <g stroke="#395768" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round">
-          {shadow && (
-            <ellipse cx="60" cy="105" rx="28" ry="6.5" fill="#3a5d42" opacity=".15" stroke="none" />
-          )}
-          <path d="M47 22h26v10H47Z" fill="#f2b866" />
-          <rect x="42" y="30" width="36" height="10" rx="4" fill="#d9e8ef" />
-          <path
-            d="M40 42h40c7 0 12 6 12 13v35c0 8-6 14-14 14H42c-8 0-14-6-14-14V55c0-7 5-13 12-13Z"
-            fill="#8ec9e6"
-          />
-          <path
-            d="M32 69c10-5 18 4 28 0s18-5 28 0v21c0 6-5 10-10 10H42c-6 0-10-4-10-10V69Z"
-            fill="#66b1d9"
-            stroke="none"
-            opacity=".65"
-          />
-          <path d="M40 53v28" fill="none" stroke="#eaf8ff" strokeWidth="5" opacity=".75" />
-          <circle cx="60" cy="70" r="9" fill="#fff7e2" stroke="#537a8c" strokeWidth="2.4" />
-          <path d="M60 65c3 4 4 6 4 8a4 4 0 0 1-8 0c0-2 1-4 4-8Z" fill="#63b3dc" stroke="none" />
+        )}
+        {food === 'banana' && (
+          <g stroke="#6b4e24" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round">
+            {shadow && (
+              <ellipse cx="60" cy="101" rx="33" ry="7" fill="#3a5d42" opacity=".15" stroke="none" />
+            )}
+            <path
+              d="M27 78c18 22 57 18 70-12 7-15 6-33 0-43-4-4-11-3-11 3 1 13-3 26-14 36-11 10-25 13-39 8-6-2-10 3-6 8Z"
+              fill="#f7d459"
+            />
+            <path
+              d="M43 81c19 3 39-7 47-27"
+              fill="none"
+              stroke="#fff3b5"
+              strokeWidth="4.5"
+              opacity=".8"
+            />
+            <path d="M87 23c3-4 8-5 11-2" fill="none" stroke="#6b4e24" strokeWidth="5" />
+          </g>
+        )}
+        {food === 'bread' && (
+          <g stroke="#6d4728" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round">
+            {shadow && (
+              <ellipse cx="60" cy="102" rx="36" ry="7" fill="#3a5d42" opacity=".15" stroke="none" />
+            )}
+            <path
+              d="M23 50c-5-14 6-27 21-25 6-7 26-7 32 0 15-2 26 11 21 25l-4 40c-1 7-6 11-13 11H40c-7 0-12-4-13-11l-4-40Z"
+              fill="#c98544"
+            />
+            <path
+              d="M31 51c-3-10 5-19 16-18 5-5 21-5 26 0 11-1 19 8 16 18l-3 36c-1 4-4 7-9 7H43c-5 0-8-3-9-7l-3-36Z"
+              fill="#f9e6be"
+            />
+            <circle cx="48" cy="58" r="2.2" fill="#d9b27a" stroke="none" />
+            <circle cx="67" cy="64" r="2.6" fill="#d9b27a" stroke="none" />
+            <circle cx="55" cy="76" r="2" fill="#d9b27a" stroke="none" />
+          </g>
+        )}
+        {food === 'strawberry' && (
+          <g stroke="#652c31" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round">
+            {shadow && (
+              <ellipse cx="60" cy="103" rx="26" ry="7" fill="#3a5d42" opacity=".15" stroke="none" />
+            )}
+            <path
+              d="M60 31c21 0 34 14 31 35-3 20-18 36-31 36S32 86 29 66c-3-21 10-35 31-35Z"
+              fill="#ef5b67"
+            />
+            <path
+              d="M39 32c5-11 16-12 21-5 5-7 16-6 21 5-6 5-13 4-21 0-8 4-15 5-21 0Z"
+              fill="#6cb25c"
+            />
+            <path d="M60 18v11" fill="none" stroke="#538d46" strokeWidth="4" />
+            <g fill="#ffe9a3" stroke="none">
+              <ellipse cx="47" cy="53" rx="2.3" ry="3.4" />
+              <ellipse cx="60" cy="49" rx="2.3" ry="3.4" />
+              <ellipse cx="73" cy="54" rx="2.3" ry="3.4" />
+              <ellipse cx="52" cy="70" rx="2.3" ry="3.4" />
+              <ellipse cx="68" cy="70" rx="2.3" ry="3.4" />
+              <ellipse cx="60" cy="84" rx="2.3" ry="3.4" />
+            </g>
+          </g>
+        )}
+        {food === 'carrot' && (
+          <g stroke="#6c3e20" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round">
+            {shadow && (
+              <ellipse
+                cx="60"
+                cy="103"
+                rx="27"
+                ry="6.5"
+                fill="#3a5d42"
+                opacity=".15"
+                stroke="none"
+              />
+            )}
+            <path
+              d="M74 36c9-12 21-15 26-8-4 8-12 13-22 14M68 33c3-14 11-22 20-18-1 10-6 18-16 22M64 33c-5-13-2-23 6-24 4 8 3 16-2 24"
+              fill="#6db45c"
+            />
+            <path
+              d="M66 34c11 4 15 16 8 27L42 98c-5 6-14 4-14-4l16-47c4-11 13-16 22-13Z"
+              fill="#f28738"
+            />
+            <path
+              d="M52 54l12 4M45 70l10 3M39 83l7 2"
+              fill="none"
+              stroke="#c95d1d"
+              strokeWidth="3"
+            />
+          </g>
+        )}
+        {food === 'water' && (
+          <g stroke="#395768" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round">
+            {shadow && (
+              <ellipse
+                cx="60"
+                cy="105"
+                rx="28"
+                ry="6.5"
+                fill="#3a5d42"
+                opacity=".15"
+                stroke="none"
+              />
+            )}
+            <path d="M47 22h26v10H47Z" fill="#f2b866" />
+            <rect x="42" y="30" width="36" height="10" rx="4" fill="#d9e8ef" />
+            <path
+              d="M40 42h40c7 0 12 6 12 13v35c0 8-6 14-14 14H42c-8 0-14-6-14-14V55c0-7 5-13 12-13Z"
+              fill="#8ec9e6"
+            />
+            <path
+              d="M32 69c10-5 18 4 28 0s18-5 28 0v21c0 6-5 10-10 10H42c-6 0-10-4-10-10V69Z"
+              fill="#66b1d9"
+              stroke="none"
+              opacity=".65"
+            />
+            <path d="M40 53v28" fill="none" stroke="#eaf8ff" strokeWidth="5" opacity=".75" />
+            <circle cx="60" cy="70" r="9" fill="#fff7e2" stroke="#537a8c" strokeWidth="2.4" />
+            <path d="M60 65c3 4 4 6 4 8a4 4 0 0 1-8 0c0-2 1-4 4-8Z" fill="#63b3dc" stroke="none" />
+          </g>
+        )}
+      </g>
+      {isBittenOnce && (
+        <g
+          className="food-bite-rim"
+          fill="none"
+          stroke="#7b5338"
+          strokeWidth="2.6"
+          strokeLinecap="round"
+        >
+          <path d="M72 41a16 16 0 0 0 2 21a12 12 0 0 0 11 16" stroke="#fff6df" strokeWidth="4" />
+          <path d="M72 41a16 16 0 0 0 2 21a12 12 0 0 0 11 16" />
         </g>
       )}
     </svg>

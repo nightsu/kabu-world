@@ -1215,6 +1215,18 @@
   transition: opacity 0.28s ease;
 }
 
+.arena-obstacle-cart,
+.arena-obstacle-sign {
+  touch-action: none;
+  -webkit-touch-callout: none;
+  cursor: grab;
+}
+
+.arena-obstacle-cart:active,
+.arena-obstacle-sign:active {
+  cursor: grabbing;
+}
+
 .arena-obstacle-kid {
   width: clamp(94px, 12.4vw, 144px);
   aspect-ratio: 156 / 196;
@@ -1657,7 +1669,8 @@
   .floor-arrow.is-moving,
   .atrium-elevator-hotspot.is-inviting .atrium-elevator-cue,
   .arena-kid-follower.walking,
-  .arena-kid-follower.peeking {
+  .arena-kid-follower.peeking,
+  .shop-mess-puff {
     animation: none !important;
   }
   .home-filing a.is-holding .filing-hold-bar,
@@ -1712,6 +1725,65 @@
   background: #ffe1dd;
   border-color: #d64e44;
   color: #a62b22;
+}
+
+/* Interactive storefront hotspots on 1F & 2F mall walls */
+.atrium-shop-hotspot {
+  position: absolute;
+  top: 11%;
+  height: 31%;
+  width: 28%;
+  padding: 0;
+  background: transparent;
+  border-radius: 14px;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  transition:
+    box-shadow 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.atrium-shop-left {
+  left: 3.5%;
+}
+
+.atrium-shop-right {
+  right: 3.5%;
+}
+
+.atrium-shop-hotspot:hover,
+.atrium-shop-hotspot:focus-visible {
+  background: #fffdf526;
+  box-shadow: 0 0 0 2.5px #8cdcccaa;
+}
+
+.shop-mess-puff {
+  width: 48px;
+  height: 34px;
+  pointer-events: none;
+  filter: drop-shadow(0 6px 10px #27403630);
+  animation: shop-puff-arc 0.72s cubic-bezier(0.22, 1.2, 0.36, 1) forwards;
+}
+
+.shop-mess-puff > svg {
+  width: 100%;
+  height: 100%;
+}
+
+@keyframes shop-puff-arc {
+  0% {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.5);
+  }
+  32% {
+    opacity: 1;
+    transform: translateY(-18px) scale(1.22);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(48px) scale(0.9);
+  }
 }
 
 /* Clickable elevator door hotspot in Phase 2 atrium backdrop */

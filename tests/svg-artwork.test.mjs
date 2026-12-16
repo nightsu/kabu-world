@@ -12,6 +12,7 @@ import {
   DiscoveryArt,
   FoldedBlanketArt,
   FoodArt,
+  PicnicCupArt,
   InvitationCardArt,
   WeatherArt,
   DaisyBloomArt,
@@ -20,6 +21,7 @@ import {
 import { ServingArt } from '../src/components/ServingArt';
 import { JourneyArt } from '../src/components/JourneyArt';
 import {
+  FloorDustArt,
   KidCharacterArt,
   MallBackdropSvg,
   ObstacleArt,
@@ -61,10 +63,36 @@ test('blanket colors change vector fill palette for peach, sage, and lavender', 
 });
 
 test('serving plate, owl, weather, journey icons, and animal fallbacks contain zero raster images', () => {
-  const plate = renderToStaticMarkup(createElement(ServingArt, { foods: ['apple', 'water'] }));
+  const plate = renderToStaticMarkup(
+    createElement(ServingArt, {
+      foods: ['apple', 'water'],
+      servings: [
+        { food: 'apple', bites: 1 },
+        { food: 'water', cupLevel: 'half' },
+      ],
+      pouringWater: true,
+    }),
+  );
   assert.equal(plate.includes('<image'), false);
   assert.ok(plate.includes('data-plate-food="apple"'));
+  assert.ok(plate.includes('data-bite-stage="1"'));
   assert.ok(plate.includes('data-plate-food="water"'));
+  assert.ok(plate.includes('data-cup-level="half"'));
+
+  for (const snack of ['apple', 'banana', 'bread', 'strawberry', 'carrot']) {
+    const whole = renderToStaticMarkup(createElement(FoodArt, { food: snack, bites: 0 }));
+    const halfBitten = renderToStaticMarkup(createElement(FoodArt, { food: snack, bites: 1 }));
+    const crumbs = renderToStaticMarkup(createElement(FoodArt, { food: snack, bites: 2 }));
+    assert.notEqual(whole, halfBitten);
+    assert.notEqual(halfBitten, crumbs);
+    assert.ok(crumbs.includes('data-bite-stage="2"'));
+  }
+
+  for (const level of ['full', 'half', 'empty']) {
+    const cup = renderToStaticMarkup(createElement(PicnicCupArt, { level }));
+    assert.equal(cup.includes('<image'), false);
+    assert.ok(cup.includes(`data-cup-level="${level}"`));
+  }
 
   for (const phase of [0, 1, 2, 3]) {
     const icon = renderToStaticMarkup(createElement(JourneyArt, { phase }));
@@ -159,6 +187,12 @@ test('robot world artwork and memory card render pure inline SVG without raster 
   for (const kind of ['kid', 'cart', 'sign']) {
     assert.equal(
       renderToStaticMarkup(createElement(ObstacleArt, { kind })).includes('<image'),
+      false,
+    );
+  }
+  for (const kind of ['leaf', 'crumb', 'spill', 'water', 'petal']) {
+    assert.equal(
+      renderToStaticMarkup(createElement(FloorDustArt, { kind })).includes('<image'),
       false,
     );
   }

@@ -85,7 +85,15 @@ export default function PicnicWorld({
   const [standingAnimals, setStandingAnimals] = useState<Partial<Record<Animal, boolean>>>({});
   const [animalOffsets, setAnimalOffsets] = useState<Partial<Record<Animal, number>>>({});
   const [mouthProximities, setMouthProximities] = useState<Partial<Record<Animal, number>>>({});
+  const [pouringAnimals, setPouringAnimals] = useState<Partial<Record<Animal, boolean>>>({});
+  const pourTimersRef = useRef<Partial<Record<Animal, number>>>({});
   const [draggedFood, setDraggedFood] = useState<{ food: Food; x: number; y: number } | null>(null);
+  const [draggedPackFood, setDraggedPackFood] = useState<{
+    food: Food;
+    x: number;
+    y: number;
+    overBasket: boolean;
+  } | null>(null);
   const [draggedDaisy, setDraggedDaisy] = useState<{ x: number; y: number } | null>(null);
   const closeBasket = useCallback(() => setBasketOpen(false), []);
   const { playSfx, playFlyby, stopFlyby } = audio;
@@ -127,6 +135,9 @@ export default function PicnicWorld({
   useEffect(
     () => () => {
       for (const timer of Object.values(reactionTimersRef.current)) {
+        if (timer) window.clearTimeout(timer);
+      }
+      for (const timer of Object.values(pourTimersRef.current)) {
         if (timer) window.clearTimeout(timer);
       }
       for (const timer of ceremonyTimersRef.current) {
@@ -273,6 +284,10 @@ export default function PicnicWorld({
     if (state.phase === 2) {
       warmPhaseAudio(2);
       audio.playSfx('basket');
+      if (basketOpen) {
+        setBasketOpen(false);
+        return;
+      }
       const hasRemaining = state.packed.some(
         (food) => !state.served.some((item) => item.food === food),
       );
@@ -280,6 +295,16 @@ export default function PicnicWorld({
       say(hasRemaining ? '打开野餐篮，看看带了什么好吃的吧！' : '野餐篮空啦，好朋友都吃得饱饱的！');
     }
   }
+
+  const triggerPourVisual = useCallback((animal: Animal) => {
+    const prev = pourTimersRef.current[animal];
+    if (prev) window.clearTimeout(prev);
+    setPouringAnimals((cur) => ({ ...cur, [animal]: true }));
+    pourTimersRef.current[animal] = window.setTimeout(() => {
+      pourTimersRef.current[animal] = 0;
+      setPouringAnimals((cur) => ({ ...cur, [animal]: false }));
+    }, 900);
+  }, []);
 
   const performFeed = useCallback(
     (animal: Animal, food: Food, options?: { highCatch?: boolean }) => {
@@ -291,12 +316,28 @@ export default function PicnicWorld({
       setMouthProximities({});
       dispatch({ type: 'FEED', animal });
       audio.chime();
-      audio.playSfx(food === 'water' ? 'drink' : 'eat');
+      if (food === 'water') {
+        audio.playSfx('waterFill');
+        triggerPourVisual(animal);
+      } else {
+        audio.playSfx('eat');
+      }
       sceneHandleRef.current?.notifyFed(animal, food, options);
       warmPhaseAudio(2);
       sayChoice(pickFeedVoice(animal, food), animal);
     },
-    [audio, dispatch],
+    [audio, dispatch, triggerPourVisual],
+  );
+
+  const handlePlateSnackTap = useCallback(
+    (animal: Animal, food: Food) => {
+      if (state.phase !== 2) return;
+      warmPhaseAudio(2);
+      dispatch({ type: 'NIBBLE', animal, food });
+      audio.playSfx(food === 'water' ? 'drink' : 'eat');
+      sayChoice(pickFeedVoice(animal, food), animal);
+    },
+    [audio, dispatch, state.phase],
   );
 
   const handlePostureChange = useCallback(
@@ -419,12 +460,9 @@ export default function PicnicWorld({
     stageRef.current?.lookAt(x, y, { touch: true });
   }
 
-  function startFoodDrag(food: Food, x: number, y: number, fromModal: boolean) {
+  function startFoodDrag(food: Food, x: number, y: number, _fromBasket: boolean) {
     if (state.phase !== 2) return;
     warmPhaseAudio(2);
-    if (fromModal) {
-      setBasketOpen(false);
-    }
     if (state.selected !== food) {
       dispatch({ type: 'SELECT', food });
       audio.chime();
@@ -432,6 +470,92 @@ export default function PicnicWorld({
     setDraggedFood({ food, x, y });
     stageRef.current?.lookAt(x, y, { touch: true });
   }
+
+  function startPackDrag(food: Food, x: number, y: number) {
+    if (state.phase !== 0 || state.packed.includes(food)) return;
+    setDraggedPackFood({ food, x, y, overBasket: false });
+  }
+
+  const activePackFood = draggedPackFood?.food ?? null;
+  useEffect(() => {
+    if (!activePackFood) return;
+    let finished = false;
+    document.body.classList.add('food-dragging');
+
+    const isOverBasket = (clientX: number, clientY: number): boolean => {
+      const el = document.querySelector<HTMLElement>('.scene-basket');
+      if (!el) return false;
+      const rect = el.getBoundingClientRect();
+      return (
+        clientX >= rect.left - 24 &&
+        clientX <= rect.right + 24 &&
+        clientY >= rect.top - 28 &&
+        clientY <= rect.bottom + 20
+      );
+    };
+
+    const updateDrag = (x: number, y: number) => {
+      if (finished) return;
+      setDraggedPackFood({ food: activePackFood, x, y, overBasket: isOverBasket(x, y) });
+    };
+
+    const finishDrag = (x: number, y: number) => {
+      if (finished) return;
+      finished = true;
+      const dropped = isOverBasket(x, y);
+      setDraggedPackFood(null);
+      if (dropped) {
+        dispatch({ type: 'PACK', food: activePackFood });
+        setBasketPulseNonce((n) => n + 1);
+        audio.chime();
+        audio.playSfx('basket');
+        const msg = `${foodNames[activePackFood]}装好啦！还想带什么呢？`;
+        setFeedback(msg);
+        audio.speak(msg);
+      }
+    };
+
+    const onPointerMove = (event: PointerEvent) => updateDrag(event.clientX, event.clientY);
+    const onPointerUp = (event: PointerEvent) => finishDrag(event.clientX, event.clientY);
+    const onPointerCancel = (event: PointerEvent) => {
+      if (event.pointerType === 'touch') return;
+      if (!finished) {
+        finished = true;
+        setDraggedPackFood(null);
+      }
+    };
+    const onTouchMove = (event: TouchEvent) => {
+      if (event.cancelable) event.preventDefault();
+      const touch = event.touches[0];
+      if (touch) updateDrag(touch.clientX, touch.clientY);
+    };
+    const onTouchEnd = (event: TouchEvent) => {
+      const touch = event.changedTouches[0];
+      finishDrag(touch ? touch.clientX : -1, touch ? touch.clientY : -1);
+    };
+    const onTouchCancel = () => {
+      if (!finished) {
+        finished = true;
+        setDraggedPackFood(null);
+      }
+    };
+
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
+    window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', onPointerCancel);
+    window.addEventListener('touchmove', onTouchMove, { passive: false });
+    window.addEventListener('touchend', onTouchEnd);
+    window.addEventListener('touchcancel', onTouchCancel);
+    return () => {
+      document.body.classList.remove('food-dragging');
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerCancel);
+      window.removeEventListener('touchmove', onTouchMove);
+      window.removeEventListener('touchend', onTouchEnd);
+      window.removeEventListener('touchcancel', onTouchCancel);
+    };
+  }, [activePackFood, audio, dispatch]);
 
   useEffect(() => {
     if (!draggedFood) return;
@@ -644,6 +768,7 @@ export default function PicnicWorld({
     if (type === 'NEXT' && state.phase === 2) {
       setBasketOpen(false);
       setDraggedFood(null);
+      setDraggedPackFood(null);
       setDraggedDaisy(null);
       if (reduced) {
         audio.playSfx('shutter');
@@ -732,6 +857,7 @@ export default function PicnicWorld({
       setStandingAnimals({});
       setAnimalOffsets({});
       setMouthProximities({});
+      setPouringAnimals({});
       setStickers([]);
       setSelectedSticker(null);
       setPhotoFrame('classic');
@@ -742,6 +868,7 @@ export default function PicnicWorld({
     dispatch({ type });
     setBasketOpen(false);
     setDraggedFood(null);
+    setDraggedPackFood(null);
     setDraggedDaisy(null);
     setFeedback('');
     audio.chime();
@@ -929,6 +1056,8 @@ export default function PicnicWorld({
             state={state}
             message={message}
             basketOpen={state.phase === 2 && basketOpen}
+            basketDropActive={Boolean(draggedPackFood?.overBasket)}
+            pouringAnimals={pouringAnimals}
             speakingAnimal={speakingAnimal}
             basketPulseNonce={basketPulseNonce}
             reactions={reactions}
@@ -951,8 +1080,11 @@ export default function PicnicWorld({
             onDiscover={onDiscover}
             onBasketTap={onBasketTap}
             onFood={onFood}
+            onPlateSnackTap={handlePlateSnackTap}
           />
-          {state.phase === 0 && <FoodTray state={state} onFood={onFood} />}
+          {state.phase === 0 && (
+            <FoodTray state={state} onFood={onFood} onStartDragPack={startPackDrag} />
+          )}
           <BasketModal
             open={state.phase === 2 && basketOpen}
             state={state}
@@ -960,13 +1092,16 @@ export default function PicnicWorld({
             onDragStartFood={(food, x, y) => startFoodDrag(food, x, y, true)}
             onClose={closeBasket}
           />
-          {draggedFood && (
+          {(draggedFood || draggedPackFood) && (
             <div
               className="food-drag-ghost"
-              style={{ left: draggedFood.x, top: draggedFood.y }}
+              style={{
+                left: (draggedFood ?? draggedPackFood)!.x,
+                top: (draggedFood ?? draggedPackFood)!.y,
+              }}
               aria-hidden="true"
             >
-              <FoodArt food={draggedFood.food} shadow={false} />
+              <FoodArt food={(draggedFood ?? draggedPackFood)!.food} shadow={false} />
             </div>
           )}
           {draggedDaisy && (

@@ -1,11 +1,13 @@
 import { describe, it, expect } from 'vite-plus/test';
 import {
   FLOOR_BOUNDS,
+  addDustSpot,
   computeKidFollowerPose,
   createInitialArena,
   dismissObstacle,
   getDepthScale,
   getForegroundLoomFactor,
+  moveObstacle,
   spawnObstacleAhead,
   selectPatrolRoute,
   stepArena,
@@ -175,5 +177,30 @@ describe('eye-level 2.5D robot cruise engine', () => {
       events.push(...step.events);
     }
     expect(events.some((e) => e.type === 'swept')).toBe(true);
+    expect(arena.sweptCount).toBeGreaterThanOrEqual(1);
+  });
+
+  it('spawns storefront floor messes via addDustSpot and clamps/updates obstacles via moveObstacle', () => {
+    let arena = createInitialArena();
+    arena = addDustSpot(arena, 'petal', 930, 350, { summon: true });
+    const added = arena.dustSpots.at(-1);
+    expect(added.kind).toBe('petal');
+    expect(added.x).toBe(930);
+    expect(arena.robot.targetPoint).toEqual({ x: 930, y: 350 });
+
+    arena = spawnObstacleAhead(arena, 'cart');
+    const cartId = arena.obstacles[0].id;
+    for (let i = 0; i < 90; i++) {
+      arena = stepArena(arena, 0.05).arena;
+      if (arena.robot.mode === 'braking') break;
+    }
+    expect(arena.robot.mode).toBe('braking');
+
+    // Dragging the blocking cart far out of the robot's lane clamps bounds and lets the robot resume!
+    const moved = moveObstacle(arena, cartId, 1400, 120);
+    const updatedCart = moved.obstacles.find((o) => o.id === cartId);
+    expect(updatedCart.x).toBe(1050);
+    expect(updatedCart.y).toBe(245);
+    expect(moved.robot.mode).toBe('cruising');
   });
 });

@@ -1,5 +1,6 @@
 export {
   FoodArt,
+  PicnicCupArt,
   AnimalArt,
   BasketArt,
   OpenBasketBackdropArt,

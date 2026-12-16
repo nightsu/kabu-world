@@ -7,7 +7,7 @@ import lines from '../../game/voiceLines.json';
 import type { AudioController } from '../../hooks/useAudio';
 import { AtriumStage } from './AtriumStage';
 import { CorridorStage } from './CorridorStage';
-import type { ArenaEvent } from './cruiseEngine';
+import type { ArenaEvent, DustSpotKind } from './cruiseEngine';
 import { getAtriumHeading, getElevatorNextLabel, robotChapters, YIELD_VOICE_IDS } from './content';
 import { MaintenanceStage } from './MaintenanceStage';
 import {
@@ -273,6 +273,8 @@ export default function RobotWorld({
           setIsBrakingNow(false);
           audio.playSfx('turnSignal');
           announce('robot-detour');
+        } else if (evt.type === 'swept') {
+          audio.chime();
         }
       }
     },
@@ -297,6 +299,11 @@ export default function RobotWorld({
   }
 
   function handleSummon() {
+    audio.playSfx('radarBeep');
+  }
+
+  function handleShopMessSpawned(kind: DustSpotKind) {
+    audio.playSfx(kind === 'water' || kind === 'spill' ? 'drink' : 'stamp');
     audio.playSfx('radarBeep');
   }
 
@@ -520,6 +527,7 @@ export default function RobotWorld({
                 onSpeakYieldNow={handleSpeakYieldNow}
                 onObstacleCleared={handleObstacleCleared}
                 onSummon={handleSummon}
+                onShopMessSpawned={handleShopMessSpawned}
               />
             )}
             {state.phase === 3 && !photoMode && (

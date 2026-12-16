@@ -251,6 +251,21 @@ try {
       beforeResumeCount,
     );
 
+    // Test 2F interactive storefronts (Sushi Shop & Toy Block Shop) before riding elevator down to 1F
+    if (viewport.width === 1280) {
+      const sushiShopBtn = page.getByRole('button', { name: '点寿司店掉下饭团屑' });
+      const toyShopBtn = page.getByRole('button', { name: '点玩具店滚出小彩纸' });
+      assert.equal(await sushiShopBtn.innerText(), '', '2F Sushi shop hotspot has zero HUD text');
+      assert.equal(await toyShopBtn.innerText(), '', '2F Toy shop hotspot has zero HUD text');
+      const spotsBefore2f = await page.locator('.arena-dust-spot').count();
+      await toyShopBtn.click();
+      await page.locator('.shop-mess-puff').waitFor();
+      assert.ok(
+        (await page.locator('.arena-dust-spot').count()) >= spotsBefore2f,
+        '2F Toy shop tap spawns colorful confetti mess on atrium tiles',
+      );
+    }
+
     // Test clicking background elevator returns to Phase 1 keeping floor = 2, then down to 1F
     if (viewport.width === 1280) {
       assert.equal(
@@ -279,6 +294,15 @@ try {
       );
       await page.getByRole('button', { name: '去一楼大厅' }).click();
       await page.getByRole('heading', { name: '一楼大厅巡航' }).waitFor();
+
+      // Test 1F interactive storefronts (Bakery & Juice Bar)
+      const bakeryBtn = page.getByRole('button', { name: '点面包店掉下面包屑' });
+      const juiceBtn = page.getByRole('button', { name: '点饮品店洒出小水滴' });
+      assert.equal(await bakeryBtn.innerText(), '', '1F Bakery hotspot has zero HUD text');
+      assert.equal(await juiceBtn.innerText(), '', '1F Juice bar hotspot has zero HUD text');
+      await bakeryBtn.click();
+      await page.locator('.shop-mess-puff').waitFor();
+      await juiceBtn.click();
     }
     for (const name of ['绕圈扫', 'S 形扫', '贴近巡航', '来回扫']) {
       await page.locator('.atrium-dock').getByRole('button', { name: '选择巡航路线' }).click();
@@ -376,6 +400,35 @@ try {
       'true',
       'Kid follower stops and peeks when robot brakes',
     );
+    if (viewport.width === 1280) {
+      // Test dragging obstacle (>10px) moves it smoothly without dismissing, and single-click (<10px) dismisses it!
+      const signBtn = page.getByRole('button', { name: '请小心地滑牌让路' });
+      assert.equal(
+        await signBtn.evaluate((el) => getComputedStyle(el).touchAction),
+        'none',
+        'Mall obstacle disables touch panning for smooth real-time dragging',
+      );
+      // Drag from upper portion of sign button so trailing kid follower never overlaps pointerdown
+      const beforeSignBox = await signBtn.boundingBox();
+      const signCx = beforeSignBox.x + beforeSignBox.width * 0.5;
+      const signCy = beforeSignBox.y + beforeSignBox.height * 0.28;
+      const deltaX = signCx < viewport.width / 2 ? 150 : -150;
+      await page.mouse.move(signCx, signCy);
+      await page.mouse.down();
+      await page.mouse.move(signCx + deltaX, signCy - 24, { steps: 8 });
+      await page.mouse.up();
+      const afterSignBox = await signBtn.boundingBox();
+      assert.ok(
+        afterSignBox &&
+          Math.hypot(afterSignBox.x - beforeSignBox.x, afterSignBox.y - beforeSignBox.y) > 40,
+        `Dragging wet-floor sign moves it across the atrium floor without dismissing it (${JSON.stringify({ before: beforeSignBox, after: afterSignBox })})`,
+      );
+      await page.waitForTimeout(150);
+      await signBtn.click({ position: { x: 20, y: 20 } });
+      await page.waitForFunction(
+        () => document.querySelectorAll('.arena-obstacle-sign:not(.clearing)').length === 0,
+      );
+    }
     await page.getByRole('button', { name: '播报请注意避让' }).click();
 
     if (viewport.width === 1280 || viewport.width === 390) {

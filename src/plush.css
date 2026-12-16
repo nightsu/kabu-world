@@ -328,21 +328,35 @@ body.food-dragging {
   bottom: 6%;
   left: 50%;
 }
-.picnic-scene .animal {
+.picnic-scene .animal-slot {
+  position: absolute;
   bottom: 15%;
-  width: min(176px, 37cqh, 18.5cqw);
+  translate: -50% 0;
+  z-index: 2;
 }
-.picnic-scene .animal-rabbit {
+.picnic-scene .animal-plate-slot {
+  aspect-ratio: 160 / 200;
+  pointer-events: none;
+  z-index: 5;
+}
+.picnic-scene .animal-slot-rabbit {
   left: 32%;
   width: min(176px, 37cqh, 18.5cqw);
 }
-.picnic-scene .animal-bear {
+.picnic-scene .animal-slot-bear {
   left: 50%;
   width: min(190px, 40cqh, 20cqw);
 }
-.picnic-scene .animal-squirrel {
+.picnic-scene .animal-slot-squirrel {
   left: 68%;
   width: min(164px, 35cqh, 17.5cqw);
+}
+.picnic-scene .animal-slot > .animal {
+  position: relative;
+  left: auto;
+  bottom: auto;
+  width: 100%;
+  translate: none;
 }
 .picnic-scene .discoveries {
   z-index: 3;
@@ -403,11 +417,45 @@ body.food-dragging {
   width: 108%;
   max-width: 165px;
   pointer-events: none;
+  z-index: 5;
 }
 .serving-plate > svg {
   width: 100%;
   height: auto;
   overflow: visible;
+}
+.plate-item-hit {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  pointer-events: auto;
+  touch-action: manipulation;
+  transition: transform 0.16s ease;
+}
+.plate-item-hit:hover {
+  transform: scale(1.08);
+}
+.plate-item-hit:active {
+  transform: scale(0.92);
+}
+.cup-pour-arc {
+  animation: cup-pour-pop 0.85s ease-out both;
+}
+@keyframes cup-pour-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  25% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
 }
 .plate-food {
   transform-box: fill-box;
@@ -1236,13 +1284,13 @@ body.food-dragging {
     width: 88%;
     left: 50%;
   }
-  .picnic-scene .animal-rabbit {
+  .picnic-scene .animal-slot-rabbit {
     left: 28%;
   }
-  .picnic-scene .animal-bear {
+  .picnic-scene .animal-slot-bear {
     left: 50%;
   }
-  .picnic-scene .animal-squirrel {
+  .picnic-scene .animal-slot-squirrel {
     left: 72%;
   }
   .picnic-scene.phase-2 .scene-basket-anchor {
@@ -1295,19 +1343,20 @@ body.food-dragging {
     left: 29%;
     bottom: 8px;
   }
-  .picnic-scene .animal-rabbit {
+  .picnic-scene .animal-slot-rabbit {
     left: 26%;
   }
-  .picnic-scene .animal-bear {
+  .picnic-scene .animal-slot-bear {
     left: 50%;
   }
-  .picnic-scene .animal-squirrel {
+  .picnic-scene .animal-slot-squirrel {
     left: 74%;
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .weather-art,
   .plate-food,
+  .cup-pour-arc,
   .friend-motion,
   .butterfly-wing,
   .butterfly-idle-wing,
@@ -1665,25 +1714,33 @@ main {
   bottom: calc(var(--stage-lift) + var(--art-h) * 0.06);
   left: 50%;
 }
-.picnic-scene .animal,
-.picnic-scene.phase-2 .animal {
+.picnic-scene .animal-slot,
+.picnic-scene.phase-2 .animal-slot {
   bottom: calc(var(--stage-lift) + var(--art-h) * 0.195);
   width: calc(var(--art-h) * 0.295);
 }
-.picnic-scene .animal-rabbit,
-.picnic-scene.phase-2 .animal-rabbit {
+.picnic-scene .animal-slot-rabbit,
+.picnic-scene.phase-2 .animal-slot-rabbit {
   left: calc(50% - var(--art-h) * 0.315 + var(--walk-x, 0%));
   width: calc(var(--art-h) * 0.295);
 }
-.picnic-scene .animal-bear,
-.picnic-scene.phase-2 .animal-bear {
+.picnic-scene .animal-slot-bear,
+.picnic-scene.phase-2 .animal-slot-bear {
   left: calc(50% + var(--walk-x, 0%));
   width: calc(var(--art-h) * 0.312);
 }
-.picnic-scene .animal-squirrel,
-.picnic-scene.phase-2 .animal-squirrel {
+.picnic-scene .animal-slot-squirrel,
+.picnic-scene.phase-2 .animal-slot-squirrel {
   left: calc(50% + var(--art-h) * 0.315 + var(--walk-x, 0%));
   width: calc(var(--art-h) * 0.282);
+}
+.picnic-scene .animal-slot > .animal,
+.picnic-scene.phase-2 .animal-slot > .animal {
+  position: relative;
+  left: auto;
+  bottom: auto;
+  width: 100%;
+  translate: none;
 }
 .picnic-scene.phase-2 .animal {
   touch-action: none;
@@ -1852,6 +1909,15 @@ main {
   flex: 0 1 78px;
   min-width: 56px;
   padding: 6px 8px;
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+.scene-basket.basket-drop-hover .basket-art-wrap {
+  transform: scale(1.09) translateY(-4px);
+  filter: drop-shadow(0 0 14px #ffd970aa);
+  transition:
+    transform 0.18s ease,
+    filter 0.18s ease;
 }
 .food-option > svg {
   width: clamp(44px, 5.2vw, 56px);
@@ -2031,23 +2097,23 @@ main {
     height: calc(var(--stage-h) * 0.42);
     bottom: calc(var(--stage-lift) + 10px);
   }
-  .picnic-scene .animal,
-  .picnic-scene.phase-2 .animal {
+  .picnic-scene .animal-slot,
+  .picnic-scene.phase-2 .animal-slot {
     bottom: calc(var(--stage-lift) + clamp(50px, 16cqw, 88px));
     width: clamp(78px, 23cqw, 114px);
   }
-  .picnic-scene .animal-rabbit,
-  .picnic-scene.phase-2 .animal-rabbit {
+  .picnic-scene .animal-slot-rabbit,
+  .picnic-scene.phase-2 .animal-slot-rabbit {
     left: calc(26% + var(--walk-x, 0%));
     width: clamp(78px, 23cqw, 114px);
   }
-  .picnic-scene .animal-bear,
-  .picnic-scene.phase-2 .animal-bear {
+  .picnic-scene .animal-slot-bear,
+  .picnic-scene.phase-2 .animal-slot-bear {
     left: calc(50% + var(--walk-x, 0%));
     width: clamp(84px, 25cqw, 122px);
   }
-  .picnic-scene .animal-squirrel,
-  .picnic-scene.phase-2 .animal-squirrel {
+  .picnic-scene .animal-slot-squirrel,
+  .picnic-scene.phase-2 .animal-slot-squirrel {
     left: calc(74% + var(--walk-x, 0%));
     width: clamp(74px, 22cqw, 108px);
   }
@@ -2234,19 +2300,19 @@ main {
     height: 28cqw;
     bottom: calc(var(--stage-lift) + 3.5cqw);
   }
-  .picnic-scene.phase-2 .animal {
+  .picnic-scene.phase-2 .animal-slot {
     bottom: calc(var(--stage-lift) + var(--art-h) * 0.195);
     width: calc(var(--art-h) * 0.295);
   }
-  .picnic-scene.phase-2 .animal-rabbit {
+  .picnic-scene.phase-2 .animal-slot-rabbit {
     left: calc(50% - var(--art-h) * 0.315 + var(--walk-x, 0%));
     width: calc(var(--art-h) * 0.295);
   }
-  .picnic-scene.phase-2 .animal-bear {
+  .picnic-scene.phase-2 .animal-slot-bear {
     left: calc(50% + var(--walk-x, 0%));
     width: calc(var(--art-h) * 0.312);
   }
-  .picnic-scene.phase-2 .animal-squirrel {
+  .picnic-scene.phase-2 .animal-slot-squirrel {
     left: calc(50% + var(--art-h) * 0.315 + var(--walk-x, 0%));
     width: calc(var(--art-h) * 0.282);
   }
@@ -2386,25 +2452,25 @@ main {
     height: 36%;
     bottom: 6%;
   }
-  .picnic-scene .animal {
+  .picnic-scene .animal-slot {
     bottom: 22%;
     width: calc(var(--art-h) * 0.295);
   }
-  .picnic-scene.phase-2 .animal {
+  .picnic-scene.phase-2 .animal-slot {
     bottom: 24%;
   }
-  .picnic-scene .animal-rabbit,
-  .picnic-scene.phase-2 .animal-rabbit {
+  .picnic-scene .animal-slot-rabbit,
+  .picnic-scene.phase-2 .animal-slot-rabbit {
     left: calc(50% - var(--art-h) * 0.315 + var(--walk-x, 0%));
     width: calc(var(--art-h) * 0.295);
   }
-  .picnic-scene .animal-bear,
-  .picnic-scene.phase-2 .animal-bear {
+  .picnic-scene .animal-slot-bear,
+  .picnic-scene.phase-2 .animal-slot-bear {
     left: calc(50% + var(--walk-x, 0%));
     width: calc(var(--art-h) * 0.312);
   }
-  .picnic-scene .animal-squirrel,
-  .picnic-scene.phase-2 .animal-squirrel {
+  .picnic-scene .animal-slot-squirrel,
+  .picnic-scene.phase-2 .animal-slot-squirrel {
     left: calc(50% + var(--art-h) * 0.315 + var(--walk-x, 0%));
     width: calc(var(--art-h) * 0.282);
   }
@@ -2537,77 +2603,69 @@ main {
   }
 }
 
-/* Native top-layer modal dialog for the 3/4 tilted top-down open picnic basket */
+/* Non-blocking in-world open picnic basket anchored in the foreground meadow */
 dialog.basket-dialog {
-  margin: auto;
+  position: absolute;
+  left: max(12px, calc(50% - 540px));
+  right: auto;
+  top: auto;
+  bottom: calc(108px + env(safe-area-inset-bottom));
+  margin: 0;
   padding: 0;
   border: 0;
   background: transparent;
-  width: min(540px, calc((100dvh - 28px) * 1.355), calc(100vw - 24px));
+  width: min(352px, calc((100dvh - 180px) * 1.355), calc(100vw - 24px));
   max-width: none;
   max-height: none;
   overflow: visible;
+  pointer-events: none;
   touch-action: none;
-  overscroll-behavior: contain;
-  opacity: 0;
-  transition-property: opacity, transform, display, overlay;
-  transition-duration: 0.28s;
-  transition-timing-function: cubic-bezier(0.22, 1.15, 0.36, 1);
-  transition-behavior: allow-discrete;
+  z-index: 22;
 }
-@media (prefers-reduced-motion: no-preference) {
-  dialog.basket-dialog {
-    transform: scale(0.88) translateY(14px);
-  }
+.basket-close-button,
+.basket-slot {
+  pointer-events: auto;
 }
-dialog.basket-dialog:modal {
-  overscroll-behavior: contain;
-}
-dialog.basket-dialog::backdrop {
-  overflow: hidden;
-  overscroll-behavior: contain;
-  background-color: rgb(66 85 72 / 0);
-  backdrop-filter: blur(0px);
-  transition-property: background-color, backdrop-filter, display, overlay;
-  transition-duration: 0.26s;
-  transition-timing-function: ease-out;
-  transition-behavior: allow-discrete;
-}
-dialog.basket-dialog[open]:where(:not([data-closing])) {
-  display: grid;
-  place-items: center;
+dialog.basket-dialog[open] {
+  display: block;
   opacity: 1;
-
-  @starting-style {
+  animation: basket-popover-open 0.24s cubic-bezier(0.22, 1.15, 0.36, 1) both;
+}
+@keyframes basket-popover-open {
+  from {
     opacity: 0;
+    transform: scale(0.9) translateY(10px);
   }
-
-  @media (prefers-reduced-motion: no-preference) {
+  to {
+    opacity: 1;
     transform: scale(1) translateY(0);
-
-    @starting-style {
-      transform: scale(0.88) translateY(14px);
-    }
-  }
-
-  &::backdrop {
-    background-color: rgb(66 85 72 / 0.34);
-    backdrop-filter: blur(4px);
-
-    @starting-style {
-      background-color: rgb(66 85 72 / 0);
-      backdrop-filter: blur(0px);
-    }
   }
 }
-dialog.basket-dialog[open][data-closing] {
-  display: grid;
-  place-items: center;
+@media (max-width: 760px) and (orientation: portrait) {
+  dialog.basket-dialog {
+    left: 12px;
+    translate: none;
+    bottom: calc(92px + env(safe-area-inset-bottom));
+    width: min(216px, calc(100vw - 24px));
+  }
+}
+@media (min-width: 761px) and (max-width: 1050px) and (orientation: portrait) {
+  dialog.basket-dialog {
+    left: 16px;
+    bottom: calc(114px + env(safe-area-inset-bottom));
+    width: min(268px, 35vw);
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  dialog.basket-dialog {
+    left: 10px;
+    bottom: calc(68px + env(safe-area-inset-bottom));
+    width: min(216px, calc((100dvh - 126px) * 1.355));
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  dialog.basket-dialog,
-  dialog.basket-dialog::backdrop {
-    transition: none !important;
+  dialog.basket-dialog[open] {
+    animation: none !important;
   }
 }
 .basket-dialog-stage {
@@ -2620,6 +2678,7 @@ dialog.basket-dialog[open][data-closing] {
   width: 100%;
   height: 100%;
   display: block;
+  pointer-events: none;
   filter: drop-shadow(0 18px 28px #2c3f2e33);
 }
 .basket-close-button {
@@ -2716,11 +2775,29 @@ dialog.basket-dialog[open][data-closing] {
     inset 0 0 0 2px #6cb09a,
     0 5px 12px #2c5c4b29;
 }
-.basket-slot.served {
-  background-color: #fffdf54f;
-  border-color: #9e8a6b80;
-  box-shadow: none;
-  opacity: 0.72;
+.basket-slot.shared-once {
+  background-color: #fffdf5ee;
+  border-color: #d29c8b;
+}
+.basket-slot-shared {
+  position: absolute;
+  right: -4px;
+  top: -4px;
+  width: clamp(18px, 4.5cqw, 22px);
+  height: clamp(18px, 4.5cqw, 22px);
+  border-radius: 50%;
+  background: #f08a84;
+  color: #fffdf6;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 2px 4px #5c2c2c38;
+}
+.basket-slot-shared .icon {
+  width: 11px;
+  height: 11px;
+  fill: #fffdf6;
+  stroke: #fffdf6;
+  stroke-width: 1.6;
 }
 .basket-slot-check {
   position: absolute;

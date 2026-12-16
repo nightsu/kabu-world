@@ -142,7 +142,28 @@ try {
     await page.getByRole('button', { name: '装入苹果' }).click();
     await page.getByRole('button', { name: '看看野餐篮' }).click();
     assert.match(await page.locator('[data-stage-status]').textContent(), /装得满满的/);
-    await page.getByRole('button', { name: '装入面包' }).click();
+    // Drag-to-pack bread from FoodTray directly into .scene-basket in Phase 0
+    const trayBreadBox = await page
+      .getByRole('button', { name: '装入面包', exact: true })
+      .boundingBox();
+    const packBasketBox = await page.locator('.scene-basket').boundingBox();
+    await page.mouse.move(
+      trayBreadBox.x + trayBreadBox.width / 2,
+      trayBreadBox.y + trayBreadBox.height / 2,
+    );
+    await page.mouse.down();
+    await page.mouse.move(
+      packBasketBox.x + packBasketBox.width / 2,
+      packBasketBox.y + packBasketBox.height / 2,
+      { steps: 8 },
+    );
+    assert.equal(
+      await page.locator('.scene-basket').getAttribute('data-drop-hover'),
+      'true',
+      'Dragging unpacked food over .scene-basket highlights drop state',
+    );
+    await page.mouse.up();
+    await page.getByRole('button', { name: '取出面包', exact: true }).waitFor();
     await page.reload();
     await page.getByRole('button', { name: '去森林野餐' }).click();
     await page.getByRole('button', { name: '装入苹果' }).click();
@@ -158,7 +179,7 @@ try {
     await page
       .locator('.scene-basket')
       .screenshot({ path: join(output, `basket-six-${viewport.width}.png`) });
-    for (const food of ['香蕉', '草莓', '胡萝卜', '水壶']) {
+    for (const food of ['香蕉', '草莓', '胡萝卜']) {
       await page.getByRole('button', { name: `取出${food}`, exact: true }).click();
     }
     await page.getByRole('button', { name: '出发去森林' }).click();
@@ -328,7 +349,7 @@ try {
         dialogBox.y >= 0 &&
         dialogBox.x + dialogBox.width <= viewport.width &&
         dialogBox.y + dialogBox.height <= viewport.height,
-      'Open picnic basket modal fits within the viewport',
+      'Open picnic basket popover fits within the viewport',
     );
     assert.equal(
       await page
@@ -338,13 +359,20 @@ try {
       'none',
       'Basket food slots disable browser touch panning so mobile drag never scrolls',
     );
+    // Non-blocking in-world open basket: animals remain directly clickable while basket is open!
+    await page.getByRole('button', { name: '小松鼠', exact: true }).click();
+    assert.equal(
+      await basketDialog.count(),
+      1,
+      'Non-blocking open basket stays open while interacting directly with meadow animals',
+    );
     await page.screenshot({ path: join(output, `basket-open-${viewport.width}.png`) });
     await page.getByRole('button', { name: '合上篮子' }).click();
-    assert.equal(await basketDialog.count(), 0, 'Close button dismisses the basket modal');
+    assert.equal(await basketDialog.count(), 0, 'Close button dismisses the basket popover');
     await page.getByRole('button', { name: '打开野餐篮' }).click();
     await basketDialog.waitFor();
     await page.getByRole('button', { name: '选择苹果' }).click();
-    assert.equal(await basketDialog.count(), 0, 'Picking a food closes the basket modal');
+    assert.equal(await basketDialog.count(), 0, 'Picking a food closes the basket popover');
     await page.getByRole('button', { name: '放回苹果' }).waitFor();
     assert.equal(
       await page.locator('.held-food-badge').evaluate((el) => getComputedStyle(el).touchAction),
@@ -374,8 +402,27 @@ try {
     );
     await page.getByRole('button', { name: '打开野餐篮' }).click();
     await basketDialog.waitFor();
-    assert.equal(await page.getByRole('button', { name: '苹果已分享' }).isDisabled(), true);
+    // Repeatable pretend-play food grabs: apple has data-shared="true" heart badge AND stays enabled!
+    const appleSlot = page.getByRole('button', { name: '选择苹果', exact: true });
+    assert.equal(await appleSlot.isDisabled(), false, 'Shared food remains selectable repeatedly');
+    assert.equal(await appleSlot.getAttribute('data-shared'), 'true');
+    // Drag apple directly from the open non-blocking basket onto Squirrel so both Bear & Squirrel get apples!
+    const appleSlotBox = await appleSlot.boundingBox();
+    const squirrelDropBox = await page.locator('.animal-squirrel').boundingBox();
+    await page.mouse.move(
+      appleSlotBox.x + appleSlotBox.width / 2,
+      appleSlotBox.y + appleSlotBox.height / 2,
+    );
+    await page.mouse.down();
+    await page.mouse.move(
+      squirrelDropBox.x + squirrelDropBox.width / 2,
+      squirrelDropBox.y + squirrelDropBox.height / 2,
+      { steps: 8 },
+    );
+    await page.mouse.up();
+    await page.locator('.animal-squirrel [data-gesture="eat"]').waitFor();
     await page.getByRole('button', { name: '选择面包' }).click();
+    await page.locator('.held-food-badge').waitFor();
     const heldBox = await page.locator('.held-food-badge').boundingBox();
     const rabbitDropBox = await page.locator('.animal-rabbit').boundingBox();
     await page.mouse.move(heldBox.x + heldBox.width / 2, heldBox.y + heldBox.height / 2);
@@ -392,7 +439,45 @@ try {
       'rabbit',
       'Drag-feeding triggers peer social interaction notification just like tap-feeding',
     );
-    await page.getByRole('button', { name: '看看空野餐篮' }).click();
+    // Share water to Rabbit -> renders pourable sparkling picnic cup (full -> half -> empty -> refill full!)
+    await page.getByRole('button', { name: '打开野餐篮' }).click();
+    await basketDialog.waitFor();
+    await page.getByRole('button', { name: '选择水壶' }).click();
+    await page.getByRole('button', { name: '小兔', exact: true }).click();
+    const rabbitCup = page.getByRole('button', { name: '让小兔喝一口水', exact: true });
+    await rabbitCup.waitFor();
+    assert.equal(
+      await rabbitCup.innerText(),
+      '',
+      'Plate water cup button has zero visible HUD text',
+    );
+    assert.equal(await rabbitCup.getAttribute('data-cup-level'), 'full');
+    await rabbitCup.click();
+    assert.equal(await rabbitCup.getAttribute('data-cup-level'), 'half');
+    await rabbitCup.click();
+    assert.equal(await rabbitCup.getAttribute('data-cup-level'), 'empty');
+    // Refilling water restores cup back to full!
+    await page.getByRole('button', { name: '打开野餐篮' }).click();
+    await page.getByRole('button', { name: '选择水壶' }).click();
+    await page.getByRole('button', { name: '小兔', exact: true }).click();
+    assert.equal(await rabbitCup.getAttribute('data-cup-level'), 'full');
+
+    // Interactive multi-bite snack nibbling on Bear's plate (0 -> 1 -> 2)
+    const bearAppleHit = page.getByRole('button', { name: '让小熊吃一口苹果', exact: true });
+    await bearAppleHit.waitFor();
+    assert.equal(
+      await bearAppleHit.innerText(),
+      '',
+      'Plate snack button has zero visible HUD text',
+    );
+    assert.equal(await bearAppleHit.getAttribute('data-bite-stage'), '0');
+    await bearAppleHit.click();
+    assert.equal(await bearAppleHit.getAttribute('data-bite-stage'), '1');
+    await bearAppleHit.click();
+    assert.equal(await bearAppleHit.getAttribute('data-bite-stage'), '2');
+
+    // All packed foods (apple, bread, water) have now been shared at least once!
+    await page.getByRole('button', { name: '打开野餐篮' }).click();
     await basketDialog.waitFor();
     assert.match(await status.textContent(), /野餐篮空啦/);
     await page.getByRole('button', { name: '合上篮子' }).click();
@@ -400,19 +485,26 @@ try {
     assert.match(
       await status.textContent(),
       /纪念照/,
-      'When basket is empty, animals invite Kabu to take a photo',
+      'When all packed foods have been shared at least once, animals invite Kabu to take a photo',
     );
     assert.deepEqual(
       await page
         .locator('[data-animal-plate="rabbit"] [data-plate-food]')
         .evaluateAll((items) => items.map((item) => item.getAttribute('data-plate-food'))),
-      ['bread'],
+      ['bread', 'water'],
     );
     assert.deepEqual(
       await page
         .locator('[data-animal-plate="bear"] [data-plate-food]')
         .evaluateAll((items) => items.map((item) => item.getAttribute('data-plate-food'))),
       ['apple'],
+    );
+    assert.deepEqual(
+      await page
+        .locator('[data-animal-plate="squirrel"] [data-plate-food]')
+        .evaluateAll((items) => items.map((item) => item.getAttribute('data-plate-food'))),
+      ['apple'],
+      'Squirrel also received an apple via repeatable pretend-play sharing',
     );
     // Verify Phase 2 -> Phase 1 -> Phase 2 preserves served plates, and meadow daisy crowns work in reduced motion + souvenir photo
     if (viewport.width === 1280) {
@@ -424,7 +516,7 @@ try {
         await page
           .locator('[data-animal-plate="rabbit"] [data-plate-food]')
           .evaluateAll((items) => items.map((item) => item.getAttribute('data-plate-food'))),
-        ['bread'],
+        ['bread', 'water'],
         'Returning from Phase 1 back to Phase 2 preserves rabbit plate',
       );
       assert.deepEqual(
@@ -459,12 +551,14 @@ try {
         (el) => !el.style.transform || el.style.transform === 'none',
       ),
     );
-    const centered = await page.locator('.animal-bear').evaluate((el) => {
-      const box = el.getBoundingClientRect();
-      const parent = el.offsetParent.getBoundingClientRect();
-      const expected = parent.x + parseFloat(getComputedStyle(el).left) + 1;
-      return Math.abs(box.x + box.width / 2 - expected) < 2;
-    });
+    const centered = await page
+      .locator('.animal-slot-bear:not(.animal-plate-slot)')
+      .evaluate((el) => {
+        const box = el.getBoundingClientRect();
+        const parent = el.offsetParent.getBoundingClientRect();
+        const expected = parent.x + parseFloat(getComputedStyle(el).left) + 1;
+        return Math.abs(box.x + box.width / 2 - expected) < 2;
+      });
     assert.equal(centered, true, 'Animals stay centered on their scene anchors after interaction');
     await page.getByRole('button', { name: '变成下雨天' }).click();
     assert.equal(
@@ -494,14 +588,16 @@ try {
       (await page
         .locator('.umbrella-canopy')
         .evaluate((el) => Number(getComputedStyle(el).zIndex))) >
-        (await page.locator('.animal-bear').evaluate((el) => Number(getComputedStyle(el).zIndex))),
+        (await page
+          .locator('.animal-slot-bear:not(.animal-plate-slot)')
+          .evaluate((el) => Number(getComputedStyle(el).zIndex))),
       'Canopy is in front of the animals',
     );
     for (const part of ['.umbrella-pole', '.umbrella-canopy-back']) {
       assert.ok(
         (await page.locator(part).evaluate((el) => Number(getComputedStyle(el).zIndex))) <
           (await page
-            .locator('.animal-bear')
+            .locator('.animal-slot-bear:not(.animal-plate-slot)')
             .evaluate((el) => Number(getComputedStyle(el).zIndex))),
         'The pole and rear canopy stay behind the bear',
       );
@@ -777,8 +873,11 @@ try {
   await landscapeDialog.waitFor();
   const landscapeDialogBox = await landscapeDialog.boundingBox();
   assert.ok(
-    landscapeDialogBox.y >= 0 && landscapeDialogBox.y + landscapeDialogBox.height <= 390,
-    'Open picnic basket modal fits inside 390px landscape height',
+    landscapeDialogBox.x >= 0 &&
+      landscapeDialogBox.x + landscapeDialogBox.width <= 844 &&
+      landscapeDialogBox.y >= 0 &&
+      landscapeDialogBox.y + landscapeDialogBox.height <= 390,
+    'Open picnic basket popover fits inside 844x390 landscape viewport',
   );
   await landscape.screenshot({ path: join(output, 'basket-open-landscape-844.png') });
   await landscape.getByRole('button', { name: '选择苹果' }).tap();

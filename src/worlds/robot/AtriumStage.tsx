@@ -5,15 +5,18 @@ import {
   ARENA_HEIGHT,
   ARENA_WIDTH,
   SHEEN_MAX_AGE,
+  addDustSpot,
   computeKidFollowerPose,
   createInitialArena,
   dismissObstacle,
   getDepthScale,
   getForegroundLoomFactor,
+  moveObstacle,
   removeKidObstacles,
   spawnObstacleAhead,
   selectPatrolRoute,
   triggerForegroundThrillPass,
+  type DustSpotKind,
   type PatrolRoute,
   stepArena,
   summonRobotTo,
@@ -83,6 +86,7 @@ interface AtriumStageProps {
   onSpeakYieldNow: () => void;
   onObstacleCleared: (kind: ObstacleKind) => void;
   onSummon: () => void;
+  onShopMessSpawned?: (kind: DustSpotKind) => void;
 }
 
 export function AtriumStage({
@@ -98,6 +102,7 @@ export function AtriumStage({
   onSpeakYieldNow,
   onObstacleCleared,
   onSummon,
+  onShopMessSpawned,
 }: AtriumStageProps) {
   const reduced = Boolean(useReducedMotion());
   const [arena, setArena] = useState<ArenaState>(() => createInitialArena());
@@ -105,6 +110,16 @@ export function AtriumStage({
   const [preview, setPreview] = useState('');
   const [elevatorCueVisible, setElevatorCueVisible] = useState(false);
   const [pointerArena, setPointerArena] = useState<{ x: number; y: number } | null>(null);
+  const [shopPuff, setShopPuff] = useState<{
+    id: number;
+    side: 'left' | 'right';
+    kind: DustSpotKind;
+  } | null>(null);
+  const shopPuffIdRef = useRef(0);
+  const shopPuffTimerRef = useRef(0);
+  const arenaRef = useRef<HTMLDivElement>(null);
+  const suppressObstacleClickRef = useRef<Record<number, boolean>>({});
+  const suppressFloorClickRef = useRef(false);
 
   useEffect(() => {
     setElevatorCueVisible(false);
@@ -156,6 +171,7 @@ export function AtriumStage({
     return () => {
       if (signalTimer.current) window.clearTimeout(signalTimer.current);
       if (exprTimer.current) window.clearTimeout(exprTimer.current);
+      if (shopPuffTimerRef.current) window.clearTimeout(shopPuffTimerRef.current);
     };
   }, []);
 
@@ -241,6 +257,8 @@ export function AtriumStage({
     ? arena.robot.yaw * (1 - loomFactor * 0.55)
     : arena.robot.yaw;
 
+  const dynamicWaterLevel = Math.max(0.45, Number((0.92 - arena.sweptCount * 0.045).toFixed(3)));
+
   const robotArt = (
     <PuduRobotArt
       model={state.model}
@@ -249,6 +267,7 @@ export function AtriumStage({
       brushAngle={arena.robot.brushAngle}
       facing={Math.cos(arena.robot.heading)}
       lightIndex={state.lightIndex}
+      waterLevel={dynamicWaterLevel}
       estopPressed={arena.robot.estopPressed}
       paused={arena.robot.mode === 'paused'}
       lookX={lookTargetX}
@@ -277,6 +296,10 @@ export function AtriumStage({
   }
 
   function handleFloorClick(event: MouseEvent<HTMLDivElement>) {
+    if (suppressFloorClickRef.current) {
+      suppressFloorClickRef.current = false;
+      return;
+    }
     const rect = event.currentTarget.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
     const x = ((event.clientX - rect.left) / rect.width) * ARENA_WIDTH;
@@ -328,12 +351,113 @@ export function AtriumStage({
     setArena((prev) => spawnObstacleAhead(prev, kind));
   }
 
+  function handleSpawnShopMess(side: 'left' | 'right', event: MouseEvent<HTMLButtonElement>) {
+    event.stopPropagation();
+    const kind: DustSpotKind =
+      state.floor === 1
+        ? side === 'left'
+          ? 'crumb'
+          : 'water'
+        : side === 'left'
+          ? 'crumb'
+          : 'petal';
+    const baseX = side === 'left' ? 275 : 925;
+    const jitterX = ((shopPuffIdRef.current * 47) % 90) - 45;
+    const jitterY = (shopPuffIdRef.current * 31) % 64;
+    const targetX = baseX + jitterX;
+    const targetY = 316 + jitterY;
+    setArena((prev) => addDustSpot(prev, kind, targetX, targetY, { summon: true }));
+    shopPuffIdRef.current += 1;
+    const id = shopPuffIdRef.current;
+    setShopPuff({ id, side, kind });
+    if (shopPuffTimerRef.current) window.clearTimeout(shopPuffTimerRef.current);
+    shopPuffTimerRef.current = window.setTimeout(() => {
+      shopPuffTimerRef.current = 0;
+      setShopPuff(null);
+    }, 780);
+    pulseSignal('sound', 1200);
+    onShopMessSpawned?.(kind);
+  }
+
+  function handleObstaclePointerDown(
+    id: number,
+    kind: ObstacleKind,
+    event: PointerEvent<HTMLButtonElement>,
+  ) {
+    if (kind === 'kid' || event.button > 0) return;
+    event.stopPropagation();
+    const existingObs = arena.obstacles.find((o) => o.id === id && o.status !== 'clearing');
+    if (!existingObs) return;
+    const startX = event.clientX;
+    const startY = event.clientY;
+    const initialArenaX = existingObs.x;
+    const initialArenaY = existingObs.y;
+    let dragging = false;
+
+    const updateMove = (cx: number, cy: number) => {
+      const dx = cx - startX;
+      const dy = cy - startY;
+      if (!dragging && Math.hypot(dx, dy) > 10) {
+        dragging = true;
+        suppressObstacleClickRef.current[id] = true;
+        suppressFloorClickRef.current = true;
+      }
+      if (dragging) {
+        const rect = arenaRef.current?.getBoundingClientRect();
+        if (rect && rect.width && rect.height) {
+          const nextX = initialArenaX + (dx / rect.width) * ARENA_WIDTH;
+          const nextY = initialArenaY + (dy / rect.height) * ARENA_HEIGHT;
+          setArena((prev) => moveObstacle(prev, id, nextX, nextY));
+        }
+      }
+    };
+
+    const handleMove = (moveEvt: globalThis.PointerEvent) => {
+      updateMove(moveEvt.clientX, moveEvt.clientY);
+    };
+
+    const handleTouchMove = (touchEvt: TouchEvent) => {
+      const touch = touchEvt.touches[0];
+      if (!touch) return;
+      if (Math.hypot(touch.clientX - startX, touch.clientY - startY) > 10 && touchEvt.cancelable) {
+        touchEvt.preventDefault();
+      }
+      updateMove(touch.clientX, touch.clientY);
+    };
+
+    const cleanup = () => {
+      if (dragging) {
+        window.setTimeout(() => {
+          delete suppressObstacleClickRef.current[id];
+          suppressFloorClickRef.current = false;
+        }, 120);
+      }
+      window.removeEventListener('pointermove', handleMove);
+      window.removeEventListener('pointerup', cleanup);
+      window.removeEventListener('pointercancel', cleanup);
+      window.removeEventListener('touchmove', handleTouchMove);
+      window.removeEventListener('touchend', cleanup);
+      window.removeEventListener('touchcancel', cleanup);
+    };
+
+    window.addEventListener('pointermove', handleMove, { passive: true });
+    window.addEventListener('pointerup', cleanup);
+    window.addEventListener('pointercancel', cleanup);
+    window.addEventListener('touchmove', handleTouchMove, { passive: false });
+    window.addEventListener('touchend', cleanup);
+    window.addEventListener('touchcancel', cleanup);
+  }
+
   function handleClearObstacle(
     id: number,
     kind: ObstacleKind,
     event: MouseEvent<HTMLButtonElement>,
   ) {
     event.stopPropagation();
+    if (suppressObstacleClickRef.current[id]) {
+      delete suppressObstacleClickRef.current[id];
+      return;
+    }
     if (kind === 'kid') {
       setArena((prev) => removeKidObstacles(prev));
       onSetKidFollow(true);
@@ -361,6 +485,7 @@ export function AtriumStage({
 
       {/* 95cm Toddler Eye-Level 2.5D Mall Atrium Stage */}
       <div
+        ref={arenaRef}
         className="atrium-arena"
         onClick={handleFloorClick}
         onPointerMove={handlePointerMove}
@@ -369,6 +494,33 @@ export function AtriumStage({
         aria-label="点小普前面或后面切换小朋友位置，点后方电梯换楼层，或点地板召唤小普"
       >
         <MallBackdropSvg floor={state.floor} className="atrium-arena-svg" />
+
+        {/* Interactive Mall Storefronts: tap left/right shop windows to drop floor messes! */}
+        <button
+          type="button"
+          className="atrium-shop-hotspot atrium-shop-left"
+          aria-label={state.floor === 1 ? '点面包店掉下面包屑' : '点寿司店掉下饭团屑'}
+          onClick={(e) => handleSpawnShopMess('left', e)}
+        >
+          {shopPuff?.side === 'left' && (
+            <span key={shopPuff.id} className="shop-mess-puff" aria-hidden="true">
+              <FloorDustArt kind={shopPuff.kind} />
+            </span>
+          )}
+        </button>
+
+        <button
+          type="button"
+          className="atrium-shop-hotspot atrium-shop-right"
+          aria-label={state.floor === 1 ? '点饮品店洒出小水滴' : '点玩具店滚出小彩纸'}
+          onClick={(e) => handleSpawnShopMess('right', e)}
+        >
+          {shopPuff?.side === 'right' && (
+            <span key={shopPuff.id} className="shop-mess-puff" aria-hidden="true">
+              <FloorDustArt kind={shopPuff.kind} />
+            </span>
+          )}
+        </button>
 
         {/* Clickable Background Sightseeing Elevator: returns to Phase 1 on current floor */}
         <button
@@ -531,10 +683,11 @@ export function AtriumStage({
               style={{
                 left: `${(obs.x / ARENA_WIDTH) * 100}%`,
                 top: `${(obs.y / ARENA_HEIGHT) * 100}%`,
-                zIndex: Math.round(obs.y),
+                zIndex: obs.kind === 'kid' ? Math.round(obs.y) : 520,
                 transform: `translate(-50%, -86%) scale(${obsScale.toFixed(2)})`,
               }}
               aria-label={`请${obstacleNames[obs.kind]}让路`}
+              onPointerDown={(e) => handleObstaclePointerDown(obs.id, obs.kind, e)}
               onClick={(e) => handleClearObstacle(obs.id, obs.kind, e)}
             >
               {obsKidLook ? (
@@ -565,6 +718,7 @@ export function AtriumStage({
           data-estop-pressed={arena.robot.estopPressed ? 'true' : 'false'}
           data-looming={isForegroundClosePass ? 'true' : 'false'}
           data-winking={manualExpr === 'wink' ? 'true' : 'false'}
+          data-water-level={dynamicWaterLevel.toFixed(2)}
         >
           {(alertSignal !== 'none' ||
             arena.robot.mode === 'braking' ||
@@ -621,7 +775,7 @@ export function AtriumStage({
               lookX={lookTargetX}
               lookY={lookTargetY}
               lookYaw={effectiveYaw}
-              waterLevel={0.86}
+              waterLevel={dynamicWaterLevel}
               fallback={robotArt}
             />
           )}
