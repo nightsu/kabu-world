@@ -218,6 +218,16 @@ try {
 
     await page.getByRole('button', { name: '让小朋友一起玩' }).click();
     await page.locator('[data-kid-follower="true"]').waitFor();
+    await page
+      .locator('[data-kid-follower="true"] .robot-rive-layer[data-ready="true"] canvas')
+      .waitFor({ timeout: 5000 });
+    const kidCanvasBox = await page
+      .locator('[data-kid-follower="true"] .robot-rive-layer canvas')
+      .boundingBox();
+    assert.ok(
+      kidCanvasBox && kidCanvasBox.width > 40 && kidCanvasBox.height > 40,
+      'KidRiveActor canvas renders at full non-zero stage dimensions',
+    );
 
     await page.getByRole('button', { name: '放小心地滑牌让机器人避让' }).click();
     await page.locator('.arena-robot-btn[data-robot-mode="braking"]').waitFor({ timeout: 8000 });

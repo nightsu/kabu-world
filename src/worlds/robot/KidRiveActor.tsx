@@ -49,16 +49,38 @@ function KidRiveCanvas({
   useEffect(() => {
     if (!loaded || !rive || !vm || failed) return;
     let active = true;
-    void waitForFirstRiveFrame(rive, requestAnimationFrame, {
-      canvas,
-      expectOpaqueStage: false,
-    }).then(() => {
+    void waitForFirstRiveFrame(rive, requestAnimationFrame).then(() => {
       if (active) setReady(true);
     });
     return () => {
       active = false;
     };
-  }, [loaded, rive, vm, canvas, failed]);
+  }, [loaded, rive, vm, failed]);
+
+  useEffect(() => {
+    if (!loaded || !rive || failed) return;
+    rive.resizeDrawingSurfaceToCanvas();
+    if (!rive.isPlaying) rive.play('MainSM');
+    const frame = window.requestAnimationFrame(() => {
+      rive.resizeDrawingSurfaceToCanvas();
+      if (!rive.isPlaying) rive.play('MainSM');
+      rive.drawFrame();
+    });
+    const observer =
+      typeof ResizeObserver !== 'undefined' && canvas?.parentElement
+        ? new ResizeObserver(() => {
+            rive.resizeDrawingSurfaceToCanvas();
+            rive.drawFrame();
+          })
+        : undefined;
+    if (observer && canvas?.parentElement) {
+      observer.observe(canvas.parentElement);
+    }
+    return () => {
+      window.cancelAnimationFrame(frame);
+      observer?.disconnect();
+    };
+  }, [loaded, rive, canvas, failed]);
 
   useEffect(() => {
     if (!vm || failed) return;
@@ -75,7 +97,10 @@ function KidRiveCanvas({
     setBool('isPeeking', pose === 'peek');
     setNum('lookX', Math.max(-1, Math.min(1, lookX)));
     setNum('lookY', Math.max(-1, Math.min(1, lookY)));
-  }, [vm, failed, pose, lookX, lookY]);
+    if (ready) {
+      rive?.drawFrame();
+    }
+  }, [vm, rive, ready, failed, pose, lookX, lookY]);
 
   if (failed) return <>{fallback ?? null}</>;
 
@@ -92,6 +117,7 @@ function KidRiveCanvas({
  */
 export function KidRiveActor(props: KidRiveActorProps) {
   const [buffer, setBuffer] = useState<ArrayBuffer | null>(null);
+  const [bufferFailed, setBufferFailed] = useState(false);
 
   useEffect(() => {
     if (!kidRiveUrl) return;
@@ -101,13 +127,15 @@ export function KidRiveActor(props: KidRiveActorProps) {
       .then((loaded) => {
         if (active) setBuffer(loaded);
       })
-      .catch(() => undefined);
+      .catch(() => {
+        if (active) setBufferFailed(true);
+      });
     return () => {
       active = false;
     };
   }, []);
 
-  if (!kidRiveUrl) return <>{props.fallback ?? null}</>;
+  if (!kidRiveUrl || bufferFailed) return <>{props.fallback ?? null}</>;
   if (!buffer) return null;
 
   return (

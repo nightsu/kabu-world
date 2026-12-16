@@ -24,7 +24,10 @@
     "rive:robot": "rive art/rive/robot-actors --publish=local --output-dir=../../../src/assets/rive",
     "rive:stage:verify": "rive art/rive/picnic-stage --verify",
     "rive:stage": "rive art/rive/picnic-stage --publish=local --output-dir=../../../src/assets/rive",
-    "rive:rabbit-vector": "rive art/rive/rabbit-vector --publish",
+    "rive:rabbit": "rive art/rive/rabbit-vector --publish=local && node -e \"fs.copyFileSync('art/rive/rabbit-vector/build/rabbit-vector.riv','src/assets/rive/rabbit.riv')\"",
+    "rive:bear": "rive art/rive/bear-vector --publish=local && node -e \"fs.copyFileSync('art/rive/bear-vector/build/bear-vector.riv','src/assets/rive/bear.riv')\"",
+    "rive:squirrel": "rive art/rive/squirrel-vector --publish=local && node -e \"fs.copyFileSync('art/rive/squirrel-vector/build/squirrel-vector.riv','src/assets/rive/squirrel.riv')\"",
+    "rive:publish:all": "npm run rive:robot && npm run rive:stage && npm run rive:rabbit && npm run rive:bear && npm run rive:squirrel",
     "rive:rabbit-vector:preview": "rive art/rive/rabbit-vector"
   },
   "dependencies": {

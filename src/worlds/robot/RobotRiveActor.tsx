@@ -91,7 +91,7 @@ function RobotRiveCanvas({
   onStatus,
 }: Omit<RobotRiveActorProps, 'className'> & {
   buffer: ArrayBuffer;
-  /** When false, pauses rendering once past the initial Rive splash to save GPU. */
+  /** When false, pauses rendering once the initial Rive frame is ready to save GPU. */
   active?: boolean;
   /** Current portal host element; changing it triggers a resize to fit the new stage slot. */
   target?: HTMLElement | null;
@@ -119,20 +119,17 @@ function RobotRiveCanvas({
   useEffect(() => {
     if (!loaded || !rive || !vm || failed) return;
     let mounted = true;
-    void waitForFirstRiveFrame(rive, requestAnimationFrame, {
-      canvas,
-      expectOpaqueStage: false,
-    }).then(() => {
+    void waitForFirstRiveFrame(rive, requestAnimationFrame).then(() => {
       if (mounted) setReady(true);
     });
     return () => {
       mounted = false;
     };
-  }, [loaded, rive, vm, canvas, failed]);
+  }, [loaded, rive, vm, failed]);
 
   useEffect(() => {
     if (!loaded || !rive || failed) return;
-    // Let unready instances advance silently past the initial Rive splash while parked,
+    // Let unready instances flush their first frame while parked,
     // then pause inactive instances to save GPU until they are shown on stage.
     if (!active && ready) {
       rive.pause();

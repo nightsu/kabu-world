@@ -64,21 +64,17 @@ function AnimalPuppetCanvas({
   useEffect(() => {
     if (!loaded || !rive || !vm || failed) return;
     let active = true;
-    void waitForFirstRiveFrame(rive, requestAnimationFrame, {
-      canvas,
-      expectOpaqueStage: false,
-    }).then(() => {
+    void waitForFirstRiveFrame(rive, requestAnimationFrame).then(() => {
       if (active) setReady(true);
     });
     return () => {
       active = false;
     };
-  }, [loaded, rive, vm, canvas, failed]);
+  }, [loaded, rive, vm, failed]);
 
   useEffect(() => {
     if (!loaded || !rive || failed) return;
-    // Let unready puppets advance silently past the initial Rive splash while parked in Phase 0/1,
-    // then pause them to save GPU until the picnic meadow opens.
+    // Pause parked puppets once their initial frame is ready to save GPU until the picnic meadow opens.
     if (paused && ready) {
       rive.pause();
       return;

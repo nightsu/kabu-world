@@ -29,6 +29,7 @@ import {
   PuduRobotArt,
   type RobotExpression,
 } from './RobotArtwork';
+import { KidRiveActor } from './KidRiveActor';
 import { RobotRiveActor } from './RobotRiveActor';
 
 const routeCards = {
@@ -36,6 +37,19 @@ const routeCards = {
   circle: { label: '绕圈扫', path: 'M8 16 A24 11 0 1 0 56 16 A24 11 0 1 0 8 16' },
   wave: { label: 'S 形扫', path: 'M5 16 C15 44 22 16 32 16 S47 -10 59 16' },
 } as const;
+
+function computeKidLook(
+  kidX: number,
+  kidY: number,
+  robotX: number,
+  robotY: number,
+  facing: 1 | -1,
+): { lookX: number; lookY: number } {
+  return {
+    lookX: Math.max(-1, Math.min(1, ((robotX - kidX) * facing) / 180)),
+    lookY: Math.max(-1, Math.min(1, (robotY - kidY) / 90)),
+  };
+}
 
 function RouteDrawing({ route, animate }: { route: PatrolRoute; animate: boolean }) {
   const path = routeCards[route].path;
@@ -399,35 +413,61 @@ export function AtriumStage({
         })}
 
         {/* Single Plush Side-Profile Kid walking behind Xiaopu (tapping directly also sends them ahead) */}
-        {kidPose && (
-          <button
-            type="button"
-            className={`arena-kid-follower ${kidPose.peeking ? 'peeking' : ''} ${kidPose.walking ? 'walking' : ''}`}
-            style={{
-              left: `${(kidPose.x / ARENA_WIDTH) * 100}%`,
-              top: `${(kidPose.y / ARENA_HEIGHT) * 100}%`,
-              zIndex: Math.round(kidPose.y),
-              transform: `translate(-50%, -88%) scale(${kidPose.scale.toFixed(2)})`,
-            }}
-            aria-label="点小朋友跑到小普前面"
-            data-kid-follower="true"
-            data-peeking={kidPose.peeking ? 'true' : 'false'}
-            onClick={(e) => {
-              e.stopPropagation();
-              moveKidToFront();
-            }}
-          >
-            <KidCharacterArt
-              pose={kidPose.peeking ? 'peek' : kidPose.walking ? 'walk' : 'happy'}
-              facing={kidPose.facing}
-            />
-          </button>
-        )}
+        {kidPose &&
+          (() => {
+            const followerPose = kidPose.peeking ? 'peek' : kidPose.walking ? 'walk' : 'happy';
+            const followerFallback = (
+              <KidCharacterArt pose={followerPose} facing={kidPose.facing} />
+            );
+            const followerLook = computeKidLook(
+              kidPose.x,
+              kidPose.y,
+              arena.robot.x,
+              arena.robot.y,
+              kidPose.facing,
+            );
+            return (
+              <button
+                type="button"
+                className={`arena-kid-follower ${kidPose.peeking ? 'peeking' : ''} ${kidPose.walking ? 'walking' : ''}`}
+                style={{
+                  left: `${(kidPose.x / ARENA_WIDTH) * 100}%`,
+                  top: `${(kidPose.y / ARENA_HEIGHT) * 100}%`,
+                  zIndex: Math.round(kidPose.y),
+                  transform: `translate(-50%, -88%) scale(${kidPose.scale.toFixed(2)})`,
+                }}
+                aria-label="点小朋友跑到小普前面"
+                data-kid-follower="true"
+                data-peeking={kidPose.peeking ? 'true' : 'false'}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  moveKidToFront();
+                }}
+              >
+                {reduced ? (
+                  followerFallback
+                ) : (
+                  <KidRiveActor
+                    pose={followerPose}
+                    facing={kidPose.facing}
+                    lookX={followerLook.lookX}
+                    lookY={followerLook.lookY}
+                    fallback={followerFallback}
+                  />
+                )}
+              </button>
+            );
+          })()}
 
         {/* Active Obstacles (kid standing ahead / cart / sign) */}
         {arena.obstacles.map((obs) => {
           const obsScale = getDepthScale(obs.y);
           const obsFacing: 1 | -1 = obs.x >= arena.robot.x ? -1 : 1;
+          const obsFallback = <ObstacleArt kind={obs.kind} facing={obsFacing} />;
+          const obsKidLook =
+            obs.kind === 'kid' && !reduced
+              ? computeKidLook(obs.x, obs.y, arena.robot.x, arena.robot.y, obsFacing)
+              : null;
           return (
             <button
               key={obs.id}
@@ -442,7 +482,17 @@ export function AtriumStage({
               aria-label={`请${obstacleNames[obs.kind]}让路`}
               onClick={(e) => handleClearObstacle(obs.id, obs.kind, e)}
             >
-              <ObstacleArt kind={obs.kind} facing={obsFacing} />
+              {obsKidLook ? (
+                <KidRiveActor
+                  pose="wave"
+                  facing={obsFacing}
+                  lookX={obsKidLook.lookX}
+                  lookY={obsKidLook.lookY}
+                  fallback={obsFallback}
+                />
+              ) : (
+                obsFallback
+              )}
             </button>
           );
         })}

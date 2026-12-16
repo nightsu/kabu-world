@@ -41,3 +41,36 @@ test('waitForFirstRiveFrame draws a frame and waits two animation frames', async
   await waitForFirstRiveFrame(fakeRive, fakeRaf);
   assert.deepEqual(events, ['draw', 'raf', 'raf']);
 });
+
+test('waitForFirstRiveFrame resolves strictly after the second animation frame without extra polling', async () => {
+  const callbacks = [];
+  let resolved = false;
+  let drawCount = 0;
+  const fakeRive = {
+    drawFrame: () => {
+      drawCount += 1;
+    },
+  };
+  const manualRaf = (cb) => {
+    callbacks.push(cb);
+    return callbacks.length;
+  };
+
+  const pending = waitForFirstRiveFrame(fakeRive, manualRaf).then(() => {
+    resolved = true;
+  });
+
+  assert.equal(drawCount, 1);
+  assert.equal(callbacks.length, 1);
+  assert.equal(resolved, false);
+
+  callbacks[0](16);
+  await Promise.resolve();
+  assert.equal(callbacks.length, 2);
+  assert.equal(resolved, false);
+
+  callbacks[1](32);
+  await pending;
+  assert.equal(resolved, true);
+  assert.equal(callbacks.length, 2);
+});

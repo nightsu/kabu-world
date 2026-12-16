@@ -332,8 +332,8 @@
 }
 
 /* Parking bay for pre-warmed Rive robot canvases (both cc1 & mt1).
-   Stays within the viewport (invisible, behind everything) so WebGL2 advances
-   past the initial splash at full frame rate; inactive instances pause once ready. */
+   Stays within the viewport (invisible, behind everything) so WebGL2 flushes
+   its initial frame cleanly; inactive instances pause once ready. */
 .robot-rive-parking {
   position: fixed;
   left: 0;
@@ -449,6 +449,14 @@
 
 .robot-rive-layer[data-ready='true'] {
   opacity: 1;
+}
+
+.robot-rive-layer > div,
+.robot-rive-layer canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: transparent;
 }
 
 .robot-eyes-blink {
@@ -1004,7 +1012,7 @@
   transform-origin: 50% 88%;
 }
 
-.arena-kid-follower.walking {
+.arena-kid-follower.walking:not(:has(.robot-rive-host)) {
   animation: tail-walk-bob 0.42s ease-in-out infinite alternate;
 }
 
@@ -1089,6 +1097,18 @@
 .arena-obstacle-kid {
   width: clamp(82px, 11vw, 126px);
   aspect-ratio: 156 / 196;
+}
+
+/* Fit the square 512x512 Kid Rive artboard cleanly to the 156:196 kid button footprint
+   (KidRoot is scaled 2.2x inside 512x512 -> 343.2x431.2, so 100% height needs ~125.64% width). */
+.arena-kid-follower > .robot-rive-host,
+.arena-obstacle-kid > .robot-rive-host {
+  inset: auto;
+  top: 0;
+  bottom: 0;
+  left: -12.82%;
+  width: 125.64%;
+  height: 100%;
 }
 
 .arena-obstacle.clearing {
