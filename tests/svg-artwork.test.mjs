@@ -108,15 +108,22 @@ test('robot world artwork and memory card render pure inline SVG without raster 
     const html = renderToStaticMarkup(createElement(PuduRobotArt, { model, showRadar: true }));
     assert.ok(html.startsWith('<svg'));
     assert.equal(html.includes('<image'), false);
+    const sleepHtml = renderToStaticMarkup(
+      createElement(PuduRobotArt, { model, expression: 'sleep' }),
+    );
+    assert.equal(sleepHtml.includes('<text'), false, 'Sleep face uses bubbles instead of zZ text');
   }
   for (const pose of ['happy', 'walk', 'wave', 'peek']) {
     const html = renderToStaticMarkup(createElement(KidCharacterArt, { pose }));
     assert.ok(html.startsWith('<svg'));
     assert.equal(html.includes('<image'), false);
   }
+  const backdrop2F = renderToStaticMarkup(createElement(MallBackdropSvg, { floorLabel: '2F' }));
+  assert.equal(backdrop2F.includes('<image'), false);
   assert.equal(
-    renderToStaticMarkup(createElement(MallBackdropSvg, { floorLabel: '2F' })).includes('<image'),
+    backdrop2F.includes('<text'),
     false,
+    'Mall elevator backdrop uses pictorial floor icons without alphanumeric text',
   );
   assert.equal(
     renderToStaticMarkup(createElement(WorkstationArt, { charging: true })).includes('<image'),

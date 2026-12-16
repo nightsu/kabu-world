@@ -6,7 +6,15 @@ import { animalNames, blanketNames, discoveryNames, foodNames } from '../game/co
 import { resolveTouchZone, type TouchZone } from '../game/dialogue';
 import { useAmbientLife } from '../hooks/useAmbientLife';
 import type { AircraftKind, FlybyDirection, SfxKind } from '../lib/SoundEffects';
-import { AnimalArt, BasketArt, BlanketArt, FoodArt, Icon, Sprout } from './Illustrations';
+import {
+  AnimalArt,
+  BasketArt,
+  BlanketArt,
+  CameraCountdownBadge,
+  FoodArt,
+  Icon,
+  Sprout,
+} from './Illustrations';
 import { Landscape } from './Landscape';
 import {
   DiscoveryArt,
@@ -806,14 +814,7 @@ export function PicnicScene({
             <span className="vf-corner vf-br" />
             <span className="vf-focus-ring" />
           </div>
-          {(captureStage.startsWith('countdown-') || captureStage === 'cheese') && (
-            <div
-              key={captureStage}
-              className={`camera-countdown-badge ${captureStage === 'cheese' ? 'camera-countdown-cheese' : ''}`}
-            >
-              {captureStage === 'cheese' ? '茄子!' : captureStage.split('-')[1]}
-            </div>
-          )}
+          <CameraCountdownBadge stage={captureStage} />
           {captureStage === 'flash' && <div className="camera-flash" aria-hidden="true" />}
         </div>
       )}

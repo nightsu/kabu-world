@@ -37,10 +37,17 @@ describe('robot state machine', () => {
     expect(state.phase).toBe(2);
     expect(state.floor).toBe(2);
 
-    // Returning to elevator from Phase 2 preserves current floor
+    // Returning to elevator from Phase 2 preserves current floor and records arrive1f distinctly
     const backToElevator = updateRobotState(state, { type: 'BACK' });
     expect(backToElevator.phase).toBe(1);
     expect(backToElevator.floor).toBe(2);
+
+    const arrived1f = updateRobotState(backToElevator, {
+      type: 'ELEVATOR_EVENT',
+      event: 'arrive1f',
+    });
+    expect(arrived1f.floor).toBe(1);
+    expect(arrived1f.elevatorEvents).toEqual(['board1f', 'arrive2f', 'arrive1f']);
 
     const floorOne = updateRobotState(backToElevator, { type: 'SET_FLOOR', floor: 1 });
     expect(floorOne.floor).toBe(1);

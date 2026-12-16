@@ -45,6 +45,8 @@ export interface RobotRivePose {
 
 export interface RobotRiveActorProps extends RobotRivePose {
   model: RobotModel;
+  /** Horizontal facing (`1` = default right-oriented chassis, `-1` = mirrored left). */
+  facing?: 1 | -1;
   className?: string;
   /** Rendered only if Rive genuinely fails (or is unavailable) — never as a loading placeholder. */
   fallback?: ReactNode;
@@ -399,7 +401,10 @@ function StandaloneRobotRiveActor(props: RobotRiveActorProps) {
   if (!buffer) return null;
 
   return (
-    <div className={`robot-rive-host ${props.className ?? ''}`}>
+    <div
+      className={`robot-rive-host ${props.className ?? ''}`}
+      style={props.facing === -1 ? { transform: 'scaleX(-1)' } : undefined}
+    >
       <RobotRiveCanvas
         key={props.model}
         buffer={buffer}
@@ -408,7 +413,7 @@ function StandaloneRobotRiveActor(props: RobotRiveActorProps) {
         estopPressed={props.estopPressed}
         alert={props.alert}
         sleeping={props.sleeping}
-        lookX={props.lookX}
+        lookX={props.lookX !== undefined && props.facing === -1 ? -props.lookX : props.lookX}
         lookY={props.lookY}
         fallback={props.fallback}
         onStatus={props.onStatus}
@@ -427,6 +432,9 @@ export function RobotRiveActor(props: RobotRiveActorProps) {
   const pool = useContext(RobotRivePoolContext);
   const hostRef = useRef<HTMLDivElement | null>(null);
 
+  const effectiveLookX =
+    props.lookX !== undefined && props.facing === -1 ? -props.lookX : props.lookX;
+
   useLayoutEffect(() => {
     if (!pool || !hostRef.current) return;
     const host = hostRef.current;
@@ -438,7 +446,7 @@ export function RobotRiveActor(props: RobotRiveActorProps) {
         estopPressed: props.estopPressed,
         alert: props.alert,
         sleeping: props.sleeping,
-        lookX: props.lookX,
+        lookX: effectiveLookX,
         lookY: props.lookY,
       },
     });
@@ -454,7 +462,7 @@ export function RobotRiveActor(props: RobotRiveActorProps) {
       estopPressed: props.estopPressed,
       alert: props.alert,
       sleeping: props.sleeping,
-      lookX: props.lookX,
+      lookX: effectiveLookX,
       lookY: props.lookY,
     });
   }, [
@@ -464,7 +472,7 @@ export function RobotRiveActor(props: RobotRiveActorProps) {
     props.estopPressed,
     props.alert,
     props.sleeping,
-    props.lookX,
+    effectiveLookX,
     props.lookY,
   ]);
 
@@ -481,5 +489,11 @@ export function RobotRiveActor(props: RobotRiveActorProps) {
     return <>{props.fallback ?? null}</>;
   }
 
-  return <div ref={hostRef} className={`robot-rive-host ${props.className ?? ''}`} />;
+  return (
+    <div
+      ref={hostRef}
+      className={`robot-rive-host ${props.className ?? ''}`}
+      style={props.facing === -1 ? { transform: 'scaleX(-1)' } : undefined}
+    />
+  );
 }

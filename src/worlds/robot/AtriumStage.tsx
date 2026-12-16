@@ -23,6 +23,7 @@ import { getAtriumHeading, obstacleNames } from './content';
 import { type ObstacleKind, type RobotState } from './model';
 import {
   FloorDustArt,
+  FloorPictogramSvg,
   KidCharacterArt,
   MallBackdropSvg,
   ObstacleArt,
@@ -96,6 +97,13 @@ export function AtriumStage({
   const [arena, setArena] = useState<ArenaState>(() => createInitialArena());
   const [boardOpen, setBoardOpen] = useState(false);
   const [preview, setPreview] = useState('');
+  const [elevatorCueVisible, setElevatorCueVisible] = useState(false);
+
+  useEffect(() => {
+    setElevatorCueVisible(false);
+    const timer = window.setTimeout(() => setElevatorCueVisible(true), reduced ? 400 : 3200);
+    return () => window.clearTimeout(timer);
+  }, [state.floor, reduced]);
   function chooseRoute(route: PatrolRoute) {
     let sample = selectPatrolRoute(arena, route);
     const points = [`${sample.robot.x},${sample.robot.y}`];
@@ -322,16 +330,20 @@ export function AtriumStage({
         {/* Clickable Background Sightseeing Elevator: returns to Phase 1 on current floor */}
         <button
           type="button"
-          className="atrium-elevator-hotspot"
+          className={`atrium-elevator-hotspot ${elevatorCueVisible ? 'is-inviting' : ''}`}
           aria-label="坐电梯换楼层"
-          title={`当前 ${state.floor}F，点电梯去换楼层`}
+          title={state.floor === 1 ? '去二楼玩具寿司店' : '去一楼面包咖啡屋'}
+          onPointerEnter={() => setElevatorCueVisible(true)}
           onClick={(e) => {
             e.stopPropagation();
             onReturnToElevator();
           }}
         >
-          <span className="atrium-elevator-badge" aria-hidden="true">
-            {state.floor === 1 ? '▲ 换楼层' : '▼ 换楼层'}
+          <span className="atrium-elevator-cue" aria-hidden="true">
+            <FloorPictogramSvg
+              floor={state.floor === 1 ? 2 : 1}
+              className="atrium-elevator-cue-svg"
+            />
           </span>
         </button>
 

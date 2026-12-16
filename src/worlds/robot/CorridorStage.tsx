@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import type { ElevatorEvent, RobotState } from './model';
-import { PuduRobotArt } from './RobotArtwork';
+import { FloorPictogramSvg, PuduRobotArt } from './RobotArtwork';
+import { RobotRiveActor } from './RobotRiveActor';
 
 interface CorridorStageProps {
   state: RobotState;
@@ -219,7 +220,7 @@ export function CorridorStage({ state, message, onTriggerElevator }: CorridorSta
       later(() => {
         setDoorsOpen(true);
         setStage('inside-1f');
-        onTriggerElevator('board1f');
+        onTriggerElevator('arrive1f');
       }, 3950);
       later(() => {
         setStage('hall-1f');
@@ -244,7 +245,6 @@ export function CorridorStage({ state, message, onTriggerElevator }: CorridorSta
     clearTimers();
     if (stage === 'hall-2f' || stage === 'arrived-2f') {
       setDoorsOpen(true);
-      onTriggerElevator('arrive2f');
       later(() => {
         setStage('hall-2f');
       }, 900);
@@ -343,8 +343,18 @@ export function CorridorStage({ state, message, onTriggerElevator }: CorridorSta
               reduced ? { duration: 0.08 } : { duration: ELEVATOR_RIDE_SEC, ease: verticalEase }
             }
           >
-            <div className="cab-header">
-              <span>{cabFloor === 2 ? '▲ 2F' : '● 1F'}</span>
+            <div className="cab-header" aria-hidden="true">
+              {stage === 'riding-up' && (
+                <span className="cab-direction-arrow is-up" data-cab-arrow="up">
+                  ▲
+                </span>
+              )}
+              {stage === 'riding-down' && (
+                <span className="cab-direction-arrow is-down" data-cab-arrow="down">
+                  ▼
+                </span>
+              )}
+              <FloorPictogramSvg floor={cabFloor} className="cab-floor-pictogram" />
             </div>
             <div className="cab-interior" />
             <span className="cab-door cab-door-left" />
@@ -366,12 +376,36 @@ export function CorridorStage({ state, message, onTriggerElevator }: CorridorSta
               : { duration: BOARD_MOVE_SEC, ease: 'easeInOut' }
         }
       >
-        <PuduRobotArt
-          model={state.model}
-          expression={isVerticalRide ? 'working' : 'happy'}
-          facing={robotFacing}
-          brushAngle={stage === 'boarding-1f' || stage === 'hall-2f' ? 120 : 0}
-        />
+        {(() => {
+          const fallbackArt = (
+            <PuduRobotArt
+              model={state.model}
+              expression={isVerticalRide ? 'working' : 'happy'}
+              facing={robotFacing}
+              brushAngle={stage === 'boarding-1f' || stage === 'hall-2f' ? 120 : 0}
+            />
+          );
+          if (reduced) return fallbackArt;
+          const isStationary =
+            stage === 'hall-1f' ||
+            stage === 'inside-1f' ||
+            stage === 'arrived-2f' ||
+            stage === 'hall-2f';
+          const lookY = stage === 'riding-up' ? -0.45 : stage === 'riding-down' ? 0.45 : 0;
+          return (
+            <RobotRiveActor
+              model={state.model}
+              facing={robotFacing}
+              paused={isStationary || isVerticalRide}
+              estopPressed={false}
+              alert={false}
+              sleeping={false}
+              lookX={robotFacing * 0.4}
+              lookY={lookY}
+              fallback={fallbackArt}
+            />
+          );
+        })()}
       </motion.div>
 
       {/* Interactive 2F & 1F Call Panel Buttons */}
@@ -380,26 +414,34 @@ export function CorridorStage({ state, message, onTriggerElevator }: CorridorSta
           type="button"
           className={`elevator-floor-btn ${cabFloor === 2 && (stage === 'arrived-2f' || stage === 'hall-2f') ? 'active' : ''}`}
           aria-label="呼叫电梯上二楼"
+          title="二楼玩具寿司店"
+          data-floor-btn="2"
           onClick={handleCall2F}
           whileTap={reduced ? undefined : { scale: 0.92 }}
         >
-          <span className="floor-arrow" aria-hidden="true">
-            ▲
-          </span>
-          <span className="floor-num">2F</span>
+          {stage === 'riding-up' && (
+            <span className="floor-arrow is-moving is-up" aria-hidden="true">
+              ▲
+            </span>
+          )}
+          <FloorPictogramSvg floor={2} className="floor-btn-pictogram" />
         </motion.button>
 
         <motion.button
           type="button"
           className={`elevator-floor-btn ${cabFloor === 1 && (stage === 'boarding-1f' || stage === 'inside-1f') ? 'active' : ''}`}
           aria-label="呼叫一楼电梯进梯"
+          title="一楼面包咖啡屋"
+          data-floor-btn="1"
           onClick={handleCall1F}
           whileTap={reduced ? undefined : { scale: 0.92 }}
         >
-          <span className="floor-arrow" aria-hidden="true">
-            ●
-          </span>
-          <span className="floor-num">1F</span>
+          {stage === 'riding-down' && (
+            <span className="floor-arrow is-moving is-down" aria-hidden="true">
+              ▼
+            </span>
+          )}
+          <FloorPictogramSvg floor={1} className="floor-btn-pictogram" />
         </motion.button>
       </div>
     </div>

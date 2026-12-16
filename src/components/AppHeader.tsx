@@ -30,7 +30,7 @@ export function AppHeader({
       {isSubWorld ? (
         <button
           type="button"
-          className="brand brand-home-btn"
+          className="brand brand-home-btn brand-home-icon-only"
           onClick={onGoHome}
           aria-label="回到卡布的小世界"
           title="回到卡布的小世界"
@@ -38,14 +38,11 @@ export function AppHeader({
           <span className="brand-mark brand-mark-home">
             <Icon name="home" />
           </span>
-          <div>
-            <span className="brand-name">卡布的小世界</span>
-          </div>
         </button>
       ) : (
         <button
           type="button"
-          className="brand brand-home-btn"
+          className="brand brand-home-btn brand-home-icon-only"
           onClick={onReplayHomePrompt}
           aria-label="再听一遍选择提示"
           title="点一点听卡布提示"
@@ -53,9 +50,7 @@ export function AppHeader({
           <span className="brand-mark">
             <Sprout />
           </span>
-          <div>
-            <span className="brand-name">卡布的小世界</span>
-          </div>
+          <span className="sr-only">卡布的小世界</span>
         </button>
       )}
       <div className="header-actions">

@@ -73,17 +73,11 @@ function RobotFace({
         <g stroke="#8ce7d9" strokeWidth="3.2" strokeLinecap="round" fill="none">
           <path d="M-20 0 Q-13 6 -6 0" />
           <path d="M6 0 Q13 6 20 0" />
-          <text
-            x="23"
-            y="-10"
-            fill="#a3ede1"
-            stroke="none"
-            fontSize="12"
-            fontWeight="700"
-            fontFamily="system-ui, sans-serif"
-          >
-            zZ
-          </text>
+          <g fill="#a3ede1" stroke="none">
+            <circle cx="22" cy="-6" r="2.2" opacity="0.85" />
+            <circle cx="28" cy="-12" r="3.1" opacity="0.92" />
+            <circle cx="35" cy="-19" r="4.1" opacity="0.78" />
+          </g>
         </g>
       )}
       {expression === 'happy' && (
@@ -402,6 +396,117 @@ export function KidCharacterArt({
 }
 
 /**
+ * Pictorial SVG floor destination icon for pre-literate 3-4yo children:
+ * - 1F: Warm Bakery Croissant & Steaming Cup
+ * - 2F: Colorful Toy Brick Blocks & Nigiri Sushi
+ */
+export function FloorPictogramGraphic({ floor }: { floor: FloorLevel }) {
+  if (floor === 1) {
+    return (
+      <g>
+        {/* Golden Bakery Croissant */}
+        <path
+          d="M-20 8 C-21 -3 -12 -11 -4 -10 C2 -9 5 -3 3 5 C-2 3 -8 3 -14 9 Z"
+          fill="#f2b25c"
+          stroke="#966122"
+          strokeWidth="2"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M-13 -4 Q-9 1 -9 6 M-6 -7 Q-3 -1 -3 4"
+          stroke="#966122"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+        />
+        {/* Warm Cafe Cup & Steam */}
+        <path
+          d="M5 -3 H20 V6 C20 11 16 14 12.5 14 C9 14 5 11 5 6 Z"
+          fill="#fffaf0"
+          stroke="#4c7a69"
+          strokeWidth="2"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M20 0 H22.5 C24.5 0 25.5 1.5 25.5 3.5 C25.5 5.5 24.5 7 22.5 7 H20"
+          stroke="#4c7a69"
+          strokeWidth="1.9"
+          strokeLinecap="round"
+          fill="none"
+        />
+        <path
+          d="M10 -7 Q11.5 -11 10 -14 M15.5 -7 Q17 -11 15.5 -14"
+          stroke="#9fd8c7"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          fill="none"
+        />
+      </g>
+    );
+  }
+  return (
+    <g>
+      {/* Colorful Studded Toy Brick Block */}
+      <rect x="-21" y="-12" width="6" height="4" rx="1.5" fill="#f56960" />
+      <rect x="-11" y="-12" width="6" height="4" rx="1.5" fill="#f56960" />
+      <rect
+        x="-24"
+        y="-9"
+        width="22"
+        height="13"
+        rx="3"
+        fill="#f56960"
+        stroke="#92332d"
+        strokeWidth="1.8"
+      />
+      <rect
+        x="-18"
+        y="3"
+        width="20"
+        height="10"
+        rx="2.6"
+        fill="#5aa8e8"
+        stroke="#2c6291"
+        strokeWidth="1.7"
+      />
+      {/* Cute Nigiri Sushi on Plate */}
+      <ellipse cx="14" cy="11" rx="12" ry="3.4" fill="#f7cf57" />
+      <rect
+        x="6"
+        y="3"
+        width="16"
+        height="7"
+        rx="3.5"
+        fill="#ffffff"
+        stroke="#b9ad99"
+        strokeWidth="1.2"
+      />
+      <path
+        d="M5 5 Q14 -3 23 5 Z"
+        fill="#f58b60"
+        stroke="#a64f2e"
+        strokeWidth="1.4"
+        strokeLinejoin="round"
+      />
+      <rect x="12" y="0" width="4" height="10" rx="1" fill="#32473f" />
+    </g>
+  );
+}
+
+export function FloorPictogramSvg({
+  floor,
+  className = '',
+}: {
+  floor: FloorLevel;
+  className?: string;
+}) {
+  return (
+    <svg className={className} viewBox="-28 -18 56 36" fill="none" aria-hidden="true">
+      <FloorPictogramGraphic floor={floor} />
+    </svg>
+  );
+}
+
+/**
  * Shared sunlit storybook shopping mall atrium backdrop (1200x520).
  * Left: Conveyor-belt sushi restaurant (red-white noren awning & sushi plates).
  * Center: 2F glass sightseeing elevator.
@@ -417,7 +522,6 @@ export function MallBackdropSvg({
   className?: string;
 }) {
   const resolvedFloor: FloorLevel = floor ?? (floorLabel === '1F' ? 1 : 2);
-  const resolvedLabel = floorLabel ?? `${resolvedFloor}F`;
   const isFirstFloor = resolvedFloor === 1;
   return (
     <svg
@@ -691,18 +795,10 @@ export function MallBackdropSvg({
           stroke="#6f919c"
           strokeWidth="3.5"
         />
-        <rect x="556" y="82" width="88" height="28" rx="8" fill="#273a36" />
-        <text
-          x="600"
-          y="101"
-          textAnchor="middle"
-          fill="#85f0db"
-          fontSize="16"
-          fontWeight="700"
-          fontFamily="system-ui, sans-serif"
-        >
-          {isFirstFloor ? '●' : '▲'} {resolvedLabel}
-        </text>
+        <rect x="556" y="80" width="88" height="32" rx="9" fill="#273a36" />
+        <g transform="translate(600 96) scale(0.8)">
+          <FloorPictogramGraphic floor={resolvedFloor} />
+        </g>
         <rect
           x="506"
           y="118"

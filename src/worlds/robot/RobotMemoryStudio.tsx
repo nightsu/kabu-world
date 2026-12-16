@@ -93,7 +93,11 @@ export function RobotMemoryStudio({
 
       <div className="memory-copy">
         <div className="memory-toolbar" aria-label="机器人纪念照装饰与重拍">
-          <div className="memory-tool-row memory-stickers-row" role="group" aria-label="机器人贴纸">
+          <div
+            className={`memory-tool-row memory-stickers-row ${stickers.length === 0 && !selectedSticker ? 'stickers-inviting' : ''}`}
+            role="group"
+            aria-label="机器人贴纸"
+          >
             {ROBOT_STICKER_KINDS.map(({ kind, label }) => {
               const active = selectedSticker === kind;
               return (
@@ -172,7 +176,7 @@ export function RobotMemoryStudio({
             </button>
           </div>
         </div>
-        <p className="photo-feedback" role="status">
+        <p className="photo-feedback sr-only" role="status">
           {feedback || '点点照片里的小普，或者贴上喜欢的贴纸吧！'}
         </p>
       </div>

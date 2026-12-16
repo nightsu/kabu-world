@@ -5,14 +5,26 @@
   color: inherit;
 }
 
+.site-header .brand.brand-home-icon-only {
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  gap: 0;
+  justify-content: center;
+  border-radius: 50%;
+}
+
 .brand-mark-home {
   background: #e1efe9;
   color: #46786a;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
 }
 
 .brand-mark-home .icon {
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
 }
 
 .world-loading-curtain {
@@ -66,20 +78,55 @@
 }
 
 .home-filing a {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 4px 0;
+  padding: 4px 6px;
+  border-radius: 6px;
   white-space: nowrap;
   color: #496253;
   font-size: 12px;
   line-height: 20px;
   text-decoration: none;
+  overflow: hidden;
+  -webkit-touch-callout: none;
+  user-select: none;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
 }
 
 .home-filing a:hover,
 .home-filing a:focus-visible {
   text-decoration: underline;
+}
+
+.home-filing a.is-unlocked {
+  background: #dff3e8;
+  color: #295944;
+  text-decoration: underline;
+}
+
+.filing-hold-bar {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2.5px;
+  width: 100%;
+  background: #479b87;
+  transform: scaleX(0);
+  transform-origin: left center;
+  pointer-events: none;
+}
+
+.home-filing a.is-holding .filing-hold-bar {
+  transform: scaleX(1);
+  transition: transform 1.2s linear;
+}
+
+.home-filing a.is-unlocked .filing-hold-bar {
+  transform: scaleX(1);
 }
 
 .home-main {
@@ -111,33 +158,49 @@
   text-align: center;
 }
 
-.home-question {
-  margin: 0;
-  font-family: 'Noto Serif SC', 'Songti SC', STSong, serif;
-  font-size: clamp(20px, 2.8vw, 32px);
-  font-weight: 600;
-  color: #365245;
-  letter-spacing: 0.5px;
-  line-height: 1.35;
-}
-
 .home-voice-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 8px 14px;
-  border-radius: 999px;
-  background: #fffdf5ee;
-  border: 1.5px dashed #8bb3a4;
-  color: #3c6b5e;
-  font-size: 13px;
-  font-weight: 600;
-  box-shadow: 0 4px 12px #2d4c3e14;
+  position: relative;
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  border-radius: 50%;
+  background: #fffdf5f5;
+  border: 2.5px solid #6ab2a4;
+  color: #2e6759;
+  display: grid;
+  place-items: center;
+  box-shadow:
+    0 5px 0 #56998c,
+    0 10px 22px #2d4c3e1e;
 }
 
 .home-voice-pill .icon {
-  width: 18px;
-  height: 18px;
+  width: 30px;
+  height: 30px;
+}
+
+.home-voice-ring {
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  border: 2px solid #75c7b6;
+  pointer-events: none;
+  animation: home-voice-wave 2.4s ease-out infinite;
+}
+
+.home-voice-ring-2 {
+  animation-delay: 1.2s;
+}
+
+@keyframes home-voice-wave {
+  0% {
+    opacity: 0.78;
+    transform: scale(0.9);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.42);
+  }
 }
 
 .home-choice-grid {
@@ -272,25 +335,6 @@
   bottom: 14%;
   width: min(106px, 28%);
   translate: -50% 0;
-}
-
-.world-card-caption {
-  padding-top: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.world-card-title {
-  font-family: 'Noto Serif SC', 'Songti SC', STSong, serif;
-  font-size: clamp(19px, 2.2vw, 25px);
-  font-weight: 600;
-  color: #324f42;
-}
-
-.world-card-subtitle {
-  font-size: clamp(12px, 1.3vw, 14px);
-  color: #6b7d72;
 }
 
 /* Robot World Shared Stage */
@@ -861,15 +905,57 @@
 }
 
 .cab-header {
-  height: 28px;
+  position: relative;
+  height: 30px;
   background: #273a36;
   color: #84f0dc;
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 8px;
   font-size: 13px;
   font-weight: 700;
-  letter-spacing: 1px;
   z-index: 3;
+}
+
+.cab-floor-pictogram {
+  width: 40px;
+  height: 24px;
+  flex-shrink: 0;
+}
+
+.cab-direction-arrow {
+  position: absolute;
+  left: 10px;
+  font-size: 12px;
+  line-height: 1;
+  color: #ffe27a;
+}
+
+.cab-direction-arrow.is-up {
+  animation: cab-arrow-bob-up 0.65s ease-in-out infinite alternate;
+}
+
+.cab-direction-arrow.is-down {
+  animation: cab-arrow-bob-down 0.65s ease-in-out infinite alternate;
+}
+
+@keyframes cab-arrow-bob-up {
+  from {
+    transform: translateY(2px);
+  }
+  to {
+    transform: translateY(-2px);
+  }
+}
+
+@keyframes cab-arrow-bob-down {
+  from {
+    transform: translateY(-2px);
+  }
+  to {
+    transform: translateY(2px);
+  }
 }
 
 .cab-interior {
@@ -880,7 +966,7 @@
 
 .cab-door {
   position: absolute;
-  top: 28px;
+  top: 30px;
   bottom: 0;
   width: 50%;
   background: #cbe3e9a8;
@@ -908,6 +994,7 @@
 .elevator-robot-actor {
   position: absolute;
   width: clamp(98px, 15vw, 140px);
+  aspect-ratio: 1;
   translate: -50% 6%;
   z-index: 6;
   pointer-events: none;
@@ -952,8 +1039,10 @@
 }
 
 .elevator-floor-btn {
+  position: relative;
   width: clamp(66px, 9vw, 84px);
   height: clamp(66px, 9vw, 84px);
+  padding: 6px;
   border-radius: 50%;
   background: #e7f0ec;
   border: 3px solid #6b9187;
@@ -974,14 +1063,28 @@
   color: #5d410d;
 }
 
-.floor-arrow {
-  font-size: 13px;
-  line-height: 1;
+.floor-btn-pictogram {
+  width: 86%;
+  height: auto;
 }
 
-.floor-num {
-  font-size: clamp(18px, 2.2vw, 22px);
-  line-height: 1.1;
+.floor-arrow {
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  translate: -50% 0;
+  font-size: 11px;
+  line-height: 1;
+  color: #3a685b;
+  pointer-events: none;
+}
+
+.floor-arrow.is-moving.is-up {
+  animation: cab-arrow-bob-up 0.55s ease-in-out infinite alternate;
+}
+
+.floor-arrow.is-moving.is-down {
+  animation: cab-arrow-bob-down 0.55s ease-in-out infinite alternate;
 }
 
 /* Phase 2: Eye-level 2.5D Mall Atrium */
@@ -1300,8 +1403,16 @@
 /* Responsive adjustments */
 @media (max-width: 760px) {
   .home-main {
-    min-height: 536px;
-    padding: calc(64px + env(safe-area-inset-top)) 14px 14px;
+    min-height: 500px;
+    padding: calc(58px + env(safe-area-inset-top)) 14px 8px;
+  }
+  .home-voice-pill {
+    width: 52px;
+    height: 52px;
+  }
+  .home-voice-pill .icon {
+    width: 24px;
+    height: 24px;
   }
   .home-choice-grid {
     grid-template-columns: 1fr;
@@ -1326,9 +1437,6 @@
   }
   .home-picnic-rabbit {
     width: 78px;
-  }
-  .world-card-caption {
-    padding-top: 8px;
   }
   .robot-setup-dock,
   .atrium-dock,
@@ -1390,9 +1498,6 @@
     flex-wrap: nowrap;
     gap: 6px;
   }
-  .home-question {
-    font-size: 17px;
-  }
   .world-card-art {
     min-height: 0;
   }
@@ -1400,14 +1505,19 @@
 
 @media (orientation: landscape) and (max-height: 520px) {
   .home-main {
-    min-height: 288px;
-    padding: 56px 18px 12px;
+    min-height: 260px;
+    padding: 50px 18px 6px;
+  }
+  .home-voice-pill {
+    width: 44px;
+    height: 44px;
+  }
+  .home-voice-pill .icon {
+    width: 22px;
+    height: 22px;
   }
   .home-stage {
-    gap: 10px;
-  }
-  .home-question {
-    font-size: 18px;
+    gap: 8px;
   }
   .home-choice-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1427,15 +1537,6 @@
   }
   .home-picnic-rabbit {
     width: 68px;
-  }
-  .world-card-caption {
-    padding-top: 6px;
-  }
-  .world-card-title {
-    font-size: 17px;
-  }
-  .world-card-subtitle {
-    display: none;
   }
   .robot-setup-dock,
   .atrium-dock,
@@ -1502,9 +1603,18 @@
 
 @media (prefers-reduced-motion: reduce) {
   .world-loading-dot,
+  .home-voice-ring,
+  .cab-direction-arrow,
+  .floor-arrow.is-moving,
+  .atrium-elevator-hotspot.is-inviting .atrium-elevator-cue,
   .arena-kid-follower.walking,
   .arena-kid-follower.peeking {
     animation: none !important;
+  }
+  .home-filing a.is-holding .filing-hold-bar,
+  .atrium-elevator-cue,
+  .cab-door {
+    transition: none !important;
   }
 }
 
@@ -1579,16 +1689,53 @@
   box-shadow: 0 0 0 3px #67c4b2aa;
 }
 
-.atrium-elevator-badge {
-  padding: 3px 10px;
+.atrium-elevator-cue {
+  width: clamp(42px, 5.4vw, 56px);
+  height: clamp(32px, 4vw, 42px);
+  padding: 4px 7px;
   border-radius: 999px;
-  background: #273a36dd;
-  color: #85f0db;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.4px;
-  box-shadow: 0 2px 8px #1a2d2830;
+  background: #fffdf5eb;
+  border: 2px solid #67c4b2;
+  box-shadow:
+    0 4px 12px #1c3a3228,
+    0 0 0 0 rgba(110, 214, 194, 0.45);
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  transform: translateY(6px) scale(0.88);
   pointer-events: none;
+  transition:
+    opacity 0.4s ease,
+    transform 0.4s ease;
+}
+
+.atrium-elevator-cue-svg {
+  width: 100%;
+  height: 100%;
+}
+
+.atrium-elevator-hotspot.is-inviting .atrium-elevator-cue,
+.atrium-elevator-hotspot:hover .atrium-elevator-cue,
+.atrium-elevator-hotspot:focus-visible .atrium-elevator-cue {
+  opacity: 0.94;
+  transform: translateY(0) scale(1);
+  animation: elevator-cue-glow 2.6s ease-in-out infinite;
+}
+
+@keyframes elevator-cue-glow {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+    box-shadow:
+      0 4px 12px #1c3a3228,
+      0 0 0 0 rgba(110, 214, 194, 0.45);
+  }
+  50% {
+    transform: translateY(-3px) scale(1.05);
+    box-shadow:
+      0 6px 14px #1c3a3230,
+      0 0 0 7px rgba(110, 214, 194, 0);
+  }
 }
 
 .patrol-board {

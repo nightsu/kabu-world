@@ -12,6 +12,17 @@ const output = process.env.ARTIFACT_DIR || 'test-results';
 await mkdir(output, { recursive: true });
 const failures = [];
 
+async function assertRegulatoryFooterGuarded(page) {
+  const icpLink = page.getByRole('link', { name: /京ICP备/ });
+  const policeLink = page.getByRole('link', { name: /京公网安备/ });
+  assert.equal(await icpLink.isVisible(), true);
+  assert.equal(await policeLink.isVisible(), true);
+  assert.equal(await icpLink.getAttribute('data-parent-unlocked'), 'false');
+  const popupPromise = page.waitForEvent('popup', { timeout: 350 }).catch(() => null);
+  await icpLink.click();
+  assert.equal(await popupPromise, null, 'Quick accidental tap on filing link is blocked');
+}
+
 function boxesOverlap(a, b) {
   return !(
     a.x + a.width <= b.x + 1 ||
@@ -83,8 +94,18 @@ try {
       await page.screenshot({ path: join(output, `home-${viewport.width}.png`), fullPage: true });
     }
 
+    // Verify toddler-safe regulatory footer on Home screen: links remain visible, quick tap does not navigate
+    if (viewport.width === 1280) {
+      await assertRegulatoryFooterGuarded(page);
+    }
+
     await page.getByRole('button', { name: '去看扫地机器人' }).click();
     await page.getByRole('heading', { name: '工作站出发' }).waitFor();
+    assert.equal(
+      await page.getByRole('button', { name: '回到卡布的小世界' }).innerText(),
+      '',
+      'Sub-world Home button is purely pictorial without visible brand text',
+    );
     // Wait once for the unified world-level loading curtain to finish pre-warming both models.
     await page.locator('.robot-stage-loading.is-hidden').waitFor({ timeout: 10000 });
     await assertSingleScreen(page, '.robot-setup-dock');
@@ -149,9 +170,38 @@ try {
     await page.getByRole('heading', { name: '坐电梯换楼层' }).waitFor();
     await assertSingleScreen(page);
     await page.locator('.elevator-cab[data-cab-floor="1"]').waitFor();
+    assert.equal(
+      await page.locator('.elevator-robot-actor .robot-rive-layer[data-ready="true"]').count(),
+      1,
+      'Elevator stage keeps live Rive robot actor mounted via RobotRivePool',
+    );
+    assert.equal(
+      await page.locator('.cab-direction-arrow').count(),
+      0,
+      'Stationary elevator cab shows no stuck directional arrow',
+    );
+    const beforeBoard1fAudio = await page.evaluate(() => window.playedAudio.length);
     await page.getByRole('button', { name: '呼叫一楼电梯进梯' }).click();
+    assert.equal(
+      await page.evaluate(
+        (start) => window.playedAudio.slice(start).some((src) => src.includes('robot-elevator-1f')),
+        beforeBoard1fAudio,
+      ),
+      false,
+      'Boarding on 1F must not play the 1F arrival exit voice line',
+    );
+    const beforeRide2fAudio = await page.evaluate(() => window.playedAudio.length);
     await page.getByRole('button', { name: '呼叫电梯上二楼' }).click();
     await page.locator('.elevator-cab[data-cab-floor="2"]').waitFor({ timeout: 5000 });
+    await page.waitForFunction(
+      (start) => window.playedAudio.slice(start).some((src) => src.includes('robot-elevator-2f')),
+      beforeRide2fAudio,
+    );
+    assert.equal(
+      await page.locator('.cab-direction-arrow').count(),
+      0,
+      'Arrived 2F elevator cab clears directional arrow',
+    );
     if (viewport.width === 1280 || viewport.width === 390) {
       await page.screenshot({
         path: join(output, `robot-elevator-${viewport.width}.png`),
@@ -193,11 +243,30 @@ try {
 
     // Test clicking background elevator returns to Phase 1 keeping floor = 2, then down to 1F
     if (viewport.width === 1280) {
+      assert.equal(
+        await page.getByRole('button', { name: '坐电梯换楼层' }).innerText(),
+        '',
+        'Atrium elevator hotspot has zero Chinese text pill',
+      );
+      const beforeReturnAudio = await page.evaluate(() => window.playedAudio.length);
       await page.getByRole('button', { name: '坐电梯换楼层' }).click();
       await page.getByRole('heading', { name: '坐电梯换楼层' }).waitFor();
+      assert.equal(
+        await page.evaluate(
+          (start) => window.playedAudio.slice(start).some((src) => src.includes('robot-chapter-1')),
+          beforeReturnAudio,
+        ),
+        false,
+        'Returning to elevator after riding does not repeat tutorial voice robot-chapter-1',
+      );
       await page.locator('.elevator-cab[data-cab-floor="2"]').waitFor();
+      const beforeDescendAudio = await page.evaluate(() => window.playedAudio.length);
       await page.getByRole('button', { name: '呼叫一楼电梯进梯' }).click();
       await page.locator('.elevator-cab[data-cab-floor="1"]').waitFor({ timeout: 5000 });
+      await page.waitForFunction(
+        (start) => window.playedAudio.slice(start).some((src) => src.includes('robot-elevator-1f')),
+        beforeDescendAudio,
+      );
       await page.getByRole('button', { name: '去一楼大厅' }).click();
       await page.getByRole('heading', { name: '一楼大厅巡航' }).waitFor();
     }
@@ -261,9 +330,10 @@ try {
     await page.waitForTimeout(1800);
     assert.equal(await page.locator('.robot-count-overlay').count(), 0);
     await page.getByRole('button', { name: '拍清洁纪念照' }).click();
-    for (const token of ['3', '2', '1', '茄子！']) {
+    for (const token of ['3', '2', '1']) {
       await page.locator('.robot-count-overlay').getByText(token, { exact: true }).waitFor();
     }
+    await page.locator('.robot-count-overlay').getByRole('img', { name: '茄子' }).waitFor();
     await page.getByRole('img', { name: '扫地机器人小度纪念照' }).waitFor({ timeout: 5000 });
     await page.waitForFunction(() =>
       ['photo-count-3', 'photo-count-2', 'photo-count-1', 'photo-cheese'].every((id) =>
@@ -299,8 +369,18 @@ try {
     await page.getByRole('button', { name: '装入苹果' }).click();
     await page.getByRole('button', { name: '出发去森林' }).click();
     await page.getByRole('button', { name: '回到卡布的小世界' }).click();
+    // Verify toddler-safe regulatory footer on Home screen: links remain visible, quick tap does not navigate
+    if (viewport.width === 1280) {
+      await assertRegulatoryFooterGuarded(page);
+    }
+
     await page.getByRole('button', { name: '去看扫地机器人' }).click();
     await page.getByRole('heading', { name: '工作站出发' }).waitFor();
+    assert.equal(
+      await page.getByRole('button', { name: '回到卡布的小世界' }).innerText(),
+      '',
+      'Sub-world Home button is purely pictorial without visible brand text',
+    );
     assert.equal(await nextBtn.isDisabled(), true);
     await page.getByRole('button', { name: '回到卡布的小世界' }).click();
     await page.getByRole('button', { name: '去森林野餐' }).click();

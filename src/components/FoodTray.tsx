@@ -32,7 +32,9 @@ export function FoodTray({ state, onFood }: { state: PicnicState; onFood: (food:
             >
               <FoodArt food={food} />
               <span className="sr-only">{foodNames[food]}</span>
-              <span className="food-check">{selected || served ? <Icon name="check" /> : '+'}</span>
+              <span className="food-check">
+                {selected || served ? <Icon name="check" /> : <Icon name="plus" />}
+              </span>
             </motion.button>
           );
         })}

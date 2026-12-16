@@ -1,10 +1,121 @@
-import { useEffect, useRef } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type MouseEvent,
+  type ReactNode,
+} from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { AppHeader } from '../../components/AppHeader';
 import { Icon } from '../../components/Illustrations';
 import { AnimalArt, BasketArt, BlanketArt } from '../../components/SvgArtwork';
 import type { AudioController } from '../../hooks/useAudio';
 import { KidCharacterArt, PuduRobotArt } from '../robot/RobotArtwork';
+
+const PARENT_HOLD_MS = 1200;
+const PARENT_UNLOCK_WINDOW_MS = 4500;
+
+function GuardedFilingLink({ href, children }: { href: string; children: ReactNode }) {
+  const [holding, setHolding] = useState(false);
+  const [unlocked, setUnlocked] = useState(false);
+  const holdTimer = useRef(0);
+  const expireTimer = useRef(0);
+
+  useEffect(() => {
+    return () => {
+      if (holdTimer.current) window.clearTimeout(holdTimer.current);
+      if (expireTimer.current) window.clearTimeout(expireTimer.current);
+    };
+  }, []);
+
+  function armUnlockWindow() {
+    setUnlocked(true);
+    if (expireTimer.current) window.clearTimeout(expireTimer.current);
+    expireTimer.current = window.setTimeout(() => {
+      expireTimer.current = 0;
+      setUnlocked(false);
+    }, PARENT_UNLOCK_WINDOW_MS);
+  }
+
+  function startHold() {
+    if (unlocked) return;
+    if (holdTimer.current) window.clearTimeout(holdTimer.current);
+    setHolding(true);
+    holdTimer.current = window.setTimeout(() => {
+      holdTimer.current = 0;
+      setHolding(false);
+      armUnlockWindow();
+    }, PARENT_HOLD_MS);
+  }
+
+  function endHold() {
+    if (holdTimer.current) {
+      window.clearTimeout(holdTimer.current);
+      holdTimer.current = 0;
+    }
+    setHolding(false);
+  }
+
+  function handleKeyDown(event: KeyboardEvent<HTMLAnchorElement>) {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    if (event.repeat) return;
+    if (!unlocked) {
+      event.preventDefault();
+      startHold();
+    }
+  }
+
+  function handleKeyUp(event: KeyboardEvent<HTMLAnchorElement>) {
+    if (event.key === 'Enter' || event.key === ' ') {
+      endHold();
+    }
+  }
+
+  function handleClick(event: MouseEvent<HTMLAnchorElement>) {
+    if (!unlocked) {
+      event.preventDefault();
+      return;
+    }
+    setUnlocked(false);
+    if (expireTimer.current) {
+      window.clearTimeout(expireTimer.current);
+      expireTimer.current = 0;
+    }
+  }
+
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      draggable={false}
+      className={`filing-guarded-link ${holding ? 'is-holding' : ''} ${unlocked ? 'is-unlocked' : ''}`}
+      data-parent-unlocked={unlocked ? 'true' : 'false'}
+      title="家长请长按 1.2 秒解锁后再点一下打开备案查询"
+      onContextMenu={(e) => {
+        if (!unlocked) e.preventDefault();
+      }}
+      onAuxClick={(e) => {
+        if (!unlocked) e.preventDefault();
+      }}
+      onPointerDown={(e) => {
+        if (e.button > 0) return;
+        startHold();
+      }}
+      onPointerUp={endHold}
+      onPointerLeave={endHold}
+      onPointerCancel={endHold}
+      onKeyDown={handleKeyDown}
+      onKeyUp={handleKeyUp}
+      onBlur={endHold}
+      onClick={handleClick}
+    >
+      {children}
+      <span className="filing-hold-bar" aria-hidden="true" />
+    </a>
+  );
+}
 
 interface HomeWorldProps {
   audio: AudioController;
@@ -49,7 +160,7 @@ export function HomeWorld({
       <main className="home-main">
         <div className="home-stage">
           <div className="home-prompt-bar">
-            <h1 ref={heading} tabIndex={-1} className="home-question">
+            <h1 ref={heading} tabIndex={-1} className="sr-only">
               卡布，今天是去看扫地机器人，还是去野餐呢？
             </h1>
             <motion.button
@@ -60,6 +171,8 @@ export function HomeWorld({
               title="听一听今天的邀请"
               whileTap={reduced ? undefined : { scale: 0.94 }}
             >
+              <span className="home-voice-ring home-voice-ring-1" aria-hidden="true" />
+              <span className="home-voice-ring home-voice-ring-2" aria-hidden="true" />
               <Icon name="speaker" />
             </motion.button>
           </div>
@@ -85,9 +198,7 @@ export function HomeWorld({
                   <KidCharacterArt pose="walk" facing={-1} />
                 </div>
               </div>
-              <div className="world-card-caption">
-                <span className="world-card-title">机器人小普与小度</span>
-              </div>
+              <span className="sr-only">机器人小普与小度</span>
             </motion.button>
 
             <motion.button
@@ -113,25 +224,19 @@ export function HomeWorld({
                   <AnimalArt animal="rabbit" happy />
                 </div>
               </div>
-              <div className="world-card-caption">
-                <span className="world-card-title">森林野餐</span>
-              </div>
+              <span className="sr-only">森林野餐</span>
             </motion.button>
           </div>
         </div>
       </main>
       <footer className="home-filing">
-        <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">
+        <GuardedFilingLink href="https://beian.miit.gov.cn/">
           京ICP备2026088662号-1
-        </a>
-        <a
-          href="https://beian.mps.gov.cn/#/query/webSearch?code=11010802051750"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
+        </GuardedFilingLink>
+        <GuardedFilingLink href="https://beian.mps.gov.cn/#/query/webSearch?code=11010802051750">
           <img src="./police-filing.png" width="18" height="20" alt="" />
           京公网安备11010802051750号
-        </a>
+        </GuardedFilingLink>
       </footer>
     </div>
   );

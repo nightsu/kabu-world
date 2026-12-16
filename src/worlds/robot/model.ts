@@ -1,6 +1,6 @@
 export const ROBOT_MODELS = ['cc1', 'mt1'] as const;
 export const FLOOR_LEVELS = [1, 2] as const;
-export const ELEVATOR_EVENTS = ['board1f', 'arrive2f'] as const;
+export const ELEVATOR_EVENTS = ['board1f', 'arrive1f', 'arrive2f'] as const;
 export const OBSTACLE_KINDS = ['kid', 'cart', 'sign'] as const;
 export const MAINTENANCE_TASKS = ['drain', 'refill', 'charge'] as const;
 

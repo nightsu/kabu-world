@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { AppHeader } from '../../components/AppHeader';
-import { Icon } from '../../components/Illustrations';
+import { CameraCountdownBadge, Icon } from '../../components/Illustrations';
 import { appendSticker, pickAutoStickerSlot, type PhotoFrameId } from '../../game/memoryDecor';
 import lines from '../../game/voiceLines.json';
 import type { AudioController } from '../../hooks/useAudio';
@@ -210,21 +210,29 @@ export default function RobotWorld({
   }
 
   function handleReturnToElevator() {
+    const alreadyRodeElevator = state.elevatorEvents.length > 0;
     audio.playSfx('elevatorDing');
     setIsBrakingNow(false);
     setIsPausedNow(false);
     setFeedback('');
     dispatch({ type: 'BACK' });
-    speakLine('robot-chapter-1', robotChapters[1]!.prompt);
+    if (!alreadyRodeElevator) {
+      speakLine('robot-chapter-1', robotChapters[1]!.prompt);
+    }
   }
 
   function handleElevatorEvent(event: ElevatorEvent) {
     audio.preload(ROBOT_PRELOAD_IDS.map((id) => modelVoice(id, state.model)));
     dispatch({ type: 'ELEVATOR_EVENT', event });
-    audio.playSfx('elevatorDing');
     if (event === 'board1f') {
+      audio.playSfx('elevatorDing');
+      audio.playSfx('doorSlide');
+      setFeedback('嘀！电梯门打开啦，再点二楼按钮出发上楼吧。');
+    } else if (event === 'arrive1f') {
+      audio.playSfx('elevatorDing');
       speakLine('robot-elevator-1f');
     } else {
+      audio.playSfx('elevatorDing');
       speakLine('robot-elevator-2f');
     }
   }
@@ -472,20 +480,7 @@ export default function RobotWorld({
                   <span className="vf-corner vf-br" />
                   <span className="vf-focus-ring" />
                 </div>
-                {(captureStage.startsWith('countdown-') || captureStage === 'cheese') && (
-                  <span
-                    key={captureStage}
-                    className={`camera-countdown-badge ${captureStage === 'cheese' ? 'camera-countdown-cheese' : ''}`}
-                  >
-                    {captureStage === 'countdown-3'
-                      ? '3'
-                      : captureStage === 'countdown-2'
-                        ? '2'
-                        : captureStage === 'countdown-1'
-                          ? '1'
-                          : '茄子！'}
-                  </span>
-                )}
+                <CameraCountdownBadge stage={captureStage} />
                 {captureStage === 'flash' && <div className="camera-flash" />}
               </div>
             )}
