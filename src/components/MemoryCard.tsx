@@ -228,10 +228,11 @@ export function MemoryCard({
             <BlanketArt color={state.blanket} x={280} y={300} width={650} height={190} />
             {ANIMALS.map((animal, i) => {
               const offsetPx = ((animalOffsets[animal] ?? 0) / 100) * 1200;
+              const clampedX = Math.max(160, Math.min(885, 365 + i * 158 + offsetPx));
               return portraits[animal] ? (
                 <svg
                   key={animal}
-                  x={365 + i * 158 + offsetPx}
+                  x={clampedX}
                   y={170}
                   width={155}
                   height={224}
@@ -247,7 +248,7 @@ export function MemoryCard({
                   happy
                   daisy={Boolean(daisies[animal])}
                   standing={Boolean(standingAnimals[animal])}
-                  x={365 + i * 158 + offsetPx}
+                  x={clampedX}
                   y={170}
                   width={155}
                   height={224}
@@ -272,22 +273,17 @@ export function MemoryCard({
         <svg x="865" y="24" width="115" height="115" viewBox="0 0 100 100">
           <WeatherArt weather={state.weather} />
         </svg>
-        {ANIMALS.map((animal, i) => {
-          const offsetPx = ((animalOffsets[animal] ?? 0) / 100) * 1200;
-          return (
-            <g key={animal} data-memory-plate={animal}>
-              <ServingArt
-                foods={state.served
-                  .filter((item) => item.animal === animal)
-                  .map((item) => item.food)}
-                x={370 + i * 158 + offsetPx}
-                y={358}
-                width={150}
-                height={84}
-              />
-            </g>
-          );
-        })}
+        {ANIMALS.map((animal, i) => (
+          <g key={animal} data-memory-plate={animal}>
+            <ServingArt
+              foods={state.served.filter((item) => item.animal === animal).map((item) => item.food)}
+              x={370 + i * 158}
+              y={358}
+              width={150}
+              height={84}
+            />
+          </g>
+        ))}
         {!stagePhoto && state.weather === 'rain' && (
           <UmbrellaArt
             layer="canopy"

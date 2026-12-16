@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { animalNames, blanketNames, chapters, foodNames } from '../../game/content';
+import { blanketNames, chapters, foodNames } from '../../game/content';
 import type { Animal, Discovery, Food, PicnicAction } from '../../game/model';
 import { ANIMALS, favorites } from '../../game/model';
 import {
@@ -17,6 +17,7 @@ import {
   pickAnimalReaction,
   pickDiscoveryReaction,
   pickFeedVoice,
+  pickPostureVoice,
   type VoiceChoice,
 } from '../../game/dialogue';
 import { usePicnic } from '../../hooks/usePicnic';
@@ -307,16 +308,12 @@ export default function PicnicWorld({
         audio.playSfx('hop');
         showReaction(animal, 'sparkle');
         if (source === 'swipe') {
-          setFeedback(`哇！${animalNames[animal]}站起来啦，真神气！`);
-          audio.speakById(`invite-${animal}`, { restart: true });
-          audio.setAmbient(state.phase === 1 || state.phase === 2 ? state.weather : 'none');
+          sayChoice(pickPostureVoice(animal, true), animal);
         }
       } else {
         audio.playSfx('step');
         if (source === 'swipe') {
-          setFeedback(`${animalNames[animal]}暖呼呼地坐下来休息啦。`);
-          audio.speakById(`pat-${animal}`, { restart: true });
-          audio.setAmbient(state.phase === 1 || state.phase === 2 ? state.weather : 'none');
+          sayChoice(pickPostureVoice(animal, false));
         }
       }
     },

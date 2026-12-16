@@ -397,7 +397,7 @@ body.food-dragging {
 .serving-plate {
   display: block;
   position: absolute;
-  left: 50%;
+  left: calc(50% + var(--plate-shift-x, 0px));
   bottom: -36px;
   translate: -50% 0;
   width: 108%;
@@ -3267,6 +3267,30 @@ dialog.basket-dialog[open][data-closing] {
   opacity: 1;
   transform: scale(1);
 }
+.animal-dancing .animal-gait {
+  animation: meadow-circle-dance 1.2s ease-in-out forwards;
+}
+.animal-bear.animal-dancing .animal-gait {
+  animation-delay: 0.08s;
+}
+.animal-squirrel.animal-dancing .animal-gait {
+  animation-delay: 0.16s;
+}
+@keyframes meadow-circle-dance {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  25% {
+    transform: translate(-11%, -8%) rotate(-4deg);
+  }
+  50% {
+    transform: translate(0%, -12%) rotate(0deg);
+  }
+  75% {
+    transform: translate(11%, -8%) rotate(4deg);
+  }
+}
 .blanket-call-cue {
   position: absolute;
   left: 50%;
@@ -3750,6 +3774,7 @@ dialog.basket-dialog[open][data-closing] {
 
 @media (prefers-reduced-motion: reduce) {
   .animal-gait,
+  .animal-dancing .animal-gait,
   .blanket-call-ring,
   .daisy-patch-art,
   .daisy-patch-bouncing,

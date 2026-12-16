@@ -300,6 +300,13 @@ function PicnicStageCanvas({
             }
             ctx.drawImage(canvas, sx, sy, sw, sh, 0, 0, 1200, 520);
             // Composite the three centered animal puppets on top of the stage background.
+            // Convert viewport-percentage animalOffsets into 1200x520 artboard units via Fit.Cover scale.
+            const hostRect = canvas.parentElement?.getBoundingClientRect();
+            const coverScale =
+              hostRect && hostRect.width > 0 && hostRect.height > 0
+                ? computeCoverRect(hostRect.width, hostRect.height, 1200, 520).scale
+                : 1;
+            const hostWidth = hostRect && hostRect.width > 0 ? hostRect.width : 1200;
             const slots: Record<Animal, { x: number; y: number; w: number; h: number }> = {
               rabbit: { x: 325, y: 146, w: 235, h: 235 },
               bear: { x: 483, y: 146, w: 235, h: 235 },
@@ -309,7 +316,7 @@ function PicnicStageCanvas({
               const puppetCanvas = puppets[animal]?.captureCenteredCanvas?.();
               if (puppetCanvas) {
                 const slot = slots[animal];
-                const offsetPx = ((animalOffsets[animal] ?? 0) / 100) * 1200;
+                const offsetPx = (((animalOffsets[animal] ?? 0) / 100) * hostWidth) / coverScale;
                 const drawX = Math.max(120, Math.min(845, slot.x + offsetPx));
                 ctx.drawImage(puppetCanvas, drawX, slot.y, slot.w, slot.h);
               }

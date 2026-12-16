@@ -1119,6 +1119,16 @@
                     <StateTransition stateToId="0:331"/>
                 </EntryState>
                 <AnimationState x="200" y="0" animationId="0:210" id="0:331">
+                    <StateTransition stateToId="0:336" duration="120" enableEarlyExit="true">
+                        <TransitionViewModelCondition opValue="greaterThan">
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyNumber>
+                                    <DataBindContext sourcePathIds="0:500-0:518" propertyKey="636"/>
+                                </BindablePropertyNumber>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueNumberComparator value="0.22"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
                     <StateTransition stateToId="0:333" duration="160" enableEarlyExit="true">
                         <TransitionViewModelCondition>
                             <TransitionPropertyViewModelComparator>
@@ -1147,16 +1157,6 @@
                             <TransitionValueBooleanComparator value="true"/>
                         </TransitionViewModelCondition>
                     </StateTransition>
-                    <StateTransition stateToId="0:336" duration="140" enableEarlyExit="true">
-                        <TransitionViewModelCondition opValue="greaterThan">
-                            <TransitionPropertyViewModelComparator>
-                                <BindablePropertyNumber>
-                                    <DataBindContext sourcePathIds="0:500-0:518" propertyKey="636"/>
-                                </BindablePropertyNumber>
-                            </TransitionPropertyViewModelComparator>
-                            <TransitionValueNumberComparator value="0.22"/>
-                        </TransitionViewModelCondition>
-                    </StateTransition>
                     <StateTransition stateToId="0:334" duration="280" enableEarlyExit="true">
                         <TransitionViewModelCondition>
                             <TransitionPropertyViewModelComparator>
@@ -1169,6 +1169,16 @@
                     </StateTransition>
                 </AnimationState>
                 <AnimationState x="460" y="-90" animationId="0:211" id="0:332">
+                    <StateTransition stateToId="0:336" duration="120" enableEarlyExit="true">
+                        <TransitionViewModelCondition opValue="greaterThan">
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyNumber>
+                                    <DataBindContext sourcePathIds="0:500-0:518" propertyKey="636"/>
+                                </BindablePropertyNumber>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueNumberComparator value="0.22"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
                     <StateTransition stateToId="0:333" duration="140" enableEarlyExit="true">
                         <TransitionViewModelCondition>
                             <TransitionPropertyViewModelComparator>
@@ -1191,6 +1201,16 @@
                     </StateTransition>
                 </AnimationState>
                 <AnimationState x="680" y="-90" animationId="0:212" id="0:333">
+                    <StateTransition stateToId="0:336" duration="120" enableEarlyExit="true">
+                        <TransitionViewModelCondition opValue="greaterThan">
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyNumber>
+                                    <DataBindContext sourcePathIds="0:500-0:518" propertyKey="636"/>
+                                </BindablePropertyNumber>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueNumberComparator value="0.22"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
                     <StateTransition stateToId="0:331" duration="180" enableEarlyExit="true">
                         <TransitionViewModelCondition>
                             <TransitionPropertyViewModelComparator>
@@ -1213,6 +1233,16 @@
                     </StateTransition>
                 </AnimationState>
                 <AnimationState x="460" y="100" animationId="0:213" id="0:334">
+                    <StateTransition stateToId="0:336" duration="120" enableEarlyExit="true">
+                        <TransitionViewModelCondition opValue="greaterThan">
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyNumber>
+                                    <DataBindContext sourcePathIds="0:500-0:518" propertyKey="636"/>
+                                </BindablePropertyNumber>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueNumberComparator value="0.22"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
                     <StateTransition stateToId="0:331" duration="280" enableEarlyExit="true">
                         <TransitionViewModelCondition>
                             <TransitionPropertyViewModelComparator>
@@ -1225,25 +1255,7 @@
                     </StateTransition>
                 </AnimationState>
                 <AnimationState x="460" y="200" animationId="0:225" id="0:336">
-                    <StateTransition stateToId="0:333" duration="130" enableEarlyExit="true">
-                        <TransitionViewModelCondition opValue="greaterThan">
-                            <TransitionPropertyViewModelComparator>
-                                <BindablePropertyNumber>
-                                    <DataBindContext sourcePathIds="0:500-0:518" propertyKey="636"/>
-                                </BindablePropertyNumber>
-                            </TransitionPropertyViewModelComparator>
-                            <TransitionValueNumberComparator value="0.22"/>
-                        </TransitionViewModelCondition>
-                        <TransitionViewModelCondition>
-                            <TransitionPropertyViewModelComparator>
-                                <BindablePropertyBoolean>
-                                    <DataBindContext sourcePathIds="0:500-0:504" propertyKey="634"/>
-                                </BindablePropertyBoolean>
-                            </TransitionPropertyViewModelComparator>
-                            <TransitionValueBooleanComparator value="true"/>
-                        </TransitionViewModelCondition>
-                    </StateTransition>
-                    <StateTransition stateToId="0:331" duration="160" enableEarlyExit="true">
+                    <StateTransition stateToId="0:333" duration="140" enableEarlyExit="true">
                         <TransitionViewModelCondition opValue="lessThanOrEqual">
                             <TransitionPropertyViewModelComparator>
                                 <BindablePropertyNumber>
@@ -1258,7 +1270,43 @@
                                     <DataBindContext sourcePathIds="0:500-0:503" propertyKey="634"/>
                                 </BindablePropertyBoolean>
                             </TransitionPropertyViewModelComparator>
-                            <TransitionValueBooleanComparator value="false"/>
+                            <TransitionValueBooleanComparator value="true"/>
+                        </TransitionViewModelCondition>
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyBoolean>
+                                    <DataBindContext sourcePathIds="0:500-0:504" propertyKey="634"/>
+                                </BindablePropertyBoolean>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="true"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                    <StateTransition stateToId="0:332" duration="140" enableEarlyExit="true">
+                        <TransitionViewModelCondition opValue="lessThanOrEqual">
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyNumber>
+                                    <DataBindContext sourcePathIds="0:500-0:518" propertyKey="636"/>
+                                </BindablePropertyNumber>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueNumberComparator value="0.18"/>
+                        </TransitionViewModelCondition>
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyBoolean>
+                                    <DataBindContext sourcePathIds="0:500-0:503" propertyKey="634"/>
+                                </BindablePropertyBoolean>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="true"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                    <StateTransition stateToId="0:331" duration="160" enableEarlyExit="true">
+                        <TransitionViewModelCondition opValue="lessThanOrEqual">
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyNumber>
+                                    <DataBindContext sourcePathIds="0:500-0:518" propertyKey="636"/>
+                                </BindablePropertyNumber>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueNumberComparator value="0.18"/>
                         </TransitionViewModelCondition>
                     </StateTransition>
                 </AnimationState>
@@ -2158,6 +2206,55 @@
                     <KeyFrameDouble value="0.42" frame="88" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
                     <KeyFrameDouble value="0.12" frame="114" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
                     <KeyFrameDouble value="0.78" frame="150" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <!-- Standing legs kick playfully too when standing! -->
+            <KeyedObject objectId="0:61">
+                <KeyedProperty propertyKey="14">
+                    <KeyFrameDouble value="-76" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.2" y1="0.8" x2="0.3" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-90" frame="12" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-76" frame="26" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-89" frame="42" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-76" frame="58" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-87" frame="76" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-76" frame="94" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-84" frame="114" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-76" frame="150" interpolationType="linear"/>
+                </KeyedProperty>
+                <KeyedProperty propertyKey="15">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.28" frame="12" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-0.14" frame="26" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.26" frame="42" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-0.12" frame="58" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.24" frame="76" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-0.10" frame="94" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.18" frame="114" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0" frame="150" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:62">
+                <KeyedProperty propertyKey="14">
+                    <KeyFrameDouble value="-76" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.2" y1="0.8" x2="0.3" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-76" frame="12" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-90" frame="26" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-76" frame="42" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-89" frame="58" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-76" frame="76" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-86" frame="94" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-76" frame="114" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-76" frame="150" interpolationType="linear"/>
+                </KeyedProperty>
+                <KeyedProperty propertyKey="15">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.12" frame="12" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-0.28" frame="26" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.14" frame="42" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-0.26" frame="58" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.12" frame="76" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-0.22" frame="94" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.08" frame="114" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0" frame="150" interpolationType="linear"/>
                 </KeyedProperty>
             </KeyedObject>
         </LinearAnimation>

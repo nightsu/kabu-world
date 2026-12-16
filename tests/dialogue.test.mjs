@@ -5,6 +5,7 @@ import {
   pickAnimalReaction,
   pickDiscoveryReaction,
   pickFeedVoice,
+  pickPostureVoice,
   resolveTouchZone,
 } from '../src/game/dialogue';
 import { VoicePlayer } from '../src/lib/VoicePlayer';
@@ -93,6 +94,15 @@ describe('dialogue state linkage and variety', () => {
     expect(pickFeedVoice('rabbit', 'carrot').id).toBe('favorite-rabbit');
     expect(pickFeedVoice('bear', 'water').id).toBe('share-bear-water');
     expect(pickFeedVoice('squirrel', 'bread').id).toBe('share-squirrel-bread');
+  });
+
+  it('selects dedicated stand-up and sit-down character voice lines and adjusts standing touch zones', () => {
+    expect(pickPostureVoice('rabbit', true).id).toBe('stand-rabbit');
+    expect(pickPostureVoice('bear', true).id).toBe('stand-bear');
+    expect(pickPostureVoice('squirrel', false).id).toBe('sit-squirrel');
+    // Standing lifts the upper body ~8%, so Bear nose at y=0.33 and feet at y=0.73 resolve cleanly
+    expect(resolveTouchZone('bear', 0.5, 0.33, 1, true)).toBe('special');
+    expect(resolveTouchZone('bear', 0.5, 0.73, 1, true)).toBe('feet');
   });
 
   it('resolves character-specific Easter egg hot zones and rotates special dialogue', () => {

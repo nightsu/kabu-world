@@ -15,13 +15,22 @@ export interface VoiceChoice {
  * Resolves a click/tap position inside `.animal-${animal}` into a body hot zone,
  * carving out one signature body-part Easter egg per friend while keeping core zones intuitive.
  */
-export function resolveTouchZone(animal: Animal, x: number, y: number, detail: number): TouchZone {
+export function resolveTouchZone(
+  animal: Animal,
+  x: number,
+  y: number,
+  detail: number,
+  standing = false,
+): TouchZone {
   if (!detail) return 'wave';
-  if (animal === 'rabbit' && y < 0.23) return 'special';
-  if (animal === 'bear' && y >= 0.33 && y <= 0.5 && x >= 0.3 && x <= 0.7) return 'special';
-  if (animal === 'squirrel' && x >= 0.68 && y >= 0.2 && y <= 0.82) return 'special';
-  if (y < 0.38) return 'head';
-  if (y < 0.55) return 'wave';
+  // Standing lifts the upper body ~8% inside the 512x512 artboard while planting feet at the bottom.
+  if (standing && y >= 0.72) return 'feet';
+  const bodyY = standing ? Math.min(1, y + 0.08) : y;
+  if (animal === 'rabbit' && bodyY < 0.23) return 'special';
+  if (animal === 'bear' && bodyY >= 0.33 && bodyY <= 0.5 && x >= 0.3 && x <= 0.7) return 'special';
+  if (animal === 'squirrel' && x >= 0.68 && bodyY >= 0.2 && bodyY <= 0.82) return 'special';
+  if (bodyY < 0.38) return 'head';
+  if (bodyY < 0.55) return 'wave';
   if (y >= 0.74) return 'feet';
   if (x < 0.22 || x > 0.78) return 'wave';
   return 'belly';
@@ -179,6 +188,10 @@ export function pickAnimalReaction(
   return entry(`invite-${animal}`, 'basket');
 }
 
+export function pickPostureVoice(animal: Animal, standing: boolean): VoiceChoice {
+  return entry(standing ? `stand-${animal}` : `sit-${animal}`, standing ? 'sparkle' : undefined);
+}
+
 export function pickDiscoveryReaction(item: Discovery, phase: PicnicState['phase']): VoiceChoice {
   if (phase === 2) {
     return entry(`picnic-${item}`);
@@ -193,7 +206,7 @@ export const PHASE_PRELOAD_IDS: Record<number, string[]> = {
   1: lines.filter((l) => /^(chapter-1|discover-|weather-)/.test(l.id)).map((l) => l.id),
   2: lines
     .filter((l) =>
-      /^(chapter-2|chapter-3|invite-|pat-|belly-|tickle-|special-|favorite-|share-|after-eat-|all-served-|rain-|umbrella-|picnic-|basket-|select-|choose-|weather-|photo-count-|photo-cheese)/.test(
+      /^(chapter-2|chapter-3|invite-|pat-|belly-|tickle-|special-|favorite-|share-|after-eat-|all-served-|stand-|sit-|rain-|umbrella-|picnic-|basket-|select-|choose-|weather-|photo-count-|photo-cheese)/.test(
         l.id,
       ),
     )

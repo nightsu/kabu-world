@@ -988,5 +988,41 @@
     "role": "robotWide",
     "message": "今天扫得好干净呀，卡布，小度下次再陪你玩！",
     "text": "今天扫得好干净呀，卡布，小度下次再陪你玩！"
+  },
+  {
+    "id": "stand-rabbit",
+    "role": "rabbit",
+    "message": "小兔蹦蹦跳跳站起来啦：哇，站得比小草还高呢！",
+    "text": "哇！我站起来啦，比小草还高呢！"
+  },
+  {
+    "id": "stand-bear",
+    "role": "bear",
+    "message": "小熊稳稳当当站起来啦：嘿咻，两只脚站着真神气！",
+    "text": "嘿咻！两只脚站着，真神气呀！"
+  },
+  {
+    "id": "stand-squirrel",
+    "role": "squirrel",
+    "message": "小松鼠轻快地站起来啦：嘻嘻，大尾巴一翘就能走草地咯！",
+    "text": "嘻嘻！大尾巴一翘，就能在草地上走咯！"
+  },
+  {
+    "id": "sit-rabbit",
+    "role": "rabbit",
+    "message": "小兔轻轻坐回野餐毯上：软乎乎的小毯子真舒服呀！",
+    "text": "软乎乎的小毯子，坐着真舒服呀！"
+  },
+  {
+    "id": "sit-bear",
+    "role": "bear",
+    "message": "小熊暖呼呼地坐下来啦：嘿嘿，坐下来歇一歇真暖和！",
+    "text": "嘿嘿，坐下来歇一歇，真暖和！"
+  },
+  {
+    "id": "sit-squirrel",
+    "role": "squirrel",
+    "message": "小松鼠乖巧地坐回毯子上：抱着大尾巴坐好咯！",
+    "text": "抱着大尾巴，乖乖坐好咯！"
   }
 ]

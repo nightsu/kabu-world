@@ -350,6 +350,9 @@ export function PicnicScene({
     () => () => {
       clearArrivalTimers();
       if (danceTimerRef.current) window.clearTimeout(danceTimerRef.current);
+      for (const timer of Object.values(suppressAnimalTimerRef.current)) {
+        if (timer) window.clearTimeout(timer);
+      }
     },
     [clearArrivalTimers],
   );
@@ -447,6 +450,7 @@ export function PicnicScene({
       },
       notifyMeadowDance: () => {
         summonAllPeeking(120);
+        if (reduced) return;
         setDanceWalking(true);
         if (danceTimerRef.current) window.clearTimeout(danceTimerRef.current);
         ANIMALS.forEach((animal, idx) => {
@@ -465,7 +469,7 @@ export function PicnicScene({
         summonAllPeeking(160);
       },
     }),
-    [triggerAnimalVisuals, summonAllPeeking, summonAnimal, puppets, ambient],
+    [triggerAnimalVisuals, summonAllPeeking, summonAnimal, puppets, ambient, reduced],
   );
 
   return (
@@ -704,7 +708,7 @@ export function PicnicScene({
           <motion.button
             key={animal}
             type="button"
-            className={`animal animal-${animal} ${state.selected ? 'ready-to-share' : ''} ${!animalsVisible ? 'animal-parked' : ''}`}
+            className={`animal animal-${animal} ${state.selected ? 'ready-to-share' : ''} ${danceWalking && !reduced ? 'animal-dancing' : ''} ${!animalsVisible ? 'animal-parked' : ''}`}
             style={walkStyle}
             data-arrival={arrivalState}
             data-daisy={wearingDaisy ? 'true' : 'false'}
@@ -756,7 +760,9 @@ export function PicnicScene({
                     if (arrivalsRef.current[animal] === 'peeking') {
                       summonAnimal(animal, 0, true);
                     }
-                    onPostureChange?.(animal, true, 'swipe');
+                    if (!standingRef.current[animal]) {
+                      onPostureChange?.(animal, true, 'swipe');
+                    }
                     puppets[animal]?.play('onJumpJoy');
                     play(animal);
                     cleanup();
@@ -840,7 +846,13 @@ export function PicnicScene({
               const rect = event.currentTarget.getBoundingClientRect();
               const y = (event.clientY - rect.top) / rect.height;
               const x = (event.clientX - rect.left) / rect.width;
-              const zone = resolveTouchZone(animal, x, y, event.detail);
+              const zone = resolveTouchZone(
+                animal,
+                x,
+                y,
+                event.detail,
+                Boolean(standingRef.current[animal]),
+              );
               if (!(state.phase === 2 && state.selected)) {
                 triggerAnimalVisuals(animal, zone, null);
               }
@@ -895,6 +907,11 @@ export function PicnicScene({
             {state.phase === 2 && (
               <span
                 className={`serving-plate ${arrivalState === 'seated' ? 'serving-plate-seated' : 'serving-plate-hidden'}`}
+                style={
+                  offsetPct !== 0
+                    ? ({ '--plate-shift-x': `${(-offsetPct).toFixed(2)}cqw` } as CSSProperties)
+                    : undefined
+                }
                 role="img"
                 data-animal-plate={animal}
                 aria-label={
