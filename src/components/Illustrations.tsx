@@ -8,6 +8,8 @@ export {
   ButterflyArt,
   FrogArt,
   OwlArt,
+  DaisyBloomArt,
+  MeadowDaisyPatchArt,
 } from './SvgArtwork';
 
 export function CameraCountdownBadge({ stage }: { stage: string }) {

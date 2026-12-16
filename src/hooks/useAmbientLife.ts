@@ -43,8 +43,13 @@ export function useAmbientLife({ active, reduced, puppets, sceneRef }: UseAmbien
   const notifyAnimalInteraction = useCallback(
     (target: Animal, celebrate = false) => {
       lastInputAt.current = Date.now();
-      if (reduced || !active) return;
       const scene = sceneRef.current;
+      if (scene) {
+        scene.dataset.lastSocialTarget = target;
+        scene.dataset.lastSocialCelebrate = celebrate ? 'true' : 'false';
+        scene.dataset.socialNonce = String(Number(scene.dataset.socialNonce ?? '0') + 1);
+      }
+      if (reduced || !active) return;
       if (!scene) return;
       const targetEl = scene.querySelector<HTMLElement>(`.animal-${target}`);
       if (!targetEl) return;

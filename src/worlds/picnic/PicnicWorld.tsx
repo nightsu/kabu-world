@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { blanketNames, chapters, foodNames } from '../../game/content';
 import type { Animal, Discovery, Food, PicnicAction } from '../../game/model';
-import { ANIMALS, favorites } from '../../game/model';
+import { ANIMALS } from '../../game/model';
 import {
   appendSticker,
   PHOTO_POSE_PRESETS,
@@ -24,9 +24,14 @@ import type { AudioController } from '../../hooks/useAudio';
 import { AppHeader } from '../../components/AppHeader';
 import { FoodTray } from '../../components/FoodTray';
 import { BasketModal } from '../../components/BasketModal';
-import { PicnicScene, type CaptureStage, type TouchZone } from '../../components/PicnicScene';
+import {
+  PicnicScene,
+  type CaptureStage,
+  type PicnicSceneHandle,
+  type TouchZone,
+} from '../../components/PicnicScene';
 import { MemoryStudio } from '../../components/MemoryStudio';
-import { FoodArt, Icon } from '../../components/Illustrations';
+import { DaisyBloomArt, FoodArt, Icon } from '../../components/Illustrations';
 import { JourneyArt } from '../../components/JourneyArt';
 import type { AnimalReaction, ReactionKind } from '../../components/ReactionBubble';
 import type { Puppets, Portraits } from '../../components/AnimalPuppet';
@@ -50,6 +55,7 @@ export default function PicnicWorld({
   const { state, dispatch } = usePicnic();
   const puppets = useRef<Puppets>({});
   const stageRef = useRef<StageController | null>(null);
+  const sceneHandleRef = useRef<PicnicSceneHandle | null>(null);
   const trackerRef = useRef(createDialogueTracker());
   const reactionTimersRef = useRef<Partial<Record<Animal, number>>>({});
   const reactionIdRef = useRef(0);
@@ -74,7 +80,9 @@ export default function PicnicWorld({
   const [basketPulseNonce, setBasketPulseNonce] = useState(0);
   const [cameraPulseNonce, setCameraPulseNonce] = useState(0);
   const [reactions, setReactions] = useState<Partial<Record<Animal, AnimalReaction>>>({});
+  const [daisies, setDaisies] = useState<Partial<Record<Animal, boolean>>>({});
   const [draggedFood, setDraggedFood] = useState<{ food: Food; x: number; y: number } | null>(null);
+  const [draggedDaisy, setDraggedDaisy] = useState<{ x: number; y: number } | null>(null);
   const closeBasket = useCallback(() => setBasketOpen(false), []);
   const { playSfx, playFlyby, stopFlyby } = audio;
   const onFlybyTap = useCallback(() => {
@@ -270,13 +278,11 @@ export default function PicnicWorld({
   }
 
   const performFeed = useCallback(
-    (animal: Animal, food: Food, playPuppet = false) => {
+    (animal: Animal, food: Food) => {
       dispatch({ type: 'FEED', animal });
       audio.chime();
       audio.playSfx(food === 'water' ? 'drink' : 'eat');
-      if (playPuppet) {
-        puppets.current[animal]?.play(food === favorites[animal] ? 'onEatFavorite' : 'onEatNormal');
-      }
+      sceneHandleRef.current?.notifyFed(animal, food);
       warmPhaseAudio(2);
       sayChoice(pickFeedVoice(animal, food), animal);
     },
@@ -286,7 +292,7 @@ export default function PicnicWorld({
   function onAnimal(animal: Animal, zone: TouchZone) {
     warmPhaseAudio(state.phase);
     if (state.phase === 2 && state.selected) {
-      performFeed(animal, state.selected, false);
+      performFeed(animal, state.selected);
       return;
     }
     if (state.phase === 2 && zone === 'feet') {
@@ -312,6 +318,64 @@ export default function PicnicWorld({
       id: 'umbrella-tap',
       message: '雨点落在大伞上，发出叮咚叮咚的好听声音！',
     });
+  }
+
+  const giftDaisyToAnimal = useCallback(
+    (animal: Animal) => {
+      warmPhaseAudio(2);
+      audio.chime();
+      audio.playSfx('stamp');
+      const nextWearing = !daisies[animal];
+      setDaisies((prev) => ({ ...prev, [animal]: nextWearing }));
+      sceneHandleRef.current?.notifyDaisyGifted(animal, nextWearing);
+      if (nextWearing) {
+        showReaction(animal, 'sparkle');
+      }
+      const choice = pickAnimalReaction(
+        animal,
+        nextWearing ? 'head' : 'wave',
+        state,
+        trackerRef.current,
+      );
+      setFeedback(choice.message);
+      audio.speakById(choice.id, { restart: true });
+      audio.setAmbient(state.phase === 1 || state.phase === 2 ? state.weather : 'none');
+    },
+    [audio, daisies, state],
+  );
+
+  function handleToggleAllDaisies() {
+    if (state.phase !== 2) return;
+    warmPhaseAudio(2);
+    audio.chime();
+    audio.playSfx('stamp');
+    const allWearing = ANIMALS.every((animal) => Boolean(daisies[animal]));
+    const nextValue = !allWearing;
+    setDaisies({ rabbit: nextValue, bear: nextValue, squirrel: nextValue });
+    sceneHandleRef.current?.notifyAllDaisiesToggled(nextValue);
+    if (nextValue) {
+      for (const animal of ANIMALS) {
+        showReaction(animal, 'sparkle');
+      }
+    }
+    const leadAnimal = ANIMALS[Math.floor(Math.random() * ANIMALS.length)] ?? 'rabbit';
+    const choice = pickAnimalReaction(
+      leadAnimal,
+      nextValue ? 'head' : 'wave',
+      state,
+      trackerRef.current,
+    );
+    setFeedback(
+      nextValue ? '给好朋友们都戴上了香香的小雏菊花朵，真好看！' : '把小雏菊花朵轻轻放回草地上啦。',
+    );
+    audio.speakById(choice.id, { restart: true });
+  }
+
+  function startDaisyDrag(x: number, y: number) {
+    if (state.phase !== 2) return;
+    warmPhaseAudio(2);
+    setDraggedDaisy({ x, y });
+    stageRef.current?.lookAt(x, y, { touch: true });
   }
 
   function startFoodDrag(food: Food, x: number, y: number, fromModal: boolean) {
@@ -363,7 +427,7 @@ export default function PicnicWorld({
       const targetAnimal = findAnimalAtPoint(x, y);
       setDraggedFood(null);
       if (targetAnimal) {
-        performFeed(targetAnimal, activeFood, true);
+        performFeed(targetAnimal, activeFood);
       }
     };
 
@@ -420,11 +484,98 @@ export default function PicnicWorld({
     };
   }, [draggedFood?.food, performFeed]);
 
+  const draggingDaisy = Boolean(draggedDaisy);
+  useEffect(() => {
+    if (!draggingDaisy) return;
+    let finished = false;
+    document.body.classList.add('food-dragging');
+
+    const findAnimalAtPoint = (clientX: number, clientY: number): Animal | null => {
+      for (const animal of ANIMALS) {
+        const el = document.querySelector<HTMLElement>(`.animal-${animal}`);
+        if (!el) continue;
+        const rect = el.getBoundingClientRect();
+        if (
+          clientX >= rect.left - 10 &&
+          clientX <= rect.right + 10 &&
+          clientY >= rect.top - 10 &&
+          clientY <= rect.bottom + 10
+        ) {
+          return animal;
+        }
+      }
+      return null;
+    };
+
+    const updateDragPoint = (x: number, y: number) => {
+      if (finished) return;
+      setDraggedDaisy({ x, y });
+      stageRef.current?.lookAt(x, y, { touch: true });
+    };
+
+    const finishDragAt = (x: number, y: number) => {
+      if (finished) return;
+      finished = true;
+      const targetAnimal = findAnimalAtPoint(x, y);
+      setDraggedDaisy(null);
+      stageRef.current?.lookAt(null, null);
+      if (targetAnimal) {
+        giftDaisyToAnimal(targetAnimal);
+      }
+    };
+
+    const onPointerMove = (event: PointerEvent) => {
+      updateDragPoint(event.clientX, event.clientY);
+    };
+    const onPointerUp = (event: PointerEvent) => {
+      finishDragAt(event.clientX, event.clientY);
+    };
+    const onPointerCancel = (event: PointerEvent) => {
+      if (event.pointerType === 'touch') return;
+      if (!finished) {
+        finished = true;
+        setDraggedDaisy(null);
+      }
+    };
+    const onTouchMove = (event: TouchEvent) => {
+      if (event.cancelable) event.preventDefault();
+      const touch = event.touches[0];
+      if (touch) updateDragPoint(touch.clientX, touch.clientY);
+    };
+    const onTouchEnd = (event: TouchEvent) => {
+      const touch = event.changedTouches[0];
+      finishDragAt(touch ? touch.clientX : -1, touch ? touch.clientY : -1);
+    };
+    const onTouchCancel = () => {
+      if (!finished) {
+        finished = true;
+        setDraggedDaisy(null);
+      }
+    };
+
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
+    window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', onPointerCancel);
+    window.addEventListener('touchmove', onTouchMove, { passive: false });
+    window.addEventListener('touchend', onTouchEnd);
+    window.addEventListener('touchcancel', onTouchCancel);
+    return () => {
+      document.body.classList.remove('food-dragging');
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerCancel);
+      window.removeEventListener('touchmove', onTouchMove);
+      window.removeEventListener('touchend', onTouchEnd);
+      window.removeEventListener('touchcancel', onTouchCancel);
+    };
+  }, [draggingDaisy, giftDaisyToAnimal]);
+
   function move(type: 'NEXT' | 'BACK' | 'RESET') {
     if (captureStage !== 'idle' || retaking) return;
     if (type === 'NEXT' && state.phase === 2) {
       setBasketOpen(false);
       setDraggedFood(null);
+      setDraggedDaisy(null);
       if (reduced) {
         audio.playSfx('shutter');
         captureStageSnapshots();
@@ -508,6 +659,7 @@ export default function PicnicWorld({
       setPhotoRainbow(false);
       setStagePhoto(undefined);
       setPortraits({});
+      setDaisies({});
       setStickers([]);
       setSelectedSticker(null);
       setPhotoFrame('classic');
@@ -518,6 +670,7 @@ export default function PicnicWorld({
     dispatch({ type });
     setBasketOpen(false);
     setDraggedFood(null);
+    setDraggedDaisy(null);
     setFeedback('');
     audio.chime();
     const nextPhase =
@@ -616,6 +769,7 @@ export default function PicnicWorld({
     try {
       const { exportMemory } = await import('../../lib/exportMemory');
       await exportMemory(state, date, portraits, stagePhoto, {
+        daisies,
         frame: photoFrame,
         stickers,
         showRainbow: photoRainbow,
@@ -667,6 +821,7 @@ export default function PicnicWorld({
               state={state}
               date={date}
               portraits={portraits}
+              daisies={daisies}
               stagePhoto={stagePhoto}
               frame={photoFrame}
               stickers={stickers}
@@ -689,6 +844,8 @@ export default function PicnicWorld({
           <PicnicScene
             puppets={puppets.current}
             stageRef={stageRef}
+            sceneHandleRef={sceneHandleRef}
+            daisies={daisies}
             hidden={state.phase === 3 && !retaking}
             state={state}
             message={message}
@@ -697,10 +854,13 @@ export default function PicnicWorld({
             basketPulseNonce={basketPulseNonce}
             reactions={reactions}
             draggedFood={draggedFood}
+            draggedDaisy={draggedDaisy}
             showRainbow={showRainbow}
             captureStage={captureStage}
             onSfx={audio.playSfx}
             onStartDragHeld={(food, x, y) => startFoodDrag(food, x, y, false)}
+            onToggleAllDaisies={handleToggleAllDaisies}
+            onStartDragDaisy={startDaisyDrag}
             onUmbrellaTap={onUmbrellaTap}
             onFlybyStart={playFlyby}
             onFlybyEnd={stopFlyby}
@@ -726,6 +886,15 @@ export default function PicnicWorld({
               aria-hidden="true"
             >
               <FoodArt food={draggedFood.food} shadow={false} />
+            </div>
+          )}
+          {draggedDaisy && (
+            <div
+              className="food-drag-ghost daisy-drag-ghost"
+              style={{ left: draggedDaisy.x, top: draggedDaisy.y }}
+              aria-hidden="true"
+            >
+              <DaisyBloomArt shadow={false} />
             </div>
           )}
         </div>

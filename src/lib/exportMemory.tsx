@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from 'react-dom/server';
-import type { PicnicState } from '../game/model';
+import type { Animal, PicnicState } from '../game/model';
 import type { PhotoFrameId, PlacedSticker } from '../game/memoryDecor';
 import type { Portraits } from '../components/AnimalPuppet';
 import { MemoryCard } from '../components/MemoryCard';
@@ -50,6 +50,7 @@ export async function exportMemory(
   portraits: Portraits = {},
   stagePhoto?: string,
   options?: {
+    daisies?: Partial<Record<Animal, boolean>>;
     frame?: PhotoFrameId;
     stickers?: readonly PlacedSticker[];
     showRainbow?: boolean;
@@ -60,6 +61,7 @@ export async function exportMemory(
     renderToStaticMarkup(
       <MemoryCard
         portraits={portraits}
+        daisies={options?.daisies}
         stagePhoto={stagePhoto}
         state={state}
         date={date}

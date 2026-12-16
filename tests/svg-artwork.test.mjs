@@ -14,6 +14,8 @@ import {
   FoodArt,
   InvitationCardArt,
   WeatherArt,
+  DaisyBloomArt,
+  MeadowDaisyPatchArt,
 } from '../src/components/SvgArtwork';
 import { ServingArt } from '../src/components/ServingArt';
 import { JourneyArt } from '../src/components/JourneyArt';
@@ -71,7 +73,22 @@ test('serving plate, owl, weather, journey icons, and animal fallbacks contain z
   for (const animal of ANIMALS) {
     const fallback = renderToStaticMarkup(createElement(AnimalArt, { animal, happy: true }));
     assert.equal(fallback.includes('<image'), false);
+    assert.equal(fallback.includes('data-daisy-crown="true"'), false);
+
+    const crowned = renderToStaticMarkup(
+      createElement(AnimalArt, { animal, happy: true, daisy: true }),
+    );
+    assert.equal(crowned.includes('<image'), false);
+    assert.ok(crowned.includes('data-daisy-crown="true"'));
+    assert.ok(crowned.includes('data-daisy="true"'));
   }
+  const daisyPatch = renderToStaticMarkup(
+    createElement(MeadowDaisyPatchArt, { daisies: { rabbit: true, bear: false } }),
+  );
+  assert.equal(daisyPatch.includes('<image'), false);
+  assert.equal(daisyPatch.includes('<text'), false);
+  assert.ok(daisyPatch.includes('data-patch-daisy="rabbit"'));
+  assert.equal(renderToStaticMarkup(createElement(DaisyBloomArt)).includes('<image'), false);
   assert.equal(renderToStaticMarkup(createElement(OwlArt)).includes('<image'), false);
   assert.equal(
     renderToStaticMarkup(createElement(WeatherArt, { weather: 'rain' })).includes('<image'),

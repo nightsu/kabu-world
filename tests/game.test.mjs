@@ -61,13 +61,43 @@ test('all six foods can go to the same animal without a score or failure', () =>
   assert.equal(step(state, 'NEXT').phase, 3);
 });
 
-test('going back to repack clears shared food to make another picnic playable', () => {
-  let state = step(step(sharing(), 'SELECT', { food: 'apple' }), 'FEED', { animal: 'bear' });
-  state = step(step(step(state, 'NEXT'), 'BACK'), 'BACK');
+test('going back from picnic preserves served plates while unpacking removes unpacked servings', () => {
+  let state = step(initialState(), 'PACK', { food: 'apple' });
+  state = step(state, 'PACK', { food: 'bread' });
+  state = step(step(state, 'NEXT'), 'NEXT');
+  state = step(step(state, 'SELECT', { food: 'apple' }), 'FEED', { animal: 'bear' });
+  state = step(step(state, 'SELECT', { food: 'bread' }), 'FEED', { animal: 'rabbit' });
+  state = step(state, 'SELECT', { food: 'apple' }); // ignored since already served
+
+  // Phase 2 -> Phase 1 preserves served plates and clears selected
   state = step(state, 'BACK');
+  assert.equal(state.phase, 1);
+  assert.equal(state.selected, null);
+  assert.deepEqual(state.served, [
+    { food: 'apple', animal: 'bear' },
+    { food: 'bread', animal: 'rabbit' },
+  ]);
+
+  // Returning to Phase 2 keeps all shared food intact
+  state = step(state, 'NEXT');
+  assert.equal(state.phase, 2);
+  assert.deepEqual(state.served, [
+    { food: 'apple', animal: 'bear' },
+    { food: 'bread', animal: 'rabbit' },
+  ]);
+
+  // Going all the way back to Phase 0 preserves served until unpacked, and unpacking filters served
+  state = step(step(state, 'BACK'), 'BACK');
   assert.equal(state.phase, 0);
-  assert.deepEqual(state.packed, ['apple']);
-  assert.deepEqual(state.served, []);
+  assert.deepEqual(state.served, [
+    { food: 'apple', animal: 'bear' },
+    { food: 'bread', animal: 'rabbit' },
+  ]);
+  assert.deepEqual(restore(JSON.parse(JSON.stringify(state))), state);
+
+  state = step(state, 'PACK', { food: 'apple' });
+  assert.deepEqual(state.packed, ['bread']);
+  assert.deepEqual(state.served, [{ food: 'bread', animal: 'rabbit' }]);
 });
 
 test('restore safely rejects broken saves, arbitrary values, and impossible states', () => {

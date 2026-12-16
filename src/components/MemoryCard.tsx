@@ -1,6 +1,6 @@
 import { Landscape } from './Landscape';
 import { AnimalArt, BlanketArt, ButterflyArt, FrogArt, OwlArt, UmbrellaArt } from './Illustrations';
-import { ANIMALS, favorites, type PicnicState } from '../game/model';
+import { ANIMALS, favorites, type Animal, type PicnicState } from '../game/model';
 import {
   getPhotoFrameStyle,
   type PhotoFrameId,
@@ -120,6 +120,7 @@ export function MemoryCard({
   state,
   date,
   portraits = {},
+  daisies = {},
   stagePhoto,
   frame = 'classic',
   stickers = [],
@@ -129,6 +130,7 @@ export function MemoryCard({
   state: PicnicState;
   date: string;
   portraits?: Portraits;
+  daisies?: Partial<Record<Animal, boolean>>;
   stagePhoto?: string;
   frame?: PhotoFrameId;
   stickers?: readonly PlacedSticker[];
@@ -238,6 +240,7 @@ export function MemoryCard({
                   key={animal}
                   animal={animal}
                   happy
+                  daisy={Boolean(daisies[animal])}
                   x={365 + i * 158}
                   y={170}
                   width={155}
