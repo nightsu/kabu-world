@@ -152,9 +152,10 @@ const ANIMAL_PALETTES = {
 export function AnimalArt({
   animal,
   happy = false,
+  daisy = false,
   gesture,
   ...props
-}: ArtProps & { animal: Animal; happy?: boolean; gesture?: AnimalGesture }) {
+}: ArtProps & { animal: Animal; happy?: boolean; daisy?: boolean; gesture?: AnimalGesture }) {
   const reducedMotion = useReducedMotion();
   const [frame, setFrame] = useState(0);
   useEffect(() => {
@@ -172,12 +173,19 @@ export function AnimalArt({
   const pose = gesture ? frame : happy ? 1 : 0;
   const palette = ANIMAL_PALETTES[animal];
   const smiling = happy || pose > 0;
+  const daisyPos =
+    animal === 'rabbit'
+      ? { x: 46, y: 66 }
+      : animal === 'bear'
+        ? { x: 50, y: 62 }
+        : { x: 52, y: 63 };
   return (
     <svg
       viewBox="0 0 160 200"
       aria-hidden="true"
       data-pose={pose}
       data-gesture={gesture}
+      data-daisy={daisy ? 'true' : undefined}
       overflow="visible"
       {...props}
     >
@@ -333,6 +341,46 @@ export function AnimalArt({
         <path d={smiling ? 'M73 108q7 7 14 0' : 'M75 109q5 4 10 0'} fill="none" strokeWidth="2.8" />
         <ellipse cx="56" cy="184" rx="13" ry="8" fill={palette.body} />
         <ellipse cx="104" cy="184" rx="13" ry="8" fill={palette.body} />
+        {daisy && (
+          <g
+            data-daisy-crown="true"
+            transform={`translate(${daisyPos.x} ${daisyPos.y}) rotate(-14)`}
+            strokeWidth="1.6"
+          >
+            <ellipse
+              cx="-11"
+              cy="8"
+              rx="4.2"
+              ry="7.2"
+              transform="rotate(-48 -11 8)"
+              fill="#7ca17f"
+              stroke="#527456"
+            />
+            <ellipse
+              cx="11"
+              cy="8"
+              rx="4.2"
+              ry="7.2"
+              transform="rotate(48 11 8)"
+              fill="#7ca17f"
+              stroke="#527456"
+            />
+            {[0, 60, 120, 180, 240, 300].map((deg) => (
+              <ellipse
+                key={deg}
+                cx="0"
+                cy="-9.5"
+                rx="4.2"
+                ry="6.5"
+                transform={`rotate(${deg})`}
+                fill="#fff9ec"
+                stroke="#cfbfa4"
+              />
+            ))}
+            <circle cx="0" cy="0" r="6.4" fill="#ffd66b" stroke="#c08a24" />
+            <circle cx="-1.8" cy="-1.8" r="1.6" fill="#fff6d6" stroke="none" />
+          </g>
+        )}
       </g>
     </svg>
   );
@@ -1743,6 +1791,129 @@ export function ForestArt() {
         <rect x="74" y="60" width="12" height="32" rx="4" fill="#9e6d45" />
         <circle cx="80" cy="46" r="24" fill="#639e58" />
       </g>
+    </svg>
+  );
+}
+
+export function DaisyBloomArt({ shadow = false, ...props }: ArtProps & { shadow?: boolean }) {
+  return (
+    <svg viewBox="0 0 80 80" aria-hidden="true" {...props}>
+      {shadow && <ellipse cx="40" cy="68" rx="18" ry="5" fill="#37593c" opacity=".16" />}
+      <g transform="translate(40 38)" strokeLinejoin="round">
+        <ellipse
+          cx="-14"
+          cy="11"
+          rx="5.6"
+          ry="9.5"
+          transform="rotate(-48 -14 11)"
+          fill="#7ca17f"
+          stroke="#527456"
+          strokeWidth="2"
+        />
+        <ellipse
+          cx="14"
+          cy="11"
+          rx="5.6"
+          ry="9.5"
+          transform="rotate(48 14 11)"
+          fill="#7ca17f"
+          stroke="#527456"
+          strokeWidth="2"
+        />
+        {[0, 60, 120, 180, 240, 300].map((deg) => (
+          <ellipse
+            key={deg}
+            cx="0"
+            cy="-13"
+            rx="5.6"
+            ry="9"
+            transform={`rotate(${deg})`}
+            fill="#fff9ec"
+            stroke="#cfbfa4"
+            strokeWidth="2"
+          />
+        ))}
+        <circle cx="0" cy="0" r="8.8" fill="#ffd66b" stroke="#c08a24" strokeWidth="2.1" />
+        <circle cx="-2.5" cy="-2.5" r="2.2" fill="#fff8df" />
+      </g>
+    </svg>
+  );
+}
+
+export function MeadowDaisyPatchArt({
+  daisies = {},
+  ...props
+}: ArtProps & { daisies?: Partial<Record<Animal, boolean>> }) {
+  const activeCount = (['rabbit', 'bear', 'squirrel'] as const).filter((a) => daisies[a]).length;
+  return (
+    <svg viewBox="0 0 132 94" aria-hidden="true" overflow="visible" {...props}>
+      <ellipse cx="66" cy="82" rx="48" ry="9" fill="#3b5e3d" opacity=".17" />
+      {/* Lush meadow grass tuft */}
+      <g stroke="#4a6f45" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+        <path
+          d="M20 79c4-15 16-24 27-17 6-13 24-15 33-4 10-9 25-3 28 11 9-3 15 4 11 10Z"
+          fill="#7eb672"
+        />
+        <path
+          d="M30 80c3-10 13-14 21-8 6-9 19-9 25 0 8-5 19 0 20 8Z"
+          fill="#95ca87"
+          stroke="none"
+        />
+        <path
+          d="M44 74Q40 53 34 44M66 74Q66 50 67 38M88 74Q92 54 98 46"
+          fill="none"
+          stroke="#55824e"
+          strokeWidth="3"
+        />
+      </g>
+      {/* Three blooming daisies corresponding to rabbit, bear, squirrel */}
+      {(
+        [
+          { animal: 'rabbit', x: 34, y: 44, rot: -14, scale: 0.84 },
+          { animal: 'bear', x: 67, y: 35, rot: 4, scale: 0.96 },
+          { animal: 'squirrel', x: 98, y: 46, rot: 15, scale: 0.84 },
+        ] as const
+      ).map(({ animal, x, y, rot, scale }) => {
+        const gifted = Boolean(daisies[animal]);
+        return (
+          <g
+            key={animal}
+            data-patch-daisy={animal}
+            data-gifted={gifted ? 'true' : 'false'}
+            transform={`translate(${x} ${y}) rotate(${rot}) scale(${gifted ? scale * 0.88 : scale})`}
+            opacity={gifted ? 0.86 : 1}
+          >
+            {[0, 60, 120, 180, 240, 300].map((deg) => (
+              <ellipse
+                key={deg}
+                cx="0"
+                cy="-11.5"
+                rx="4.8"
+                ry="7.8"
+                transform={`rotate(${deg})`}
+                fill={gifted ? '#fff5dc' : '#fffdf4'}
+                stroke={gifted ? '#d8be84' : '#cfbfa4'}
+                strokeWidth="1.8"
+              />
+            ))}
+            <circle
+              cx="0"
+              cy="0"
+              r="7.5"
+              fill={gifted ? '#ffcf54' : '#ffd86b'}
+              stroke="#be8722"
+              strokeWidth="1.9"
+            />
+            <circle cx="-2.2" cy="-2.2" r="1.9" fill="#fff9e2" />
+          </g>
+        );
+      })}
+      {activeCount > 0 && (
+        <g className="daisy-patch-sparkles" fill="#ffe27a" stroke="#c88d28" strokeWidth="1.3">
+          <path d="M22 24l2.2 4.8 4.8 2.2-4.8 2.2-2.2 4.8-2.2-4.8-4.8-2.2 4.8-2.2Z" />
+          <path d="M110 22l1.8 4 4 1.8-4 1.8-1.8 4-1.8-4-4-1.8 4-1.8Z" />
+        </g>
+      )}
     </svg>
   );
 }

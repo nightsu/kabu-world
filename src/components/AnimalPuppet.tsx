@@ -233,7 +233,10 @@ function AnimalPuppetCanvas({
       const property = vm.boolean(name);
       if (property) property.value = value;
     }
-  }, [vm, animal, selected, rain, daisy, speaking]);
+    if (rive && !rive.isPlaying) {
+      rive.drawFrame();
+    }
+  }, [vm, rive, animal, selected, rain, daisy, speaking]);
 
   return (
     <div className="puppet-canvas" data-ready={ready && !failed} aria-hidden="true">

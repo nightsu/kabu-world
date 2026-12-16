@@ -212,6 +212,20 @@ try {
       false,
       `Frog companion stays clear of the floating photo button at ${viewport.width}px`,
     );
+    const daisyPatchBtn = page.getByRole('button', { name: '给好朋友戴小雏菊花朵', exact: true });
+    const daisyPatchBox = await daisyPatchBtn.boundingBox();
+    assert.ok(daisyPatchBox, 'Meadow daisy patch is visible in Phase 2');
+    assert.equal(await daisyPatchBtn.innerText(), '', 'Meadow daisy patch has zero HUD text');
+    assert.equal(
+      boxesOverlap(daisyPatchBox, picnicNextBox),
+      false,
+      `Meadow daisy patch stays clear of the floating photo button at ${viewport.width}px`,
+    );
+    assert.equal(
+      boxesOverlap(daisyPatchBox, picnicBackBox),
+      false,
+      `Meadow daisy patch stays clear of the floating back button at ${viewport.width}px`,
+    );
     await page.getByRole('button', { name: '和蝴蝶玩', exact: true }).click();
     await assertOneScreen(page);
     await page.getByRole('button', { name: '和小青蛙玩', exact: true }).click();
@@ -355,6 +369,12 @@ try {
       { steps: 8 },
     );
     await page.mouse.up();
+    await page.locator('.animal-rabbit [data-gesture="eat"]').waitFor();
+    assert.equal(
+      await page.locator('.picnic-scene').getAttribute('data-last-social-target'),
+      'rabbit',
+      'Drag-feeding triggers peer social interaction notification just like tap-feeding',
+    );
     await page.getByRole('button', { name: '看看空野餐篮' }).click();
     await basketDialog.waitFor();
     assert.match(await status.textContent(), /野餐篮空啦/);
@@ -377,6 +397,44 @@ try {
         .evaluateAll((items) => items.map((item) => item.getAttribute('data-plate-food'))),
       ['apple'],
     );
+    // Verify Phase 2 -> Phase 1 -> Phase 2 preserves served plates, and meadow daisy crowns work in reduced motion + souvenir photo
+    if (viewport.width === 1280) {
+      await page.getByRole('button', { name: '回去看看', exact: true }).click();
+      await page.getByRole('heading', { name: '走进森林' }).waitFor();
+      await page.getByRole('button', { name: '去野餐', exact: true }).click();
+      await page.locator('.serving-plate').first().waitFor();
+      assert.deepEqual(
+        await page
+          .locator('[data-animal-plate="rabbit"] [data-plate-food]')
+          .evaluateAll((items) => items.map((item) => item.getAttribute('data-plate-food'))),
+        ['bread'],
+        'Returning from Phase 1 back to Phase 2 preserves rabbit plate',
+      );
+      assert.deepEqual(
+        await page
+          .locator('[data-animal-plate="bear"] [data-plate-food]')
+          .evaluateAll((items) => items.map((item) => item.getAttribute('data-plate-food'))),
+        ['apple'],
+        'Returning from Phase 1 back to Phase 2 preserves bear plate',
+      );
+
+      // Drag a single daisy onto rabbit, then toggle all daisies via patch tap
+      const patchBox = await daisyPatchBtn.boundingBox();
+      const rBox = await page.locator('.animal-rabbit').boundingBox();
+      await page.mouse.move(patchBox.x + patchBox.width / 2, patchBox.y + patchBox.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(rBox.x + rBox.width / 2, rBox.y + rBox.height / 2, { steps: 8 });
+      await page.mouse.up();
+      assert.equal(await page.locator('.animal-rabbit').getAttribute('data-daisy'), 'true');
+      assert.equal(await page.locator('.animal-bear').getAttribute('data-daisy'), 'false');
+
+      await page.waitForTimeout(50);
+      await daisyPatchBtn.click();
+      for (const animal of ['rabbit', 'bear', 'squirrel']) {
+        assert.equal(await page.locator(`.animal-${animal}`).getAttribute('data-daisy'), 'true');
+      }
+      assert.equal(await page.locator('[data-daisy-crown="true"]').count(), 3);
+    }
     // Motion's transform must not overwrite CSS centering after a tap/hover.
     await page.mouse.move(0, 0);
     await page.waitForFunction(() =>
@@ -452,6 +510,13 @@ try {
       1,
       'Photo preserves food ownership',
     );
+    if (viewport.width === 1280) {
+      assert.equal(
+        await page.locator('svg[aria-label="卡布的野餐纪念照"] [data-daisy-crown="true"]').count(),
+        3,
+        'Reduced-motion SVG souvenir photo renders daisy flower crowns on all three friends',
+      );
+    }
     await page.getByRole('button', { name: '和小熊挥手再见' }).click();
     assert.match(await page.locator('.photo-feedback').textContent(), /下次再一起玩吧/);
     await page.getByRole('button', { name: '小星星贴纸' }).click();
@@ -674,6 +739,7 @@ try {
   const landscapeNext = await landscape.getByRole('button', { name: '拍张纪念照' }).boundingBox();
   const landscapeFrog = await landscape.locator('.companion-frog').boundingBox();
   const landscapeBasket = await landscape.locator('.scene-basket').boundingBox();
+  const landscapeDaisy = await landscape.locator('.meadow-daisy-patch').boundingBox();
   assert.ok(
     landscapeFrog.y + landscapeFrog.height <= landscapeNext.y,
     'Frog companion stays clearly visible above the bottom-right navigation button in landscape',
@@ -682,6 +748,11 @@ try {
     landscapeBasket.y + landscapeBasket.height <= landscapeBack.y + 4 ||
       landscapeBasket.x >= landscapeBack.x + landscapeBack.width,
     'Meadow picnic basket stays clear of the bottom-left navigation button in landscape',
+  );
+  assert.equal(
+    boxesOverlap(landscapeDaisy, landscapeNext) || boxesOverlap(landscapeDaisy, landscapeBack),
+    false,
+    'Meadow daisy patch stays clear of corner navigation buttons in 844x390 landscape',
   );
   await landscape.screenshot({ path: join(output, 'share-landscape-844.png'), fullPage: true });
   await landscape.getByRole('button', { name: '打开野餐篮' }).tap();
@@ -722,22 +793,65 @@ try {
   // compilation doesn't consume the 3.5s peeking window.
   await live.locator('.stage-canvas[data-ready="true"]').waitFor({ timeout: 15000 });
   await live.getByRole('button', { name: '装入草莓' }).click();
+  await live.getByRole('button', { name: '装入胡萝卜' }).click();
   await live.getByRole('button', { name: '出发去森林' }).click();
   await live.getByRole('button', { name: '去野餐' }).click();
   await live.locator('.animal-rabbit[data-arrival="peeking"]').waitFor();
   const callCue = live.locator('.blanket-call-cue');
   await callCue.waitFor();
+  // True child-led hide-and-seek: after > 3.7s without tapping bushes/basket, friends still peek playfully!
+  await live.waitForTimeout(3700);
+  assert.equal(
+    await live.locator('.animal-rabbit').getAttribute('data-arrival'),
+    'peeking',
+    'Peeking friends wait patiently past 3.5s until the child invites them out',
+  );
+  assert.equal(await live.locator('.animal-bear').getAttribute('data-arrival'), 'peeking');
+  assert.equal(await live.locator('.animal-squirrel').getAttribute('data-arrival'), 'peeking');
   await live.getByRole('button', { name: '小兔', exact: true }).click();
-  if ((await callCue.count()) > 0) {
-    await callCue.click({ timeout: 3000 }).catch(() => {});
-  }
   await live.locator('.animal-rabbit[data-arrival="seated"]').waitFor({ timeout: 8000 });
+  // Tapping one friend leaves the other two still peeking until called or fed
+  assert.equal(await live.locator('.animal-bear').getAttribute('data-arrival'), 'peeking');
+  await callCue.click();
   await live.locator('.animal-bear[data-arrival="seated"]').waitFor({ timeout: 8000 });
   await live.locator('.animal-squirrel[data-arrival="seated"]').waitFor({ timeout: 8000 });
   assert.equal(await callCue.count(), 0);
+
+  // Verify drag-feeding a favorite food triggers peer celebration under live Rive motion
   await live.getByRole('button', { name: '打开野餐篮' }).click();
   await live.getByRole('button', { name: '选择草莓' }).click();
-  await live.getByRole('button', { name: '小熊', exact: true }).click();
+  const liveHeld = await live.locator('.held-food-badge').boundingBox();
+  const liveBear = await live.locator('.animal-bear').boundingBox();
+  await live.mouse.move(liveHeld.x + liveHeld.width / 2, liveHeld.y + liveHeld.height / 2);
+  await live.mouse.down();
+  await live.mouse.move(liveBear.x + liveBear.width / 2, liveBear.y + liveBear.height / 2, {
+    steps: 8,
+  });
+  await live.mouse.up();
+  assert.equal(
+    await live.locator('.picnic-scene').getAttribute('data-last-social-target'),
+    'bear',
+    'Live drag-feeding notifies peer social target',
+  );
+  assert.equal(
+    await live.locator('.picnic-scene').getAttribute('data-last-social-celebrate'),
+    'true',
+    'Live drag-feeding favorite food triggers peer celebration',
+  );
+
+  // Verify live Rive showDaisy flower crown renders visibly on puppet canvas
+  const rabbitPuppetCanvas = live.locator(
+    '.animal-rabbit .puppet-canvas[data-ready="true"] canvas',
+  );
+  await rabbitPuppetCanvas.waitFor();
+  const beforeDaisyShot = await rabbitPuppetCanvas.screenshot();
+  await live.getByRole('button', { name: '给好朋友戴小雏菊花朵', exact: true }).click();
+  await live.waitForTimeout(550);
+  const afterDaisyShot = await rabbitPuppetCanvas.screenshot();
+  assert.ok(
+    !beforeDaisyShot.equals(afterDaisyShot),
+    'Activating showDaisy updates live Rive animal puppet with DaisyGroup flower crown',
+  );
   await live.getByRole('button', { name: '变成下雨天' }).click();
   await live.getByRole('button', { name: '变成晴天' }).click();
   await live.locator('.sky-rainbow-live').waitFor();

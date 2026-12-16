@@ -1,5 +1,12 @@
 import { motion, useReducedMotion } from 'motion/react';
-import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type RefObject,
+} from 'react';
 import type { Animal, Blanket, Discovery, Food, PicnicAction, PicnicState } from '../game/model';
 import { ANIMALS, favorites } from '../game/model';
 import { animalNames, blanketNames, discoveryNames, foodNames } from '../game/content';
@@ -13,6 +20,7 @@ import {
   CameraCountdownBadge,
   FoodArt,
   Icon,
+  MeadowDaisyPatchArt,
   Sprout,
 } from './Illustrations';
 import { Landscape } from './Landscape';
@@ -90,10 +98,19 @@ function PeekBush({ animal, leaving }: { animal: Animal; leaving: boolean }) {
   );
 }
 
+export interface PicnicSceneHandle {
+  notifyFed: (animal: Animal, food: Food) => void;
+  notifyDaisyGifted: (animal: Animal, wearing: boolean) => void;
+  notifyAllDaisiesToggled: (wearing: boolean) => void;
+  summonPeekingFriends: () => void;
+}
+
 interface Props {
   puppets: Puppets;
   stageRef: RefObject<StageController | null>;
+  sceneHandleRef?: RefObject<PicnicSceneHandle | null>;
   daisy?: boolean;
+  daisies?: Partial<Record<Animal, boolean>>;
   hidden?: boolean;
   state: PicnicState;
   message: string;
@@ -102,10 +119,13 @@ interface Props {
   basketPulseNonce?: number;
   reactions?: Partial<Record<Animal, AnimalReaction>>;
   draggedFood?: { food: Food; x: number; y: number } | null;
+  draggedDaisy?: { x: number; y: number } | null;
   showRainbow?: boolean;
   captureStage?: CaptureStage;
   onSfx?: (kind: SfxKind) => void;
   onStartDragHeld?: (food: Food, x: number, y: number) => void;
+  onToggleAllDaisies?: () => void;
+  onStartDragDaisy?: (x: number, y: number) => void;
   onUmbrellaTap?: () => void;
   onFlybyStart?: (kind: AircraftKind, durationSec: number, direction: FlybyDirection) => void;
   onFlybyEnd?: () => void;
@@ -126,7 +146,9 @@ const discoveries: { item: Discovery; label: string; aria: string }[] = [
 export function PicnicScene({
   puppets,
   stageRef,
+  sceneHandleRef,
   daisy = false,
+  daisies,
   hidden = false,
   state,
   message,
@@ -135,10 +157,13 @@ export function PicnicScene({
   basketPulseNonce = 0,
   reactions = {},
   draggedFood = null,
+  draggedDaisy = null,
   showRainbow = false,
   captureStage = 'idle',
   onSfx,
   onStartDragHeld,
+  onToggleAllDaisies,
+  onStartDragDaisy,
   onUmbrellaTap,
   onFlybyStart,
   onFlybyEnd,
@@ -154,6 +179,7 @@ export function PicnicScene({
   const [lastAction, setLastAction] = useState<Record<string, 'greet' | 'eat'>>({});
   const [cardFriendIndex, setCardFriendIndex] = useState(0);
   const [basketBounce, setBasketBounce] = useState(0);
+  const [daisyBounce, setDaisyBounce] = useState(0);
   const [umbrellaSplash, setUmbrellaSplash] = useState(0);
   const [arrivals, setArrivals] = useState<Record<Animal, ArrivalState>>({
     rabbit: 'seated',
@@ -164,17 +190,24 @@ export function PicnicScene({
   arrivalsRef.current = arrivals;
   const scheduledSummonsRef = useRef<Partial<Record<Animal, boolean>>>({});
   const arrivalTimersRef = useRef<number[]>([]);
-  const autoArrivalTimerRef = useRef(0);
   const prevPhaseRef = useRef(state.phase);
   const servedCountRef = useRef(state.served.length);
   servedCountRef.current = state.served.length;
   const sceneRef = useRef<HTMLElement>(null);
   const suppressHeldClickRef = useRef(false);
+  const suppressDaisyClickRef = useRef(false);
   const reduced = Boolean(useReducedMotion());
   const displayPhase = state.phase === 3 && !hidden ? 2 : state.phase;
   const animalsVisible = !hidden && state.phase >= 2;
   const hasPeeking = state.phase === 2 && ANIMALS.some((animal) => arrivals[animal] === 'peeking');
   const allSeated = ANIMALS.every((animal) => arrivals[animal] === 'seated');
+  const resolvedDaisies: Partial<Record<Animal, boolean>> = daisies ?? {
+    rabbit: daisy,
+    bear: daisy,
+    squirrel: daisy,
+  };
+  const anyDaisy = ANIMALS.some((animal) => Boolean(resolvedDaisies[animal]));
+  const allDaisies = ANIMALS.every((animal) => Boolean(resolvedDaisies[animal]));
   const remainingFoods = state.packed.filter(
     (food) => !state.served.some((item) => item.food === food),
   );
@@ -194,10 +227,6 @@ export function PicnicScene({
       window.clearTimeout(timer);
     }
     arrivalTimersRef.current = [];
-    if (autoArrivalTimerRef.current) {
-      window.clearTimeout(autoArrivalTimerRef.current);
-      autoArrivalTimerRef.current = 0;
-    }
     scheduledSummonsRef.current = {};
   }, []);
 
@@ -230,10 +259,6 @@ export function PicnicScene({
 
   const summonAllPeeking = useCallback(
     (staggerMs = 180) => {
-      if (autoArrivalTimerRef.current) {
-        window.clearTimeout(autoArrivalTimerRef.current);
-        autoArrivalTimerRef.current = 0;
-      }
       let count = 0;
       for (const animal of ANIMALS) {
         if (arrivalsRef.current[animal] === 'peeking' && !scheduledSummonsRef.current[animal]) {
@@ -243,19 +268,6 @@ export function PicnicScene({
       }
     },
     [summonAnimal],
-  );
-
-  const scheduleAutoArrival = useCallback(
-    (delayMs = 3500) => {
-      if (autoArrivalTimerRef.current) {
-        window.clearTimeout(autoArrivalTimerRef.current);
-      }
-      autoArrivalTimerRef.current = window.setTimeout(() => {
-        autoArrivalTimerRef.current = 0;
-        summonAllPeeking(650);
-      }, delayMs);
-    },
-    [summonAllPeeking],
   );
 
   const handleFlybyStart = useCallback(
@@ -271,6 +283,12 @@ export function PicnicScene({
       setBasketBounce((n) => n + 1);
     }
   }, [basketPulseNonce]);
+
+  useEffect(() => {
+    if (state.phase === 2 && (state.selected || basketOpen)) {
+      summonAllPeeking(160);
+    }
+  }, [state.phase, state.selected, basketOpen, summonAllPeeking]);
 
   useEffect(() => {
     const prevPhase = prevPhaseRef.current;
@@ -299,9 +317,8 @@ export function PicnicScene({
     }
 
     setArrivals({ rabbit: 'peeking', bear: 'peeking', squirrel: 'peeking' });
-    scheduleAutoArrival(3500);
     return clearArrivalTimers;
-  }, [state.phase, reduced, puppets, clearArrivalTimers, scheduleAutoArrival]);
+  }, [state.phase, reduced, puppets, clearArrivalTimers]);
 
   useEffect(() => clearArrivalTimers, [clearArrivalTimers]);
 
@@ -334,29 +351,67 @@ export function PicnicScene({
     setCompanionPlays((previous) => ({ ...previous, [item]: (previous[item] ?? 0) + 1 }));
   }
 
-  function triggerAnimalVisuals(animal: Animal, zone: TouchZone, feedingFood: Food | null) {
-    const isEating = state.phase === 2 && Boolean(feedingFood);
-    const action = isEating
-      ? feedingFood === favorites[animal]
-        ? 'onEatFavorite'
-        : 'onEatNormal'
-      : zone === 'head'
-        ? 'onPatHead'
-        : zone === 'special'
-          ? 'onSpecial'
-          : zone === 'feet'
-            ? 'onTickleFeet'
-            : zone === 'wave'
-              ? 'onWave'
-              : 'onPokeBelly';
-    puppets[animal]?.play(action);
-    setLastAction((previous) => ({
-      ...previous,
-      [animal]: isEating ? 'eat' : 'greet',
-    }));
-    play(animal);
-    ambient.notifyAnimalInteraction(animal, isEating && feedingFood === favorites[animal]);
-  }
+  const triggerAnimalVisuals = useCallback(
+    (animal: Animal, zone: TouchZone, feedingFood: Food | null) => {
+      const isEating = state.phase === 2 && Boolean(feedingFood);
+      const isFavorite = isEating && feedingFood === favorites[animal];
+      const action = isEating
+        ? isFavorite
+          ? 'onEatFavorite'
+          : 'onEatNormal'
+        : zone === 'head'
+          ? 'onPatHead'
+          : zone === 'special'
+            ? 'onSpecial'
+            : zone === 'feet'
+              ? 'onTickleFeet'
+              : zone === 'wave'
+                ? 'onWave'
+                : 'onPokeBelly';
+      puppets[animal]?.play(action);
+      setLastAction((previous) => ({
+        ...previous,
+        [animal]: isEating ? 'eat' : 'greet',
+      }));
+      play(animal);
+      ambient.notifyAnimalInteraction(animal, isFavorite);
+    },
+    [state.phase, puppets, ambient],
+  );
+
+  useImperativeHandle(
+    sceneHandleRef,
+    () => ({
+      notifyFed: (animal, food) => {
+        if (arrivalsRef.current[animal] === 'peeking') {
+          summonAllPeeking(120);
+        }
+        triggerAnimalVisuals(animal, 'wave', food);
+      },
+      notifyDaisyGifted: (animal, wearing) => {
+        if (arrivalsRef.current[animal] === 'peeking') {
+          summonAnimal(animal, 0, true);
+        }
+        puppets[animal]?.play(wearing ? 'onPatHead' : 'onWave');
+        setLastAction((previous) => ({ ...previous, [animal]: 'greet' }));
+        play(animal);
+        ambient.notifyAnimalInteraction(animal, false);
+      },
+      notifyAllDaisiesToggled: (wearing) => {
+        summonAllPeeking(160);
+        for (const animal of ANIMALS) {
+          puppets[animal]?.play(wearing ? 'onPatHead' : 'onWave');
+          play(animal);
+        }
+        setLastAction({ rabbit: 'greet', bear: 'greet', squirrel: 'greet' });
+        ambient.notifyAnimalInteraction('rabbit', false);
+      },
+      summonPeekingFriends: () => {
+        summonAllPeeking(160);
+      },
+    }),
+    [triggerAnimalVisuals, summonAllPeeking, summonAnimal, puppets, ambient],
+  );
 
   return (
     <section
@@ -370,7 +425,7 @@ export function PicnicScene({
         <>
           <PicnicStageRive
             state={state}
-            daisy={daisy}
+            daisy={anyDaisy}
             paused={hidden}
             reducedMotion={reduced}
             puppets={puppets}
@@ -579,12 +634,14 @@ export function PicnicScene({
         const servings = state.served.filter((item) => item.animal === animal);
         const plateContents = servings.map((item) => foodNames[item.food]);
         const arrivalState = state.phase === 2 ? arrivals[animal] : 'seated';
+        const wearingDaisy = Boolean(resolvedDaisies[animal]);
         return (
           <motion.button
             key={animal}
             type="button"
             className={`animal animal-${animal} ${state.selected ? 'ready-to-share' : ''} ${!animalsVisible ? 'animal-parked' : ''}`}
             data-arrival={arrivalState}
+            data-daisy={wearingDaisy ? 'true' : 'false'}
             aria-label={animalNames[animal]}
             aria-hidden={!animalsVisible || undefined}
             tabIndex={!animalsVisible ? -1 : undefined}
@@ -592,7 +649,6 @@ export function PicnicScene({
               if (state.phase === 2 && arrivalsRef.current[animal] === 'peeking') {
                 if (!state.selected) {
                   summonAnimal(animal, 0, true);
-                  scheduleAutoArrival(3500);
                   onAnimal(animal, 'wave');
                   return;
                 }
@@ -602,7 +658,9 @@ export function PicnicScene({
               const y = (event.clientY - rect.top) / rect.height;
               const x = (event.clientX - rect.left) / rect.width;
               const zone = resolveTouchZone(animal, x, y, event.detail);
-              triggerAnimalVisuals(animal, zone, state.selected);
+              if (!(state.phase === 2 && state.selected)) {
+                triggerAnimalVisuals(animal, zone, null);
+              }
               onAnimal(animal, zone);
             }}
             whileHover={{ y: -5 }}
@@ -615,6 +673,7 @@ export function PicnicScene({
                   key={plays[animal] ?? 0}
                   animal={animal}
                   happy={state.phase === 3}
+                  daisy={wearingDaisy}
                   gesture={
                     servings.length > 0 && lastAction[animal] === 'eat'
                       ? 'eat'
@@ -628,7 +687,7 @@ export function PicnicScene({
                     animal={animal}
                     selected={state.selected}
                     rain={state.weather === 'rain'}
-                    daisy={daisy}
+                    daisy={wearingDaisy}
                     speaking={speakingAnimal === animal}
                     paused={!animalsVisible}
                     puppets={puppets}
@@ -693,6 +752,79 @@ export function PicnicScene({
             );
           })}
         </div>
+      )}
+      {state.phase === 2 && (
+        <motion.button
+          type="button"
+          className={`meadow-daisy-patch ${draggedDaisy ? 'dragging-source' : ''}`}
+          aria-label="给好朋友戴小雏菊花朵"
+          aria-pressed={allDaisies}
+          title="给好朋友戴小雏菊花朵（也可拖给小动物）"
+          onPointerDown={(event) => {
+            if (!onStartDragDaisy || event.button > 0) return;
+            const startX = event.clientX;
+            const startY = event.clientY;
+            const startDrag = (x: number, y: number) => {
+              cleanup();
+              suppressDaisyClickRef.current = true;
+              onStartDragDaisy(x, y);
+            };
+            const handleMove = (moveEvent: PointerEvent) => {
+              if (Math.hypot(moveEvent.clientX - startX, moveEvent.clientY - startY) > 10) {
+                startDrag(moveEvent.clientX, moveEvent.clientY);
+              }
+            };
+            const handleTouchMove = (touchEvent: TouchEvent) => {
+              if (touchEvent.cancelable) touchEvent.preventDefault();
+              const touch = touchEvent.touches[0];
+              if (touch && Math.hypot(touch.clientX - startX, touch.clientY - startY) > 10) {
+                startDrag(touch.clientX, touch.clientY);
+              }
+            };
+            const cleanup = () => {
+              window.removeEventListener('pointermove', handleMove);
+              window.removeEventListener('pointerup', cleanup);
+              window.removeEventListener('pointercancel', cleanup);
+              window.removeEventListener('touchmove', handleTouchMove);
+              window.removeEventListener('touchend', cleanup);
+              window.removeEventListener('touchcancel', cleanup);
+            };
+            const finishDragSuppression = () => {
+              window.setTimeout(() => {
+                suppressDaisyClickRef.current = false;
+              }, 30);
+              window.removeEventListener('pointerup', finishDragSuppression);
+              window.removeEventListener('pointercancel', finishDragSuppression);
+              window.removeEventListener('touchend', finishDragSuppression);
+              window.removeEventListener('touchcancel', finishDragSuppression);
+            };
+            window.addEventListener('pointermove', handleMove, { passive: true });
+            window.addEventListener('pointerup', cleanup);
+            window.addEventListener('pointercancel', cleanup);
+            window.addEventListener('touchmove', handleTouchMove, { passive: false });
+            window.addEventListener('touchend', cleanup);
+            window.addEventListener('touchcancel', cleanup);
+            window.addEventListener('pointerup', finishDragSuppression);
+            window.addEventListener('pointercancel', finishDragSuppression);
+            window.addEventListener('touchend', finishDragSuppression);
+            window.addEventListener('touchcancel', finishDragSuppression);
+          }}
+          onClick={() => {
+            if (suppressDaisyClickRef.current) return;
+            setDaisyBounce((n) => n + 1);
+            summonAllPeeking(160);
+            onToggleAllDaisies?.();
+          }}
+          whileHover={reduced ? undefined : { scale: 1.05, y: -2 }}
+          whileTap={reduced ? undefined : { scale: 0.92 }}
+        >
+          <span
+            key={daisyBounce}
+            className={daisyBounce > 0 ? 'daisy-patch-art daisy-patch-bouncing' : 'daisy-patch-art'}
+          >
+            <MeadowDaisyPatchArt daisies={resolvedDaisies} />
+          </span>
+        </motion.button>
       )}
       {state.phase === 2 && (
         <div className="picnic-companions">

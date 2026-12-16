@@ -39,14 +39,21 @@ export const initialState = (): PicnicState => ({
 
 export function update(state: PicnicState, action: PicnicAction): PicnicState {
   switch (action.type) {
-    case 'PACK':
+    case 'PACK': {
       if (state.phase !== 0 || !FOODS.includes(action.food)) return state;
+      const removing = state.packed.includes(action.food);
+      const packed = removing
+        ? state.packed.filter((food) => food !== action.food)
+        : [...state.packed, action.food];
+      const served = removing
+        ? state.served.filter((item) => item.food !== action.food)
+        : state.served;
       return {
         ...state,
-        packed: state.packed.includes(action.food)
-          ? state.packed.filter((food) => food !== action.food)
-          : [...state.packed, action.food],
+        packed,
+        served,
       };
+    }
     case 'NEXT':
       if (
         state.phase === 3 ||
@@ -61,7 +68,6 @@ export function update(state: PicnicState, action: PicnicAction): PicnicState {
         ...state,
         phase: (state.phase - 1) as Phase,
         selected: null,
-        served: state.phase === 1 ? [] : state.served,
       };
     case 'SELECT':
       if (
@@ -146,8 +152,7 @@ export function restore(value: unknown): PicnicState {
         !packed.includes(selected) ||
         served.some((item) => item.food === selected))) ||
     (phase > 0 && !packed.length) ||
-    (phase === 3 && !served.length) ||
-    (phase === 0 && served.length)
+    (phase === 3 && !served.length)
   )
     return initialState();
   return {

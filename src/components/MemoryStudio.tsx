@@ -18,6 +18,7 @@ interface MemoryStudioProps {
   state: PicnicState;
   date: string;
   portraits: Portraits;
+  daisies?: Partial<Record<Animal, boolean>>;
   stagePhoto?: string;
   frame: PhotoFrameId;
   stickers: readonly PlacedSticker[];
@@ -47,6 +48,7 @@ export function MemoryStudio({
   state,
   date,
   portraits,
+  daisies,
   stagePhoto,
   frame,
   stickers,
@@ -98,6 +100,7 @@ export function MemoryStudio({
         <div className={`polaroid-develop ${photoNonce > 0 ? 'polaroid-develop-live' : ''}`}>
           <MemoryCard
             portraits={portraits}
+            daisies={daisies}
             stagePhoto={stagePhoto}
             state={state}
             date={date}

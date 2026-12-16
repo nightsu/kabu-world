@@ -24,4 +24,13 @@ test('MemoryCard renders unified stagePhoto and inline vector plates without ext
   assert.ok(markup.includes('data-memory-plate="bear"'));
   assert.ok(markup.includes('data-plate-food="apple"'));
   assert.ok(markup.includes('data-memory-discovery="owl"'));
+
+  const fallbackCrowned = renderToStaticMarkup(
+    createElement(MemoryCard, {
+      state,
+      date: '2026.12.02',
+      daisies: { rabbit: true, squirrel: true },
+    }),
+  );
+  assert.equal((fallbackCrowned.match(/data-daisy-crown="true"/g) ?? []).length, 2);
 });
