@@ -54,12 +54,18 @@ test('multi-bite snacks and pourable water cups cycle cleanly through nibble sta
   state = step(state, 'NIBBLE', { animal: 'rabbit', food: 'carrot' });
   assert.equal(state.served[0].bites, 2);
   state = step(state, 'NIBBLE', { animal: 'rabbit', food: 'carrot' });
-  assert.equal(state.served[0].bites, 0);
+  assert.equal(state.served[0].bites, 2, 'Finished crumbs stay finished until refilled via FEED');
 
   state = step(state, 'NIBBLE', { animal: 'rabbit', food: 'water' });
   assert.equal(state.served[1].cupLevel, 'half');
   state = step(state, 'NIBBLE', { animal: 'rabbit', food: 'water' });
   assert.equal(state.served[1].cupLevel, 'empty');
+  state = step(state, 'NIBBLE', { animal: 'rabbit', food: 'water' });
+  assert.equal(
+    state.served[1].cupLevel,
+    'empty',
+    'Empty cup stays empty until refilled from the picnic basket',
+  );
   // Refilling water via FEED restores cupLevel to 'full'
   state = step(step(state, 'SELECT', { food: 'water' }), 'FEED', { animal: 'rabbit' });
   assert.equal(state.served[1].cupLevel, 'full');
@@ -143,6 +149,21 @@ test('restore safely rejects broken saves, arbitrary values, and impossible stat
   const state = step(step(sharing(), 'SELECT', { food: 'apple' }), 'FEED', { animal: 'rabbit' });
   assert.deepEqual(restore(JSON.parse(JSON.stringify(state))), state);
   assert.deepEqual(restore({ ...state, packed: ['<script>'] }), initialState());
+  assert.deepEqual(
+    restore({
+      ...state,
+      packed: ['water'],
+      served: [{ food: 'water', animal: 'rabbit', bites: 1 }],
+    }),
+    initialState(),
+  );
+  assert.deepEqual(
+    restore({
+      ...state,
+      served: [{ food: 'apple', animal: 'rabbit', cupLevel: 'half' }],
+    }),
+    initialState(),
+  );
 });
 
 test('weather and blanket only accept known choices and reset starts fresh', () => {

@@ -196,11 +196,11 @@ describe('eye-level 2.5D robot cruise engine', () => {
     }
     expect(arena.robot.mode).toBe('braking');
 
-    // Dragging the blocking cart far out of the robot's lane clamps bounds and lets the robot resume!
-    const moved = moveObstacle(arena, cartId, 1400, 120);
+    // Dragging the blocking cart far out of the robot's lane clamps to FLOOR_BOUNDS and lets the robot resume!
+    const moved = moveObstacle(arena, cartId, 1400, 520);
     const updatedCart = moved.obstacles.find((o) => o.id === cartId);
-    expect(updatedCart.x).toBe(1050);
-    expect(updatedCart.y).toBe(245);
+    expect(updatedCart.x).toBe(1055);
+    expect(updatedCart.y).toBe(468);
     expect(moved.robot.mode).toBe('cruising');
   });
 });

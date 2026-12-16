@@ -388,8 +388,8 @@ export function moveObstacle(
   y: number,
 ): ArenaState {
   const clamped = {
-    x: Math.max(150, Math.min(1050, x)),
-    y: Math.max(245, Math.min(458, y)),
+    x: Math.max(FLOOR_BOUNDS.minX, Math.min(FLOOR_BOUNDS.maxX, x)),
+    y: Math.max(FLOOR_BOUNDS.minY, Math.min(FLOOR_BOUNDS.maxY, y)),
   };
   let found = false;
   const obstacles = arena.obstacles.map((obs) => {

@@ -110,17 +110,22 @@ export function update(state: PicnicState, action: PicnicAction): PicnicState {
         (item) => item.animal === action.animal && item.food === action.food,
       );
       if (idx < 0) return state;
-      const served = state.served.map((item, i) => {
-        if (i !== idx) return item;
-        if (item.food === 'water') {
-          const cur = item.cupLevel ?? 'full';
-          const nextLevel: CupLevel = cur === 'full' ? 'half' : cur === 'half' ? 'empty' : 'full';
-          return { ...item, cupLevel: nextLevel };
-        }
-        const curBites = item.bites ?? 0;
-        const nextBites: BiteStage = curBites === 0 ? 1 : curBites === 1 ? 2 : 0;
-        return { ...item, bites: nextBites };
-      });
+      const currentItem = state.served[idx]!;
+      if (currentItem.food === 'water') {
+        const cur = currentItem.cupLevel ?? 'full';
+        if (cur === 'empty') return state;
+        const nextLevel: CupLevel = cur === 'full' ? 'half' : 'empty';
+        const served = state.served.map((item, i) =>
+          i === idx ? { ...item, cupLevel: nextLevel } : item,
+        );
+        return { ...state, served };
+      }
+      const curBites = currentItem.bites ?? 0;
+      if (curBites >= 2) return state;
+      const nextBites: BiteStage = curBites === 0 ? 1 : 2;
+      const served = state.served.map((item, i) =>
+        i === idx ? { ...item, bites: nextBites } : item,
+      );
       return { ...state, served };
     }
     case 'DISCOVER':
@@ -162,10 +167,15 @@ function isServing(value: unknown): value is ServedItem {
   }
   const raw = value as Record<string, unknown>;
   if (!isOneOf(FOODS, raw.food) || !isOneOf(ANIMALS, raw.animal)) return false;
-  if (raw.bites !== undefined && raw.bites !== 0 && raw.bites !== 1 && raw.bites !== 2) {
-    return false;
+  if (raw.food === 'water') {
+    if (raw.bites !== undefined) return false;
+    if (raw.cupLevel !== undefined && !isOneOf(['full', 'half', 'empty'], raw.cupLevel)) {
+      return false;
+    }
+    return true;
   }
-  if (raw.cupLevel !== undefined && !isOneOf(['full', 'half', 'empty'], raw.cupLevel)) {
+  if (raw.cupLevel !== undefined) return false;
+  if (raw.bites !== undefined && raw.bites !== 0 && raw.bites !== 1 && raw.bites !== 2) {
     return false;
   }
   return true;

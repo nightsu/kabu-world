@@ -15,11 +15,15 @@ interface BasketModalProps {
 export function BasketModal({ open, state, onSelect, onDragStartFood, onClose }: BasketModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const suppressFoodRef = useRef<Food | null>(null);
+  const dragCleanupRef = useRef<(() => void) | null>(null);
   const reduced = Boolean(useReducedMotion());
   const foods = state.packed;
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      dragCleanupRef.current?.();
+      return;
+    }
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
@@ -31,6 +35,13 @@ export function BasketModal({ open, state, onSelect, onDragStartFood, onClose }:
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, [open, onClose]);
+
+  useEffect(
+    () => () => {
+      dragCleanupRef.current?.();
+    },
+    [],
+  );
 
   if (!open) return null;
 
@@ -109,6 +120,9 @@ export function BasketModal({ open, state, onSelect, onDragStartFood, onClose }:
                       }
                     };
                     const cleanup = () => {
+                      if (dragCleanupRef.current === cleanup) {
+                        dragCleanupRef.current = null;
+                      }
                       window.removeEventListener('pointermove', handleMove);
                       window.removeEventListener('pointerup', cleanup);
                       window.removeEventListener('pointercancel', cleanup);
@@ -116,6 +130,8 @@ export function BasketModal({ open, state, onSelect, onDragStartFood, onClose }:
                       window.removeEventListener('touchend', cleanup);
                       window.removeEventListener('touchcancel', cleanup);
                     };
+                    dragCleanupRef.current?.();
+                    dragCleanupRef.current = cleanup;
                     window.addEventListener('pointermove', handleMove, { passive: true });
                     window.addEventListener('pointerup', cleanup);
                     window.addEventListener('pointercancel', cleanup);

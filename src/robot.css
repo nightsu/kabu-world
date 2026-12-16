@@ -1256,6 +1256,7 @@
   background: transparent;
   transform-origin: 50% 88%;
   transition: filter 0.25s ease;
+  pointer-events: none;
 }
 
 .arena-robot-standing.model-mt1 {
@@ -1670,12 +1671,15 @@
   .atrium-elevator-hotspot.is-inviting .atrium-elevator-cue,
   .arena-kid-follower.walking,
   .arena-kid-follower.peeking,
+  .dust-sweep-sparkles i,
   .shop-mess-puff {
     animation: none !important;
   }
   .home-filing a.is-holding .filing-hold-bar,
   .atrium-elevator-cue,
   .arena-robot-standing,
+  .arena-obstacle,
+  .atrium-shop-hotspot,
   .cab-door {
     transition: none !important;
   }
@@ -1696,6 +1700,7 @@
   background: transparent;
   padding: 0;
   border-radius: 999px;
+  pointer-events: auto;
   transition:
     transform 0.14s ease,
     box-shadow 0.14s ease;

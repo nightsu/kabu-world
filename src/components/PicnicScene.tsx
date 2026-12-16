@@ -662,7 +662,7 @@ export function PicnicScene({
             type="button"
             className={`scene-basket ${basketInviting ? 'basket-inviting' : ''} ${basketOpen ? 'basket-active' : ''} ${basketDropActive ? 'basket-drop-hover' : ''}`}
             data-drop-hover={basketDropActive ? 'true' : 'false'}
-            aria-label={state.phase === 0 ? '看看野餐篮' : basketOpen ? '合上野餐篮' : '打开野餐篮'}
+            aria-label={state.phase === 0 ? '看看野餐篮' : '打开野餐篮'}
             aria-haspopup={state.phase === 2 ? 'dialog' : undefined}
             aria-expanded={state.phase === 2 ? basketOpen : undefined}
             onClick={() => {
@@ -922,10 +922,16 @@ export function PicnicScene({
           );
           const plateContents = servings.map((item) => foodNames[item.food]);
           const arrivalState = arrivals[animal];
+          const offsetPct = animalOffsets[animal] ?? 0;
+          const walkStyle =
+            offsetPct !== 0
+              ? ({ '--walk-x': `${offsetPct.toFixed(2)}%` } as CSSProperties)
+              : undefined;
           return (
             <div
               key={`plate-${animal}`}
               className={`animal-slot animal-plate-slot animal-slot-${animal}`}
+              style={walkStyle}
             >
               <span
                 className={`serving-plate ${arrivalState === 'seated' ? 'serving-plate-seated' : 'serving-plate-hidden'}`}
@@ -943,36 +949,40 @@ export function PicnicScene({
                   pouringWater={Boolean(pouringAnimals[animal])}
                 />
                 {arrivalState === 'seated' &&
-                  plateLayout.map((item) => (
-                    <button
-                      key={item.food}
-                      type="button"
-                      className={`plate-item-hit ${item.food === 'water' ? 'plate-cup-hit' : 'plate-snack-hit'}`}
-                      data-plate-hit={item.food}
-                      data-bite-stage={item.food !== 'water' ? String(item.bites) : undefined}
-                      data-cup-level={item.food === 'water' ? item.cupLevel : undefined}
-                      style={{
-                        left: `${(item.x / 180) * 100}%`,
-                        top: `${(item.y / 100) * 100}%`,
-                        width: `${(item.width / 180) * 100}%`,
-                        height: `${(item.height / 100) * 100}%`,
-                      }}
-                      aria-label={
-                        item.food === 'water'
-                          ? `让${animalNames[animal]}喝一口水`
-                          : `让${animalNames[animal]}吃一口${foodNames[item.food]}`
-                      }
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        if (state.selected) {
-                          onAnimal(animal, 'wave');
-                          return;
+                  plateLayout.map((item) => {
+                    const isFinished =
+                      item.food === 'water' ? item.cupLevel === 'empty' : item.bites === 2;
+                    return (
+                      <button
+                        key={item.food}
+                        type="button"
+                        className={`plate-item-hit ${item.food === 'water' ? 'plate-cup-hit' : 'plate-snack-hit'}`}
+                        data-plate-hit={item.food}
+                        data-bite-stage={item.food !== 'water' ? String(item.bites) : undefined}
+                        data-cup-level={item.food === 'water' ? item.cupLevel : undefined}
+                        style={{
+                          left: `${(item.x / 180) * 100}%`,
+                          top: `${(item.y / 100) * 100}%`,
+                          width: `${(item.width / 180) * 100}%`,
+                          height: `${(item.height / 100) * 100}%`,
+                        }}
+                        aria-label={
+                          item.food === 'water'
+                            ? `让${animalNames[animal]}喝一口水`
+                            : `让${animalNames[animal]}吃一口${foodNames[item.food]}`
                         }
-                        triggerAnimalVisuals(animal, 'wave', item.food);
-                        onPlateSnackTap?.(animal, item.food);
-                      }}
-                    />
-                  ))}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          if (state.selected) {
+                            onAnimal(animal, 'wave');
+                            return;
+                          }
+                          triggerAnimalVisuals(animal, 'wave', isFinished ? null : item.food);
+                          onPlateSnackTap?.(animal, item.food);
+                        }}
+                      />
+                    );
+                  })}
               </span>
             </div>
           );

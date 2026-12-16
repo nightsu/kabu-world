@@ -411,7 +411,7 @@ body.food-dragging {
 .serving-plate {
   display: block;
   position: absolute;
-  left: calc(50% + var(--plate-shift-x, 0px));
+  left: 50%;
   bottom: -36px;
   translate: -50% 0;
   width: 108%;
@@ -2605,8 +2605,12 @@ main {
 
 /* Non-blocking in-world open picnic basket anchored in the foreground meadow */
 dialog.basket-dialog {
+  --stage-lift-ref: clamp(54px, 9dvh, 114px);
+  --stage-h-ref: min(calc(100dvh - var(--stage-lift-ref)), 54vw);
+  --art-h-ref: max(var(--stage-h-ref), 43.333vw);
+  --dialog-left: max(16px, calc(50vw - var(--art-h-ref) * 0.94));
   position: absolute;
-  left: max(12px, calc(50% - 540px));
+  left: var(--dialog-left);
   right: auto;
   top: auto;
   bottom: calc(108px + env(safe-area-inset-bottom));
@@ -2614,7 +2618,12 @@ dialog.basket-dialog {
   padding: 0;
   border: 0;
   background: transparent;
-  width: min(352px, calc((100dvh - 180px) * 1.355), calc(100vw - 24px));
+  width: min(
+    336px,
+    calc(50vw - var(--art-h-ref) * 0.475 - var(--dialog-left) - 10px),
+    calc((100dvh - 180px) * 1.355),
+    calc(100vw - 32px)
+  );
   max-width: none;
   max-height: none;
   overflow: visible;
@@ -2645,22 +2654,25 @@ dialog.basket-dialog[open] {
   dialog.basket-dialog {
     left: 12px;
     translate: none;
-    bottom: calc(92px + env(safe-area-inset-bottom));
+    top: calc(146px + env(safe-area-inset-top));
+    bottom: auto;
     width: min(216px, calc(100vw - 24px));
   }
 }
 @media (min-width: 761px) and (max-width: 1050px) and (orientation: portrait) {
   dialog.basket-dialog {
-    left: 16px;
-    bottom: calc(114px + env(safe-area-inset-bottom));
+    left: 20px;
+    top: calc(168px + env(safe-area-inset-top));
+    bottom: auto;
     width: min(268px, 35vw);
   }
 }
 @media (orientation: landscape) and (max-height: 520px) {
   dialog.basket-dialog {
-    left: 10px;
-    bottom: calc(68px + env(safe-area-inset-bottom));
-    width: min(216px, calc((100dvh - 126px) * 1.355));
+    left: 8px;
+    top: auto;
+    bottom: calc(74px + env(safe-area-inset-bottom));
+    width: min(176px, calc((100dvh - 126px) * 1.355));
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -2817,20 +2829,6 @@ dialog.basket-dialog[open] {
   height: 12px;
   stroke-width: 3;
 }
-.basket-slot-empty {
-  width: clamp(22px, 6cqw, 28px);
-  height: clamp(22px, 6cqw, 28px);
-  border-radius: 50%;
-  background: #e9ebd8d9;
-  color: #77947d;
-  display: grid;
-  place-items: center;
-}
-.basket-slot-empty .icon {
-  width: 14px;
-  height: 14px;
-  stroke-width: 2.6;
-}
 
 /* Reaction thought/emotion bubbles above animals */
 .reaction-anchor {
@@ -2952,6 +2950,10 @@ dialog.basket-dialog[open] {
   pointer-events: none;
   z-index: 90;
   filter: drop-shadow(0 10px 14px #2c3f2e38);
+  transition: transform 0.16s ease;
+}
+.food-drag-ghost.food-drag-pouring {
+  transform: translate(-50%, -60%) scale(1.14) rotate(-32deg);
 }
 .food-drag-ghost > svg {
   width: 100%;
@@ -3862,8 +3864,16 @@ dialog.basket-dialog[open] {
   .camera-flash,
   .polaroid-develop-live,
   .stickers-inviting .sticker-tool-btn,
+  .cup-pour-arc,
   .memory-bye-heart {
     animation: none !important;
+  }
+  .plate-item-hit,
+  .basket-slot,
+  .serving-plate,
+  .scene-basket.basket-drop-hover .basket-art-wrap,
+  .food-drag-ghost {
+    transition: none !important;
   }
   .animal-gait-peeking {
     transform: none !important;

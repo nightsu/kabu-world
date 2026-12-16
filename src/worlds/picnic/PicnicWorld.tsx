@@ -14,6 +14,7 @@ import {
 import {
   createDialogueTracker,
   PHASE_PRELOAD_IDS,
+  pickAfterEatVoice,
   pickAnimalReaction,
   pickDiscoveryReaction,
   pickFeedVoice,
@@ -288,11 +289,8 @@ export default function PicnicWorld({
         setBasketOpen(false);
         return;
       }
-      const hasRemaining = state.packed.some(
-        (food) => !state.served.some((item) => item.food === food),
-      );
       setBasketOpen(true);
-      say(hasRemaining ? '打开野餐篮，看看带了什么好吃的吧！' : '野餐篮空啦，好朋友都吃得饱饱的！');
+      say('打开野餐篮，看看带了什么好吃的吧！');
     }
   }
 
@@ -333,11 +331,21 @@ export default function PicnicWorld({
     (animal: Animal, food: Food) => {
       if (state.phase !== 2) return;
       warmPhaseAudio(2);
+      const currentItem = state.served.find((item) => item.animal === animal && item.food === food);
+      if (!currentItem) return;
+      const isFinished =
+        food === 'water' ? currentItem.cupLevel === 'empty' : (currentItem.bites ?? 0) >= 2;
+      if (isFinished) {
+        audio.chime();
+        setBasketPulseNonce((n) => n + 1);
+        sayChoice(pickAfterEatVoice(animal), animal);
+        return;
+      }
       dispatch({ type: 'NIBBLE', animal, food });
       audio.playSfx(food === 'water' ? 'drink' : 'eat');
       sayChoice(pickFeedVoice(animal, food), animal);
     },
-    [audio, dispatch, state.phase],
+    [audio, dispatch, state.phase, state.served],
   );
 
   const handlePostureChange = useCallback(
@@ -1094,7 +1102,12 @@ export default function PicnicWorld({
           />
           {(draggedFood || draggedPackFood) && (
             <div
-              className="food-drag-ghost"
+              className={`food-drag-ghost ${
+                draggedFood?.food === 'water' &&
+                Object.values(mouthProximities).some((value) => (value ?? 0) > 0.15)
+                  ? 'food-drag-pouring'
+                  : ''
+              }`}
               style={{
                 left: (draggedFood ?? draggedPackFood)!.x,
                 top: (draggedFood ?? draggedPackFood)!.y,

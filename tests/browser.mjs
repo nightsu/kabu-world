@@ -359,7 +359,16 @@ try {
       'none',
       'Basket food slots disable browser touch panning so mobile drag never scrolls',
     );
-    // Non-blocking in-world open basket: animals remain directly clickable while basket is open!
+    // Non-blocking in-world open basket: never overlaps any animal or plate, and all 3 friends remain clickable!
+    for (const animal of ['rabbit', 'bear', 'squirrel']) {
+      const friendBox = await page.locator(`.animal-${animal}`).boundingBox();
+      assert.equal(
+        boxesOverlap(dialogBox, friendBox),
+        false,
+        `Open picnic basket stays clear of ${animal} at ${viewport.width}px`,
+      );
+    }
+    await page.getByRole('button', { name: '小兔', exact: true }).click();
     await page.getByRole('button', { name: '小松鼠', exact: true }).click();
     assert.equal(
       await basketDialog.count(),
@@ -456,6 +465,13 @@ try {
     assert.equal(await rabbitCup.getAttribute('data-cup-level'), 'half');
     await rabbitCup.click();
     assert.equal(await rabbitCup.getAttribute('data-cup-level'), 'empty');
+    await rabbitCup.click();
+    assert.equal(
+      await rabbitCup.getAttribute('data-cup-level'),
+      'empty',
+      'Tapping an empty cup stays empty and invites refilling from the basket',
+    );
+    assert.match(await status.textContent(), /野餐篮/);
     // Refilling water restores cup back to full!
     await page.getByRole('button', { name: '打开野餐篮' }).click();
     await page.getByRole('button', { name: '选择水壶' }).click();
@@ -475,11 +491,17 @@ try {
     assert.equal(await bearAppleHit.getAttribute('data-bite-stage'), '1');
     await bearAppleHit.click();
     assert.equal(await bearAppleHit.getAttribute('data-bite-stage'), '2');
+    await bearAppleHit.click();
+    assert.equal(
+      await bearAppleHit.getAttribute('data-bite-stage'),
+      '2',
+      'Tapping finished crumbs stays at stage 2 until refilled from the basket',
+    );
 
-    // All packed foods (apple, bread, water) have now been shared at least once!
+    // All packed foods (apple, bread, water) have now been shared at least once, and basket stays full for repeatable play!
     await page.getByRole('button', { name: '打开野餐篮' }).click();
     await basketDialog.waitFor();
-    assert.match(await status.textContent(), /野餐篮空啦/);
+    assert.match(await status.textContent(), /打开野餐篮/);
     await page.getByRole('button', { name: '合上篮子' }).click();
     await page.mouse.click(bearBox.x + bearBox.width * 0.18, bearBox.y + bearBox.height * 0.55);
     assert.match(
@@ -879,6 +901,14 @@ try {
       landscapeDialogBox.y + landscapeDialogBox.height <= 390,
     'Open picnic basket popover fits inside 844x390 landscape viewport',
   );
+  for (const animal of ['rabbit', 'bear', 'squirrel']) {
+    const friendBox = await landscape.locator(`.animal-${animal}`).boundingBox();
+    assert.equal(
+      boxesOverlap(landscapeDialogBox, friendBox),
+      false,
+      `Open picnic basket stays clear of ${animal} in 844x390 landscape`,
+    );
+  }
   await landscape.screenshot({ path: join(output, 'basket-open-landscape-844.png') });
   await landscape.getByRole('button', { name: '选择苹果' }).tap();
   await landscape.getByRole('button', { name: '小熊', exact: true }).tap();

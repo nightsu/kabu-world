@@ -120,6 +120,7 @@ export function AtriumStage({
   const arenaRef = useRef<HTMLDivElement>(null);
   const suppressObstacleClickRef = useRef<Record<number, boolean>>({});
   const suppressFloorClickRef = useRef(false);
+  const obstacleDragCleanupRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     setElevatorCueVisible(false);
@@ -169,6 +170,7 @@ export function AtriumStage({
 
   useEffect(() => {
     return () => {
+      obstacleDragCleanupRef.current?.();
       if (signalTimer.current) window.clearTimeout(signalTimer.current);
       if (exprTimer.current) window.clearTimeout(exprTimer.current);
       if (shopPuffTimerRef.current) window.clearTimeout(shopPuffTimerRef.current);
@@ -426,6 +428,9 @@ export function AtriumStage({
     };
 
     const cleanup = () => {
+      if (obstacleDragCleanupRef.current === cleanup) {
+        obstacleDragCleanupRef.current = null;
+      }
       if (dragging) {
         window.setTimeout(() => {
           delete suppressObstacleClickRef.current[id];
@@ -440,6 +445,8 @@ export function AtriumStage({
       window.removeEventListener('touchcancel', cleanup);
     };
 
+    obstacleDragCleanupRef.current?.();
+    obstacleDragCleanupRef.current = cleanup;
     window.addEventListener('pointermove', handleMove, { passive: true });
     window.addEventListener('pointerup', cleanup);
     window.addEventListener('pointercancel', cleanup);
@@ -683,7 +690,7 @@ export function AtriumStage({
               style={{
                 left: `${(obs.x / ARENA_WIDTH) * 100}%`,
                 top: `${(obs.y / ARENA_HEIGHT) * 100}%`,
-                zIndex: obs.kind === 'kid' ? Math.round(obs.y) : 520,
+                zIndex: Math.round(obs.y),
                 transform: `translate(-50%, -86%) scale(${obsScale.toFixed(2)})`,
               }}
               aria-label={`请${obstacleNames[obs.kind]}让路`}

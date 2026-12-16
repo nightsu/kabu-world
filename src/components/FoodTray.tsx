@@ -1,5 +1,5 @@
-import { useRef } from 'react';
-import { motion } from 'motion/react';
+import { useEffect, useRef } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
 import { FOODS } from '../game/model';
 import type { Food, PicnicState } from '../game/model';
 import { foodNames } from '../game/content';
@@ -15,8 +15,17 @@ export function FoodTray({
   onStartDragPack?: (food: Food, clientX: number, clientY: number) => void;
 }) {
   const suppressFoodRef = useRef<Food | null>(null);
+  const dragCleanupRef = useRef<(() => void) | null>(null);
+  const reduced = Boolean(useReducedMotion());
   const packing = state.phase === 0;
   const foods = packing ? FOODS : state.packed;
+
+  useEffect(
+    () => () => {
+      dragCleanupRef.current?.();
+    },
+    [],
+  );
   return (
     <section className="food-tray" aria-label={packing ? '选择野餐食物' : '分享篮子里的食物'}>
       <div className="food-options">
@@ -70,6 +79,9 @@ export function FoodTray({
                   }
                 };
                 const cleanup = () => {
+                  if (dragCleanupRef.current === cleanup) {
+                    dragCleanupRef.current = null;
+                  }
                   window.removeEventListener('pointermove', handleMove);
                   window.removeEventListener('pointerup', cleanup);
                   window.removeEventListener('pointercancel', cleanup);
@@ -77,6 +89,8 @@ export function FoodTray({
                   window.removeEventListener('touchend', cleanup);
                   window.removeEventListener('touchcancel', cleanup);
                 };
+                dragCleanupRef.current?.();
+                dragCleanupRef.current = cleanup;
                 window.addEventListener('pointermove', handleMove, { passive: true });
                 window.addEventListener('pointerup', cleanup);
                 window.addEventListener('pointercancel', cleanup);
@@ -91,8 +105,8 @@ export function FoodTray({
                 }
                 onFood(food);
               }}
-              whileHover={{ y: -4 }}
-              whileTap={{ scale: 0.92 }}
+              whileHover={!reduced ? { y: -4 } : undefined}
+              whileTap={!reduced ? { scale: 0.92 } : undefined}
             >
               <FoodArt food={food} />
               <span className="sr-only">{foodNames[food]}</span>

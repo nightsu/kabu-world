@@ -275,12 +275,14 @@ export function MemoryCard({
         </svg>
         {ANIMALS.map((animal, i) => {
           const animalServings = state.served.filter((item) => item.animal === animal);
+          const offsetPx = ((animalOffsets[animal] ?? 0) / 100) * 1200;
+          const clampedPlateX = Math.max(165, Math.min(890, 370 + i * 158 + offsetPx));
           return (
             <g key={animal} data-memory-plate={animal}>
               <ServingArt
                 foods={animalServings.map((item) => item.food)}
                 servings={animalServings}
-                x={370 + i * 158}
+                x={clampedPlateX}
                 y={358}
                 width={150}
                 height={84}

@@ -188,6 +188,10 @@ export function pickAnimalReaction(
   return entry(`invite-${animal}`, 'basket');
 }
 
+export function pickAfterEatVoice(animal: Animal): VoiceChoice {
+  return entry(`after-eat-${animal}`, 'basket');
+}
+
 export function pickPostureVoice(animal: Animal, standing: boolean): VoiceChoice {
   return entry(standing ? `stand-${animal}` : `sit-${animal}`, standing ? 'sparkle' : undefined);
 }
