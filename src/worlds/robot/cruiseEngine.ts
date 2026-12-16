@@ -6,34 +6,52 @@ export const ARENA_HEIGHT = 520;
 export const FLOOR_BOUNDS = {
   minX: 145,
   maxX: 1055,
-  minY: 325,
-  maxY: 452,
+  minY: 292,
+  maxY: 468,
 } as const;
 
-const BACK_LANE_Y = 342;
-const FRONT_LANE_Y = 434;
+const BACK_LANE_Y = 312;
+const MID_LANE_Y = 396;
+const FRONT_LANE_Y = 456;
 
 export const PATROL_WAYPOINTS: readonly { x: number; y: number }[] = [
-  { x: 960, y: BACK_LANE_Y },
-  { x: 960, y: FRONT_LANE_Y },
-  { x: 240, y: FRONT_LANE_Y },
-  { x: 240, y: BACK_LANE_Y },
+  { x: 950, y: BACK_LANE_Y },
+  { x: 960, y: MID_LANE_Y },
+  { x: 240, y: MID_LANE_Y },
+  { x: 250, y: BACK_LANE_Y },
 ];
 
-export type PatrolRoute = 'lanes' | 'circle' | 'wave';
+export type PatrolRoute = 'lanes' | 'circle' | 'wave' | 'thrill';
 
 const circle = Array.from({ length: 60 }, (_, index) => {
   const angle = (2 * Math.PI * index) / 60;
-  return { x: 600 + 300 * Math.cos(angle), y: 388 + 54 * Math.sin(angle) };
+  return { x: 600 + 310 * Math.cos(angle), y: 382 + 68 * Math.sin(angle) };
 });
 const wave = Array.from({ length: 41 }, (_, index) => {
   const t = index / 40;
-  return { x: 240 + 720 * t, y: 388 + 54 * Math.sin(2 * Math.PI * t) };
+  return { x: 240 + 720 * t, y: 382 + 62 * Math.sin(2 * Math.PI * t) };
 });
+/**
+ * "Safe Thrill" (安全的刺激感) Foreground Looming Pass:
+ * Sweeps from the distant skylight atrium forward toward the toddler's 95cm eye-level camera,
+ * swelling dramatically in the close-pass foreground lane (y ~ 458) before curving smoothly away!
+ */
+const thrill = Array.from({ length: 64 }, (_, index) => {
+  const angle = (2 * Math.PI * index) / 64;
+  return {
+    x: 600 + 340 * Math.cos(angle),
+    y: 384 - 82 * Math.cos(angle) + 76 * Math.sin(angle),
+  };
+}).map((pt) => ({
+  x: Math.max(FLOOR_BOUNDS.minX, Math.min(FLOOR_BOUNDS.maxX, pt.x)),
+  y: Math.max(FLOOR_BOUNDS.minY, Math.min(FLOOR_BOUNDS.maxY, pt.y)),
+}));
+
 const patrolPaths: Record<PatrolRoute, typeof PATROL_WAYPOINTS> = {
   lanes: PATROL_WAYPOINTS,
   circle,
   wave: [...wave, ...wave.slice(1, -1).reverse()],
+  thrill,
 };
 
 export function selectPatrolRoute(arena: ArenaState, route: PatrolRoute): ArenaState {
@@ -79,6 +97,8 @@ export interface RobotActorState {
   y: number;
   heading: number;
   facing: 1 | -1;
+  /** Continuous 3D-ish yaw (`-1` = left 3/4, `0` = straight toward toddler/screen, `+1` = right 3/4). */
+  yaw: number;
   mode: RobotCruiseMode;
   estopPressed: boolean;
   modeTimer: number;
@@ -129,11 +149,11 @@ export interface KidFollowerPose {
 
 export const SHEEN_MAX_AGE = 5.2;
 
-const BASE_SPEED = 58;
-const LANE_CHANGE_SPEED = 25;
-const WARNING_DX = 190;
-const BRAKE_DX = 118;
-const LANE_BAND_Y = 44;
+const BASE_SPEED = 62;
+const LANE_CHANGE_SPEED = 32;
+const WARNING_DX = 198;
+const BRAKE_DX = 124;
+const LANE_BAND_Y = 48;
 const BRAKE_HOLD_SEC = 1.9;
 const DETOUR_MAX_SEC = 3.2;
 const TRAIL_SPACING = 8;
@@ -147,13 +167,22 @@ export function clampFloorPoint(x: number, y: number): { x: number; y: number } 
   };
 }
 
-/** Eye-level 2.5D depth scaling: farther back (smaller y) looks slightly smaller, closer front looks larger. */
+/**
+ * 95cm toddler eye-level 2.5D depth scaling:
+ * Farther back near shopfronts/elevator (`minY`) scales down to `0.68`, while cruising forward
+ * into the close-pass foreground lane (`maxY`) swells dramatically to `1.52` (~2.24x depth looming!).
+ */
 export function getDepthScale(y: number): number {
   const t = Math.max(
     0,
     Math.min(1, (y - FLOOR_BOUNDS.minY) / (FLOOR_BOUNDS.maxY - FLOOR_BOUNDS.minY)),
   );
-  return 0.82 + t * 0.3;
+  return 0.68 + Math.pow(t, 1.08) * 0.84;
+}
+
+/** Returns `0..1` proximity factor when the robot looms into the close-pass foreground zone. */
+export function getForegroundLoomFactor(y: number): number {
+  return Math.max(0, Math.min(1, (y - 418) / (FLOOR_BOUNDS.maxY - 418)));
 }
 
 function dist(ax: number, ay: number, bx: number, by: number): number {
@@ -161,15 +190,15 @@ function dist(ax: number, ay: number, bx: number, by: number): number {
 }
 
 const INITIAL_DUST_SEED: ReadonlyArray<{ x: number; y: number; kind: FloorDustSpot['kind'] }> = [
-  { x: 460, y: FRONT_LANE_Y - 4, kind: 'crumb' },
-  { x: 740, y: FRONT_LANE_Y + 6, kind: 'leaf' },
+  { x: 460, y: MID_LANE_Y - 4, kind: 'crumb' },
+  { x: 740, y: FRONT_LANE_Y - 12, kind: 'leaf' },
   { x: 890, y: BACK_LANE_Y + 8, kind: 'spill' },
   { x: 610, y: BACK_LANE_Y - 4, kind: 'crumb' },
-  { x: 350, y: BACK_LANE_Y + 6, kind: 'leaf' },
+  { x: 350, y: MID_LANE_Y + 10, kind: 'leaf' },
 ];
 
 export function createInitialArena(): ArenaState {
-  const start = { x: 270, y: FRONT_LANE_Y };
+  const start = { x: 270, y: MID_LANE_Y };
   const trail: TrailPoint[] = [];
   for (let i = 20; i >= 0; i--) {
     trail.push({
@@ -193,6 +222,7 @@ export function createInitialArena(): ArenaState {
       y: start.y,
       heading: 0,
       facing: 1,
+      yaw: 0.85,
       mode: 'cruising',
       estopPressed: false,
       modeTimer: 0,
@@ -211,12 +241,27 @@ export function createInitialArena(): ArenaState {
   };
 }
 
+/** Summons the robot forward into a thrilling foreground close-pass toward the toddler's screen! */
+export function triggerForegroundThrillPass(arena: ArenaState): ArenaState {
+  const switched = selectPatrolRoute(arena, 'thrill');
+  const closeSpot = clampFloorPoint(600, FLOOR_BOUNDS.maxY - 6);
+  return {
+    ...switched,
+    robot: {
+      ...switched.robot,
+      mode: switched.robot.mode === 'paused' ? 'cruising' : switched.robot.mode,
+      estopPressed: false,
+      targetPoint: closeSpot,
+    },
+  };
+}
+
 export function spawnObstacleAhead(arena: ArenaState, kind: ObstacleKind): ArenaState {
-  const aheadX = arena.robot.x + arena.robot.facing * 185;
+  const aheadX = arena.robot.x + arena.robot.facing * 190;
   const spot = clampFloorPoint(aheadX, arena.robot.y);
-  const tooClose = Math.abs(spot.x - arena.robot.x) < 110;
+  const tooClose = Math.abs(spot.x - arena.robot.x) < 115;
   const finalSpot = tooClose
-    ? clampFloorPoint(arena.robot.x - arena.robot.facing * 185, arena.robot.y)
+    ? clampFloorPoint(arena.robot.x - arena.robot.facing * 190, arena.robot.y)
     : spot;
 
   const kept = arena.obstacles.filter((o) => (kind === 'kid' ? o.kind !== 'kid' : true)).slice(-3);
@@ -358,11 +403,13 @@ function steerToward(robot: RobotActorState, goal: { x: number; y: number }, dt:
   robot.heading += Math.max(-limit, Math.min(limit, turn));
   robot.speed *= Math.max(0, Math.cos(turn));
   const dx = Math.cos(robot.heading);
+  const dy = Math.sin(robot.heading);
   if (Math.abs(dx) > 0.12) robot.facing = dx >= 0 ? 1 : -1;
-  const next = clampFloorPoint(
-    robot.x + dx * robot.speed * dt,
-    robot.y + Math.sin(robot.heading) * robot.speed * dt,
-  );
+  // Smoothly interpolate 3D yaw: approaching screen (`dy > 0` with small `dx`) centers yaw toward 0!
+  const desiredYaw = Math.max(-1, Math.min(1, dx * (dy > 0.35 ? 0.65 : 0.95)));
+  const yawBlend = Math.min(1, dt * 6.5);
+  robot.yaw += (desiredYaw - robot.yaw) * yawBlend;
+  const next = clampFloorPoint(robot.x + dx * robot.speed * dt, robot.y + dy * robot.speed * dt);
   robot.x = next.x;
   robot.y = next.y;
 }
@@ -421,6 +468,8 @@ export function stepArena(
   if (robot.mode === 'braking') {
     robot.speed = 0;
     robot.modeTimer += dt;
+    // Gently turn slightly toward the viewer/obstacle while yielding
+    robot.yaw += (robot.facing * 0.35 - robot.yaw) * Math.min(1, dt * 4);
     if (robot.modeTimer >= BRAKE_HOLD_SEC) {
       const otherLaneY = robot.y > (BACK_LANE_Y + FRONT_LANE_Y) / 2 ? BACK_LANE_Y : FRONT_LANE_Y;
       const detourPoint = clampFloorPoint(robot.x + robot.facing * 220, otherLaneY);
@@ -477,7 +526,7 @@ export function stepArena(
       if (!goal) {
         const points = patrolPaths[arena.route];
         const wp = points[robot.waypointIndex]!;
-        const arrivalRadius = arena.route === 'lanes' ? 28 : 12;
+        const arrivalRadius = arena.route === 'lanes' ? 28 : 16;
         if (dist(robot.x, robot.y, wp.x, wp.y) < arrivalRadius) {
           robot.waypointIndex = (robot.waypointIndex + 1) % points.length;
         }
@@ -529,7 +578,7 @@ export function stepArena(
       }
       continue;
     }
-    if (robot.speed > 4 && dist(robot.x, robot.y, spot.x, spot.y) < 58) {
+    if (robot.speed > 4 && dist(robot.x, robot.y, spot.x, spot.y) < 62) {
       events.push({ type: 'swept', spotId: spot.id });
       dustSpots.push({ ...spot, swept: true, sweepAge: 0 });
     } else {
@@ -538,11 +587,10 @@ export function stepArena(
   }
   for (let i = 0; i < needReplacement; i++) {
     const seed = INITIAL_DUST_SEED[(nextEntityId + i) % INITIAL_DUST_SEED.length]!;
-    // Spawn on the lane opposite to robot's current position so cleaning feels continuous and natural.
     const y =
       robot.y > (BACK_LANE_Y + FRONT_LANE_Y) / 2
-        ? BACK_LANE_Y + (i % 2) * 8
-        : FRONT_LANE_Y - (i % 2) * 6;
+        ? BACK_LANE_Y + (i % 2) * 12
+        : FRONT_LANE_Y - 12 - (i % 2) * 10;
     dustSpots.push({
       id: nextEntityId,
       x: seed.x,
@@ -574,7 +622,7 @@ export function computeKidFollowerPose(
   const peeking = robot.mode === 'braking' || robot.mode === 'warning';
   const walking = robot.speed > 8 && !peeking;
 
-  let remaining = 128;
+  let remaining = 148;
   let px = robot.x;
   let py = robot.y;
   let resolved = false;

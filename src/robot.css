@@ -601,10 +601,10 @@
 .workstation-hero {
   position: absolute;
   left: 50%;
-  top: 44%;
+  top: 43%;
   translate: -50% -50%;
-  width: min(560px, 88vw);
-  height: min(320px, 46dvh);
+  width: min(620px, 90vw);
+  height: min(350px, 48dvh);
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -613,7 +613,7 @@
 
 .workstation-dock-wrap {
   position: relative;
-  width: clamp(120px, 24vw, 190px);
+  width: clamp(128px, 24vw, 204px);
   flex-shrink: 0;
 }
 
@@ -682,7 +682,7 @@
 .workstation-robot-btn,
 .workstation-robot-parked {
   position: relative;
-  width: clamp(146px, 28vw, 224px);
+  width: clamp(168px, 31vw, 256px);
   aspect-ratio: 1;
   padding: 0;
   background: transparent;
@@ -714,7 +714,7 @@
   translate: -50% 0;
   width: fit-content;
   max-width: calc(100vw - 348px);
-  z-index: 24;
+  z-index: 600;
   padding: 10px 14px;
   border-radius: 20px;
   background: #f7f6eeec;
@@ -760,6 +760,24 @@
   display: flex;
   align-items: center;
   gap: 10px;
+}
+
+.robot-light-cycler-btn {
+  width: 48px;
+  height: 48px;
+  padding: 3px;
+  border-radius: 50%;
+  background: #eef4f0;
+  border: 2px solid #96bbb0;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  box-shadow: 0 3px 0 #71988d;
+}
+
+.robot-light-cycler-btn > svg {
+  width: 100%;
+  height: 100%;
 }
 
 .robot-wake-action {
@@ -993,7 +1011,7 @@
 
 .elevator-robot-actor {
   position: absolute;
-  width: clamp(98px, 15vw, 140px);
+  width: clamp(114px, 17vw, 162px);
   aspect-ratio: 1;
   translate: -50% 6%;
   z-index: 6;
@@ -1108,7 +1126,7 @@
 
 .arena-kid-follower {
   position: absolute;
-  width: clamp(78px, 10.5vw, 122px);
+  width: clamp(92px, 12.2vw, 142px);
   aspect-ratio: 156 / 196;
   padding: 0;
   background: transparent;
@@ -1190,7 +1208,7 @@
 
 .arena-obstacle {
   position: absolute;
-  width: clamp(72px, 9.6vw, 112px);
+  width: clamp(82px, 10.8vw, 126px);
   padding: 0;
   background: transparent;
   transform-origin: 50% 86%;
@@ -1198,7 +1216,7 @@
 }
 
 .arena-obstacle-kid {
-  width: clamp(82px, 11vw, 126px);
+  width: clamp(94px, 12.4vw, 144px);
   aspect-ratio: 156 / 196;
 }
 
@@ -1220,11 +1238,20 @@
 
 .arena-robot-standing {
   position: absolute;
-  width: clamp(112px, 15vw, 174px);
+  width: clamp(206px, 24vw, 272px);
   aspect-ratio: 1;
   padding: 0;
   background: transparent;
   transform-origin: 50% 88%;
+  transition: filter 0.25s ease;
+}
+
+.arena-robot-standing.model-mt1 {
+  width: clamp(216px, 25.2vw, 286px);
+}
+
+.arena-robot-standing.is-looming {
+  filter: drop-shadow(0 14px 26px rgba(24, 52, 44, 0.22));
 }
 
 .arena-robot-signal {
@@ -1457,8 +1484,14 @@
     width: 32px;
     height: 32px;
   }
+  .robot-light-cycler-btn {
+    width: 40px;
+    height: 40px;
+  }
   .robot-wake-action {
-    padding: 8px 12px;
+    width: 40px;
+    height: 40px;
+    padding: 0;
     font-size: 13px;
   }
   .atrium-dock-divider {
@@ -1555,8 +1588,14 @@
     width: 28px;
     height: 28px;
   }
+  .robot-light-cycler-btn {
+    width: 34px;
+    height: 34px;
+  }
   .robot-wake-action {
-    padding: 6px 10px;
+    width: 34px;
+    height: 34px;
+    padding: 0;
     font-size: 12px;
   }
   .atrium-tool-btn {
@@ -1583,7 +1622,17 @@
   }
   .workstation-robot-btn,
   .workstation-robot-parked {
-    width: 132px;
+    width: 148px;
+  }
+  .arena-robot-standing {
+    width: clamp(118px, 15.5vw, 152px);
+  }
+  .arena-robot-standing.model-mt1 {
+    width: clamp(124px, 16.5vw, 160px);
+  }
+  .arena-kid-follower,
+  .arena-obstacle-kid {
+    width: clamp(74px, 10vw, 102px);
   }
   .elevator-status-pill {
     top: 10px;
@@ -1613,6 +1662,7 @@
   }
   .home-filing a.is-holding .filing-hold-bar,
   .atrium-elevator-cue,
+  .arena-robot-standing,
   .cab-door {
     transition: none !important;
   }
@@ -1639,23 +1689,23 @@
 }
 
 .robot-hit-face {
-  left: 28%;
-  top: 26%;
-  width: 44%;
-  height: 23%;
-  border-radius: 16px;
+  left: 24%;
+  top: 12%;
+  width: 52%;
+  height: 32%;
+  border-radius: 18px;
 }
 
 /* Big belly slap switch — centered on the red mushroom, generous touch target for kids.
    No hover/active ring here: the hotzone is larger than the painted button, so a box-shadow
    highlight would draw a stray circle; the press is shown by the button itself inseting. */
 .robot-hit-estop {
-  left: 36%;
-  top: 55%;
-  width: 28%;
-  height: 18%;
-  min-width: 36px;
-  min-height: 36px;
+  left: 33%;
+  top: 48%;
+  width: 34%;
+  height: 24%;
+  min-width: 38px;
+  min-height: 38px;
 }
 
 .arena-robot-signal.is-estop {
@@ -1668,8 +1718,8 @@
 .atrium-elevator-hotspot {
   position: absolute;
   left: 50%;
-  top: 13.5%;
-  height: 34.2%;
+  top: 9.2%;
+  height: 34%;
   aspect-ratio: 224 / 178;
   translate: -50% 0;
   background: transparent;

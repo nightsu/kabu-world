@@ -1,14 +1,20 @@
 import { motion, useReducedMotion } from 'motion/react';
 import { Icon } from '../../components/Illustrations';
 import { robotModelInfo } from './content';
-import { ROBOT_MODELS, type RobotModel, type RobotState } from './model';
-import { PuduRobotArt, WorkstationArt, WorkstationRoomBackdrop } from './RobotArtwork';
+import { ROBOT_LIGHT_SWATCHES, ROBOT_MODELS, type RobotModel, type RobotState } from './model';
+import {
+  LightStripCyclerArt,
+  PuduRobotArt,
+  WorkstationArt,
+  WorkstationRoomBackdrop,
+} from './RobotArtwork';
 import { RobotRiveActor } from './RobotRiveActor';
 
 interface WorkstationStageProps {
   state: RobotState;
   message: string;
   onSelectModel: (model: RobotModel) => void;
+  onCycleLight: () => void;
   onWake: () => void;
   onTogglePower: () => void;
 }
@@ -34,17 +40,21 @@ export function WorkstationStage({
   state,
   message,
   onSelectModel,
+  onCycleLight,
   onWake,
   onTogglePower,
 }: WorkstationStageProps) {
   const reduced = Boolean(useReducedMotion());
   // The single belly E-stop is the real power switch: depressed while resting, popped up while working.
   const estopPressed = !state.awake;
+  const waterLevel = state.awake ? 0.94 : 0.28;
+  const currentSwatch = ROBOT_LIGHT_SWATCHES[state.lightIndex] ?? ROBOT_LIGHT_SWATCHES[0]!;
   const robotArt = (
     <PuduRobotArt
       model={state.model}
       expression={state.awake ? 'happy' : 'sleep'}
-      waterLevel={state.awake ? 0.92 : 0.3}
+      waterLevel={waterLevel}
+      lightIndex={state.lightIndex}
       brushAngle={state.awake ? 35 : 0}
       estopPressed={estopPressed}
       paused={!state.awake}
@@ -63,13 +73,13 @@ export function WorkstationStage({
 
       <div className="workstation-hero">
         <div className="workstation-dock-wrap">
-          <WorkstationArt charging={!state.awake} />
+          <WorkstationArt charging={!state.awake} lightIndex={state.lightIndex} />
         </div>
 
         <motion.div
-          className={`workstation-robot-btn ${state.awake ? 'awake' : 'sleeping'}`}
+          className={`workstation-robot-btn model-${state.model} ${state.awake ? 'awake' : 'sleeping'}`}
           animate={reduced ? undefined : state.awake ? { x: 24, y: [0, -5, 0] } : { x: 0, y: 0 }}
-          transition={{ duration: 0.7 }}
+          transition={reduced ? { duration: 0 } : { duration: 0.7 }}
         >
           {reduced ? (
             robotArt
@@ -80,6 +90,9 @@ export function WorkstationStage({
               estopPressed={estopPressed}
               alert={false}
               sleeping={!state.awake}
+              lightIndex={state.lightIndex}
+              lookYaw={state.awake ? 0.2 : 0}
+              waterLevel={waterLevel}
               fallback={robotArt}
             />
           )}
@@ -115,7 +128,11 @@ export function WorkstationStage({
                 whileTap={reduced ? undefined : { scale: 0.95 }}
               >
                 <span className="robot-model-thumb">
-                  <PuduRobotArt model={model} expression={active ? 'happy' : 'working'} />
+                  <PuduRobotArt
+                    model={model}
+                    expression={active ? 'happy' : 'working'}
+                    lightIndex={state.lightIndex}
+                  />
                 </span>
               </motion.button>
             );
@@ -123,6 +140,18 @@ export function WorkstationStage({
         </div>
 
         <div className="robot-setup-controls">
+          <motion.button
+            type="button"
+            className="robot-light-cycler-btn"
+            onClick={onCycleLight}
+            aria-label={`切换机身灯带颜色（当前：${currentSwatch.name}）`}
+            title={currentSwatch.name}
+            data-light-index={state.lightIndex}
+            whileTap={reduced ? undefined : { scale: 0.92 }}
+          >
+            <LightStripCyclerArt lightIndex={state.lightIndex} />
+          </motion.button>
+
           <motion.button
             type="button"
             className={`robot-wake-action robot-power-btn ${state.awake ? 'ready' : ''}`}

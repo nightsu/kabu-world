@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { Icon } from '../../components/Illustrations';
 import {
@@ -9,9 +9,11 @@ import {
   createInitialArena,
   dismissObstacle,
   getDepthScale,
+  getForegroundLoomFactor,
   removeKidObstacles,
   spawnObstacleAhead,
   selectPatrolRoute,
+  triggerForegroundThrillPass,
   type PatrolRoute,
   stepArena,
   summonRobotTo,
@@ -20,11 +22,12 @@ import {
   type ArenaState,
 } from './cruiseEngine';
 import { getAtriumHeading, obstacleNames } from './content';
-import { type ObstacleKind, type RobotState } from './model';
+import { ROBOT_LIGHT_SWATCHES, type ObstacleKind, type RobotState } from './model';
 import {
   FloorDustArt,
   FloorPictogramSvg,
   KidCharacterArt,
+  LightStripCyclerArt,
   MallBackdropSvg,
   ObstacleArt,
   PuduRobotArt,
@@ -37,6 +40,7 @@ const routeCards = {
   lanes: { label: '来回扫', path: 'M8 24 H48 Q56 24 56 16 T48 8 H8' },
   circle: { label: '绕圈扫', path: 'M8 16 A24 11 0 1 0 56 16 A24 11 0 1 0 8 16' },
   wave: { label: 'S 形扫', path: 'M5 16 C15 44 22 16 32 16 S47 -10 59 16' },
+  thrill: { label: '贴近巡航', path: 'M10 9 Q32 4 54 9 Q60 28 32 30 Q4 28 10 9' },
 } as const;
 
 function computeKidLook(
@@ -71,6 +75,7 @@ interface AtriumStageProps {
   message: string;
   onToggleKidFollow: () => void;
   onSetKidFollow: (following: boolean) => void;
+  onCycleLight: () => void;
   onArenaEvents: (events: readonly ArenaEvent[]) => void;
   onTapRobotBody: () => void;
   onToggleRobotPause: (paused: boolean) => void;
@@ -85,6 +90,7 @@ export function AtriumStage({
   message,
   onToggleKidFollow,
   onSetKidFollow,
+  onCycleLight,
   onArenaEvents,
   onTapRobotBody,
   onToggleRobotPause,
@@ -98,23 +104,29 @@ export function AtriumStage({
   const [boardOpen, setBoardOpen] = useState(false);
   const [preview, setPreview] = useState('');
   const [elevatorCueVisible, setElevatorCueVisible] = useState(false);
+  const [pointerArena, setPointerArena] = useState<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
     setElevatorCueVisible(false);
     const timer = window.setTimeout(() => setElevatorCueVisible(true), reduced ? 400 : 3200);
     return () => window.clearTimeout(timer);
   }, [state.floor, reduced]);
+
   function chooseRoute(route: PatrolRoute) {
-    let sample = selectPatrolRoute(arena, route);
+    let sample =
+      route === 'thrill' ? triggerForegroundThrillPass(arena) : selectPatrolRoute(arena, route);
     const points = [`${sample.robot.x},${sample.robot.y}`];
     for (let frame = 0; frame < 60; frame++) {
       sample = stepArena(sample, 0.05).arena;
       points.push(`${sample.robot.x},${sample.robot.y}`);
     }
     setPreview(points.join(' '));
-    setArena((current) => selectPatrolRoute(current, route));
+    setArena((current) =>
+      route === 'thrill' ? triggerForegroundThrillPass(current) : selectPatrolRoute(current, route),
+    );
     setBoardOpen(false);
   }
+
   useEffect(() => {
     if (!preview) return;
     const timer = window.setTimeout(() => setPreview(''), 2200);
@@ -205,11 +217,30 @@ export function AtriumStage({
           : 'happy';
 
   const robotScale = getDepthScale(arena.robot.y);
+  const loomFactor = getForegroundLoomFactor(arena.robot.y);
+  const isForegroundClosePass = loomFactor > 0.55;
   const headingLabel = getAtriumHeading(state.floor);
-  const lookTargetX = arena.robot.targetPoint
-    ? Math.max(-1, Math.min(1, (arena.robot.targetPoint.x - arena.robot.x) / 220))
-    : arena.robot.facing * 0.45;
-  const lookTargetY = kidPose && arena.robot.mode === 'braking' ? 0.35 : 0;
+  const currentSwatch = ROBOT_LIGHT_SWATCHES[state.lightIndex] ?? ROBOT_LIGHT_SWATCHES[0]!;
+
+  // Giant expressive eyes track the child's pointer/finger during close-pass or interaction!
+  const lookTargetX = pointerArena
+    ? Math.max(-1, Math.min(1, (pointerArena.x - arena.robot.x) / 240))
+    : arena.robot.targetPoint
+      ? Math.max(-1, Math.min(1, (arena.robot.targetPoint.x - arena.robot.x) / 220))
+      : arena.robot.yaw * 0.6;
+  const lookTargetY = pointerArena
+    ? Math.max(-1, Math.min(1, (pointerArena.y - (arena.robot.y - 80)) / 150))
+    : kidPose && arena.robot.mode === 'braking'
+      ? 0.35
+      : isForegroundClosePass
+        ? 0.22
+        : 0;
+
+  // In close-pass foreground lane, robot subtly turns toward the child (`yaw` blends toward 0)
+  const effectiveYaw = isForegroundClosePass
+    ? arena.robot.yaw * (1 - loomFactor * 0.55)
+    : arena.robot.yaw;
+
   const robotArt = (
     <PuduRobotArt
       model={state.model}
@@ -217,6 +248,7 @@ export function AtriumStage({
       mode={arena.robot.mode}
       brushAngle={arena.robot.brushAngle}
       facing={Math.cos(arena.robot.heading)}
+      lightIndex={state.lightIndex}
       estopPressed={arena.robot.estopPressed}
       paused={arena.robot.mode === 'paused'}
       lookX={lookTargetX}
@@ -233,6 +265,15 @@ export function AtriumStage({
   function moveKidBehind() {
     setArena((prev) => removeKidObstacles(prev));
     if (!state.kidFollowing) onToggleKidFollow();
+  }
+
+  function handlePointerMove(event: PointerEvent<HTMLDivElement>) {
+    const rect = event.currentTarget.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    setPointerArena({
+      x: ((event.clientX - rect.left) / rect.width) * ARENA_WIDTH,
+      y: ((event.clientY - rect.top) / rect.height) * ARENA_HEIGHT,
+    });
   }
 
   function handleFloorClick(event: MouseEvent<HTMLDivElement>) {
@@ -260,16 +301,13 @@ export function AtriumStage({
     event.stopPropagation();
     if (exprTimer.current) window.clearTimeout(exprTimer.current);
     setManualExpr((prev) => (prev === 'wink' ? 'happy' : 'wink'));
-    exprTimer.current = window.setTimeout(() => setManualExpr(null), 1500);
+    exprTimer.current = window.setTimeout(() => setManualExpr(null), 1600);
     pulseSignal('sound', 1600);
     onTapRobotBody();
   }
 
   function handleRobotButtonToggle(event: MouseEvent<HTMLButtonElement>) {
     event.stopPropagation();
-    // Compute the next paused state synchronously from current arena; React 18/19
-    // defers functional updater callbacks until render, so mutating a local variable
-    // inside `setArena((prev) => ...)` leaves it at its initial value (`false`).
     const nextPaused = arena.robot.mode !== 'paused';
     setArena((prev) => toggleRobotPause(prev, 'estop').arena);
     pulseSignal(nextPaused ? 'yield' : 'sound', nextPaused ? 1900 : 1200);
@@ -297,7 +335,6 @@ export function AtriumStage({
   ) {
     event.stopPropagation();
     if (kind === 'kid') {
-      // Tapping the kid standing in front smoothly switches them back to following behind Xiaopu!
       setArena((prev) => removeKidObstacles(prev));
       onSetKidFollow(true);
       onObstacleCleared('kid');
@@ -311,6 +348,10 @@ export function AtriumStage({
   }
 
   const sheenPoints = arena.robot.cleanSheen;
+  const brakePitchTransform =
+    arena.robot.mode === 'braking'
+      ? ` rotate(${(arena.robot.facing * 2.2).toFixed(1)}deg) scaleY(0.975)`
+      : '';
 
   return (
     <div className="robot-scene robot-scene-phase-2" aria-label={headingLabel}>
@@ -318,10 +359,12 @@ export function AtriumStage({
         {message}
       </p>
 
-      {/* Eye-level 2.5D Mall Atrium Stage */}
+      {/* 95cm Toddler Eye-Level 2.5D Mall Atrium Stage */}
       <div
         className="atrium-arena"
         onClick={handleFloorClick}
+        onPointerMove={handlePointerMove}
+        onPointerLeave={() => setPointerArena(null)}
         role="application"
         aria-label="点小普前面或后面切换小朋友位置，点后方电梯换楼层，或点地板召唤小普"
       >
@@ -366,7 +409,7 @@ export function AtriumStage({
           </svg>
         )}
 
-        {/* Smoothly evaporating clean floor sheen (fades by age, never snaps shorter) */}
+        {/* Smoothly evaporating clean floor sheen */}
         {sheenPoints.length > 1 && (
           <svg
             className="atrium-trail-overlay"
@@ -377,7 +420,7 @@ export function AtriumStage({
             {sheenPoints.slice(1).map((pt, idx) => {
               const prev = sheenPoints[idx]!;
               const life = Math.max(0, 1 - pt.age / SHEEN_MAX_AGE);
-              const opacity = Number((life * life * 0.42).toFixed(3));
+              const opacity = Number((life * life * 0.44).toFixed(3));
               if (opacity <= 0.01) return null;
               return (
                 <line
@@ -387,7 +430,7 @@ export function AtriumStage({
                   x2={pt.x}
                   y2={pt.y}
                   stroke="#ffffff"
-                  strokeWidth="34"
+                  strokeWidth="38"
                   strokeLinecap="round"
                   strokeOpacity={opacity}
                 />
@@ -424,7 +467,7 @@ export function AtriumStage({
           );
         })}
 
-        {/* Single Plush Side-Profile Kid walking behind Xiaopu (tapping directly also sends them ahead) */}
+        {/* Single Plush Side-Profile Kid (~95cm toddler looking up at towering commercial robot!) */}
         {kidPose &&
           (() => {
             const followerPose = kidPose.peeking ? 'peek' : kidPose.walking ? 'walk' : 'happy';
@@ -509,17 +552,19 @@ export function AtriumStage({
           );
         })}
 
-        {/* Eye-level Standing 3/4 Xiaopu Robot with interactive body buttons */}
+        {/* Eye-level Standing Commercial Robot with Looming Foreground Presence & Body Hotzones */}
         <div
-          className={`arena-robot-btn arena-robot-standing mode-${arena.robot.mode}`}
+          className={`arena-robot-btn arena-robot-standing model-${state.model} mode-${arena.robot.mode} ${isForegroundClosePass ? 'is-looming' : ''}`}
           style={{
             left: `${(arena.robot.x / ARENA_WIDTH) * 100}%`,
             top: `${(arena.robot.y / ARENA_HEIGHT) * 100}%`,
             zIndex: Math.round(arena.robot.y) + 1,
-            transform: `translate(-50%, -88%) scale(${robotScale.toFixed(2)})`,
+            transform: `translate(-50%, -88%) scale(${robotScale.toFixed(2)})${brakePitchTransform}`,
           }}
           data-robot-mode={arena.robot.mode}
           data-estop-pressed={arena.robot.estopPressed ? 'true' : 'false'}
+          data-looming={isForegroundClosePass ? 'true' : 'false'}
+          data-winking={manualExpr === 'wink' ? 'true' : 'false'}
         >
           {(alertSignal !== 'none' ||
             arena.robot.mode === 'braking' ||
@@ -565,10 +610,18 @@ export function AtriumStage({
               model={state.model}
               paused={arena.robot.mode === 'paused' || arena.robot.mode === 'braking'}
               estopPressed={arena.robot.estopPressed}
-              alert={arena.robot.mode === 'braking' || arena.robot.mode === 'warning'}
+              alert={
+                arena.robot.mode === 'braking' ||
+                arena.robot.mode === 'warning' ||
+                (isForegroundClosePass && kidPresent)
+              }
               sleeping={arena.robot.mode === 'paused' && !arena.robot.estopPressed}
+              winking={manualExpr === 'wink'}
+              lightIndex={state.lightIndex}
               lookX={lookTargetX}
               lookY={lookTargetY}
+              lookYaw={effectiveYaw}
+              waterLevel={0.86}
               fallback={robotArt}
             />
           )}
@@ -649,7 +702,20 @@ export function AtriumStage({
             </div>
           )}
         </div>
-        <div className="atrium-dock-group" role="group" aria-label="播报避让语音">
+
+        <div className="atrium-dock-group" role="group" aria-label="灯光与播报">
+          <motion.button
+            type="button"
+            className="atrium-tool-btn atrium-light-btn"
+            aria-label={`切换机身灯带颜色（当前：${currentSwatch.name}）`}
+            title={currentSwatch.name}
+            data-light-index={state.lightIndex}
+            onClick={onCycleLight}
+            whileTap={reduced ? undefined : { scale: 0.92 }}
+          >
+            <LightStripCyclerArt lightIndex={state.lightIndex} />
+          </motion.button>
+
           <motion.button
             type="button"
             className="atrium-tool-btn atrium-horn-btn"

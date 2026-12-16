@@ -3,18 +3,33 @@ export const FLOOR_LEVELS = [1, 2] as const;
 export const ELEVATOR_EVENTS = ['board1f', 'arrive1f', 'arrive2f'] as const;
 export const OBSTACLE_KINDS = ['kid', 'cart', 'sign'] as const;
 export const MAINTENANCE_TASKS = ['drain', 'refill', 'charge'] as const;
+export const LIGHT_INDICES = [0, 1, 2, 3] as const;
 
 export type RobotModel = (typeof ROBOT_MODELS)[number];
 export type FloorLevel = (typeof FLOOR_LEVELS)[number];
 export type ElevatorEvent = (typeof ELEVATOR_EVENTS)[number];
 export type ObstacleKind = (typeof OBSTACLE_KINDS)[number];
 export type MaintenanceTask = (typeof MAINTENANCE_TASKS)[number];
+export type LightIndex = (typeof LIGHT_INDICES)[number];
 export type RobotPhase = 0 | 1 | 2 | 3;
+
+export const ROBOT_LIGHT_SWATCHES: readonly {
+  index: LightIndex;
+  name: string;
+  hex: string;
+  glow: string;
+}[] = [
+  { index: 0, name: '薄荷青灯带', hex: '#46e8d2', glow: '#8ef7e7' },
+  { index: 1, name: '电光蓝灯带', hex: '#4da6ff', glow: '#9bceff' },
+  { index: 2, name: '霓虹紫灯带', hex: '#b57bff', glow: '#d8b8ff' },
+  { index: 3, name: '暖阳金灯带', hex: '#ffc44d', glow: '#ffe396' },
+] as const;
 
 export interface RobotState {
   phase: RobotPhase;
   model: RobotModel;
   awake: boolean;
+  lightIndex: LightIndex;
   floor: FloorLevel;
   elevatorEvents: ElevatorEvent[];
   kidFollowing: boolean;
@@ -24,6 +39,7 @@ export interface RobotState {
 
 export type RobotAction =
   | { type: 'SET_MODEL'; model: RobotModel }
+  | { type: 'CYCLE_LIGHT' }
   | { type: 'WAKE' }
   | { type: 'TOGGLE_AWAKE' }
   | { type: 'SET_FLOOR'; floor: FloorLevel }
@@ -38,6 +54,7 @@ export const initialRobotState = (): RobotState => ({
   phase: 0,
   model: 'cc1',
   awake: false,
+  lightIndex: 0,
   floor: 1,
   elevatorEvents: [],
   kidFollowing: false,
@@ -59,6 +76,8 @@ export function updateRobotState(state: RobotState, action: RobotAction): RobotS
     case 'SET_MODEL':
       if (!ROBOT_MODELS.includes(action.model)) return state;
       return { ...state, model: action.model };
+    case 'CYCLE_LIGHT':
+      return { ...state, lightIndex: ((state.lightIndex + 1) % 4) as LightIndex };
     case 'WAKE':
       return { ...state, awake: true };
     case 'TOGGLE_AWAKE':
@@ -121,10 +140,27 @@ function isUniqueList<T extends string>(list: readonly T[], value: unknown): val
 export function restoreRobotState(value: unknown): RobotState {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return initialRobotState();
   const raw = value as Record<string, unknown>;
-  const { phase, model, awake, floor, elevatorEvents, kidFollowing, yieldCount, maintenanceDone } =
-    raw;
+  const {
+    phase,
+    model,
+    awake,
+    lightIndex,
+    floor,
+    elevatorEvents,
+    kidFollowing,
+    yieldCount,
+    maintenanceDone,
+  } = raw;
+
+  const resolvedLight: LightIndex =
+    lightIndex === undefined
+      ? 0
+      : typeof lightIndex === 'number' && LIGHT_INDICES.includes(lightIndex as LightIndex)
+        ? (lightIndex as LightIndex)
+        : (null as never);
 
   if (
+    resolvedLight === null ||
     typeof phase !== 'number' ||
     ![0, 1, 2, 3].includes(phase) ||
     !isOneOf(ROBOT_MODELS, model) ||
@@ -145,6 +181,7 @@ export function restoreRobotState(value: unknown): RobotState {
     phase: phase as RobotPhase,
     model,
     awake,
+    lightIndex: resolvedLight,
     floor,
     elevatorEvents: [...elevatorEvents],
     kidFollowing,

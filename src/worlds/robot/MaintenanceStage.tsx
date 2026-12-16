@@ -178,6 +178,7 @@ export function MaintenanceStage({ state, message, onDoTask, onOpenPhoto }: Main
             cleanTankLevel={stationClean}
             dirtyTankLevel={stationDirty}
             batteryBars={batteryBars}
+            lightIndex={state.lightIndex}
           />
           {/* Direct interactive hotspots right on the station tanks & screen */}
           <button
@@ -229,7 +230,7 @@ export function MaintenanceStage({ state, message, onDoTask, onOpenPhoto }: Main
 
         {/* Robot visibly rolls smoothly back into the charging dock when 'charge' is tapped! */}
         <motion.div
-          className={`workstation-robot-parked ${docked ? 'is-docked' : ''}`}
+          className={`workstation-robot-parked model-${state.model} ${docked ? 'is-docked' : ''}`}
           data-docked={docked ? 'true' : 'false'}
           initial={false}
           animate={{
@@ -250,6 +251,7 @@ export function MaintenanceStage({ state, message, onDoTask, onOpenPhoto }: Main
                       : 'working'
               }
               waterLevel={robotWater}
+              lightIndex={state.lightIndex}
               brushAngle={activeTask === 'drain' ? 140 : 0}
             />
           ) : (
@@ -259,6 +261,10 @@ export function MaintenanceStage({ state, message, onDoTask, onOpenPhoto }: Main
               estopPressed={false}
               alert={false}
               sleeping={docked && !activeTask}
+              winking={activeTask === 'refill'}
+              lightIndex={state.lightIndex}
+              lookYaw={docked ? 0 : -0.32}
+              waterLevel={robotWater}
               fallback={
                 <PuduRobotArt
                   model={state.model}
@@ -272,6 +278,7 @@ export function MaintenanceStage({ state, message, onDoTask, onOpenPhoto }: Main
                           : 'working'
                   }
                   waterLevel={robotWater}
+                  lightIndex={state.lightIndex}
                   brushAngle={activeTask === 'drain' ? 140 : 0}
                 />
               }

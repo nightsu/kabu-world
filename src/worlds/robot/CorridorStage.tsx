@@ -365,7 +365,7 @@ export function CorridorStage({ state, message, onTriggerElevator }: CorridorSta
 
       {/* Single Unified Robot Actor: drives horizontally in/out, rides vertically in lockstep with cab */}
       <motion.div
-        className={`elevator-robot-actor ${robotBehindGlass ? 'behind-glass' : ''}`}
+        className={`elevator-robot-actor model-${state.model} ${robotBehindGlass ? 'behind-glass' : ''}`}
         initial={false}
         animate={{ left: robotLeft, bottom: robotBottom }}
         transition={
@@ -382,6 +382,7 @@ export function CorridorStage({ state, message, onTriggerElevator }: CorridorSta
               model={state.model}
               expression={isVerticalRide ? 'working' : 'happy'}
               facing={robotFacing}
+              lightIndex={state.lightIndex}
               brushAngle={stage === 'boarding-1f' || stage === 'hall-2f' ? 120 : 0}
             />
           );
@@ -392,6 +393,7 @@ export function CorridorStage({ state, message, onTriggerElevator }: CorridorSta
             stage === 'arrived-2f' ||
             stage === 'hall-2f';
           const lookY = stage === 'riding-up' ? -0.45 : stage === 'riding-down' ? 0.45 : 0;
+          const lookYaw = isVerticalRide || stage === 'inside-1f' ? 0 : robotFacing * 0.72;
           return (
             <RobotRiveActor
               model={state.model}
@@ -400,8 +402,11 @@ export function CorridorStage({ state, message, onTriggerElevator }: CorridorSta
               estopPressed={false}
               alert={false}
               sleeping={false}
-              lookX={robotFacing * 0.4}
+              lightIndex={state.lightIndex}
+              lookX={isVerticalRide ? 0 : robotFacing * 0.4}
               lookY={lookY}
+              lookYaw={lookYaw}
+              waterLevel={0.92}
               fallback={fallbackArt}
             />
           );

@@ -53,9 +53,17 @@ describe('robot state machine', () => {
     expect(floorOne.floor).toBe(1);
   });
 
-  it('toggles awake state cleanly in workstation', () => {
+  it('toggles awake state and cycles cyber-neon lightIndex cleanly in workstation', () => {
     let state = initialRobotState();
     expect(state.awake).toBe(false);
+    expect(state.lightIndex).toBe(0);
+    state = updateRobotState(state, { type: 'CYCLE_LIGHT' });
+    expect(state.lightIndex).toBe(1);
+    state = updateRobotState(state, { type: 'CYCLE_LIGHT' });
+    state = updateRobotState(state, { type: 'CYCLE_LIGHT' });
+    expect(state.lightIndex).toBe(3);
+    state = updateRobotState(state, { type: 'CYCLE_LIGHT' });
+    expect(state.lightIndex).toBe(0);
     state = updateRobotState(state, { type: 'TOGGLE_AWAKE' });
     expect(state.awake).toBe(true);
     state = updateRobotState(state, { type: 'TOGGLE_AWAKE' });
@@ -95,11 +103,15 @@ describe('robot state machine', () => {
     expect(restoreRobotState(null)).toEqual(initialRobotState());
     expect(restoreRobotState({ phase: 2, awake: false })).toEqual(initialRobotState());
     expect(restoreRobotState({ phase: 1, model: 'ufo' })).toEqual(initialRobotState());
+    expect(restoreRobotState({ phase: 0, model: 'cc1', awake: true, lightIndex: 99 })).toEqual(
+      initialRobotState(),
+    );
 
     const valid = {
       phase: 2,
       model: 'cc1',
       awake: true,
+      lightIndex: 2,
       floor: 2,
       elevatorEvents: ['board1f', 'arrive2f'],
       kidFollowing: true,

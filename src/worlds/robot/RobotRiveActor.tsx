@@ -16,7 +16,7 @@ import {
   preloadRiveAssets,
   waitForFirstRiveFrame,
 } from '../../lib/riveLoader';
-import { ROBOT_MODELS, type RobotModel } from './model';
+import { ROBOT_MODELS, type LightIndex, type RobotModel } from './model';
 
 const publishedRobotRive = import.meta.glob<string>('../../assets/rive/robot-actors.riv', {
   eager: true,
@@ -39,13 +39,19 @@ export interface RobotRivePose {
   estopPressed: boolean;
   alert: boolean;
   sleeping: boolean;
+  winking?: boolean;
+  lightIndex?: LightIndex;
   lookX?: number;
   lookY?: number;
+  /** Continuous 3D-ish yaw (`-1` = left 3/4, `0` = straight front toward kid, `+1` = right 3/4). */
+  lookYaw?: number;
+  /** Dynamic clean water tank fill (`0..1`). */
+  waterLevel?: number;
 }
 
 export interface RobotRiveActorProps extends RobotRivePose {
   model: RobotModel;
-  /** Horizontal facing (`1` = default right-oriented chassis, `-1` = mirrored left). */
+  /** Horizontal facing fallback (`1` = right 3/4, `-1` = left 3/4) when `lookYaw` is omitted. */
   facing?: 1 | -1;
   className?: string;
   /** Rendered only if Rive genuinely fails (or is unavailable) — never as a loading placeholder. */
@@ -59,8 +65,12 @@ const DEFAULT_POSE: RobotRivePose = {
   estopPressed: false,
   alert: false,
   sleeping: false,
+  winking: false,
+  lightIndex: 0,
   lookX: 0,
   lookY: 0,
+  lookYaw: 0.45,
+  waterLevel: 0.85,
 };
 
 interface PooledAttachment {
@@ -85,13 +95,17 @@ function RobotRiveCanvas({
   estopPressed,
   alert,
   sleeping,
+  winking = false,
+  lightIndex = 0,
   lookX = 0,
   lookY = 0,
+  lookYaw = 0.45,
+  waterLevel = 0.85,
   active = true,
   target,
   fallback,
   onStatus,
-}: Omit<RobotRiveActorProps, 'className'> & {
+}: Omit<RobotRiveActorProps, 'className' | 'facing'> & {
   buffer: ArrayBuffer;
   /** When false, pauses rendering once the initial Rive frame is ready to save GPU. */
   active?: boolean;
@@ -174,12 +188,32 @@ function RobotRiveCanvas({
     setBool('estopPressed', estopPressed);
     setBool('isAlert', alert);
     setBool('isSleeping', sleeping);
+    setBool('isWinking', winking);
+    setNum('lightIndex', lightIndex);
     setNum('lookX', Math.max(-1, Math.min(1, lookX)));
     setNum('lookY', Math.max(-1, Math.min(1, lookY)));
+    setNum('lookYaw', Math.max(-1, Math.min(1, lookYaw)));
+    setNum('waterLevel', Math.max(0, Math.min(1, waterLevel)));
     if (active && ready) {
       rive?.drawFrame();
     }
-  }, [vm, rive, failed, active, ready, paused, estopPressed, alert, sleeping, lookX, lookY]);
+  }, [
+    vm,
+    rive,
+    failed,
+    active,
+    ready,
+    paused,
+    estopPressed,
+    alert,
+    sleeping,
+    winking,
+    lightIndex,
+    lookX,
+    lookY,
+    lookYaw,
+    waterLevel,
+  ]);
 
   useEffect(() => {
     onStatus?.(failed ? 'failed' : ready ? 'ready' : 'loading');
@@ -362,8 +396,12 @@ function RobotRivePoolEntry({
       estopPressed={pose.estopPressed}
       alert={pose.alert}
       sleeping={pose.sleeping}
+      winking={pose.winking}
+      lightIndex={pose.lightIndex}
       lookX={pose.lookX}
       lookY={pose.lookY}
+      lookYaw={pose.lookYaw}
+      waterLevel={pose.waterLevel}
       active={active}
       target={target}
       onStatus={onStatus}
@@ -400,11 +438,11 @@ function StandaloneRobotRiveActor(props: RobotRiveActorProps) {
   if (!robotRiveUrl || bufferFailed) return <>{props.fallback ?? null}</>;
   if (!buffer) return null;
 
+  const resolvedYaw =
+    props.lookYaw !== undefined ? props.lookYaw : props.facing === -1 ? -0.75 : 0.65;
+
   return (
-    <div
-      className={`robot-rive-host ${props.className ?? ''}`}
-      style={props.facing === -1 ? { transform: 'scaleX(-1)' } : undefined}
-    >
+    <div className={`robot-rive-host ${props.className ?? ''}`}>
       <RobotRiveCanvas
         key={props.model}
         buffer={buffer}
@@ -413,8 +451,12 @@ function StandaloneRobotRiveActor(props: RobotRiveActorProps) {
         estopPressed={props.estopPressed}
         alert={props.alert}
         sleeping={props.sleeping}
-        lookX={props.lookX !== undefined && props.facing === -1 ? -props.lookX : props.lookX}
+        winking={props.winking}
+        lightIndex={props.lightIndex}
+        lookX={props.lookX}
         lookY={props.lookY}
+        lookYaw={resolvedYaw}
+        waterLevel={props.waterLevel}
         fallback={props.fallback}
         onStatus={props.onStatus}
       />
@@ -427,13 +469,14 @@ function StandaloneRobotRiveActor(props: RobotRiveActorProps) {
  * `npm run rive:robot` publishes `src/assets/rive/robot-actors.riv`.
  * When rendered inside `<RobotRivePool>`, reuses the pre-warmed persistent Rive
  * instance across model switches and stage transitions without re-loading.
+ * Smooth 3D-ish yaw (`lookYaw` `-1..1`) handles left/front/right steering with zero coarse CSS mirror!
  */
 export function RobotRiveActor(props: RobotRiveActorProps) {
   const pool = useContext(RobotRivePoolContext);
   const hostRef = useRef<HTMLDivElement | null>(null);
 
-  const effectiveLookX =
-    props.lookX !== undefined && props.facing === -1 ? -props.lookX : props.lookX;
+  const resolvedYaw =
+    props.lookYaw !== undefined ? props.lookYaw : props.facing === -1 ? -0.75 : 0.65;
 
   useLayoutEffect(() => {
     if (!pool || !hostRef.current) return;
@@ -446,8 +489,12 @@ export function RobotRiveActor(props: RobotRiveActorProps) {
         estopPressed: props.estopPressed,
         alert: props.alert,
         sleeping: props.sleeping,
-        lookX: effectiveLookX,
+        winking: props.winking,
+        lightIndex: props.lightIndex,
+        lookX: props.lookX,
         lookY: props.lookY,
+        lookYaw: resolvedYaw,
+        waterLevel: props.waterLevel,
       },
     });
     return () => {
@@ -462,8 +509,12 @@ export function RobotRiveActor(props: RobotRiveActorProps) {
       estopPressed: props.estopPressed,
       alert: props.alert,
       sleeping: props.sleeping,
-      lookX: effectiveLookX,
+      winking: props.winking,
+      lightIndex: props.lightIndex,
+      lookX: props.lookX,
       lookY: props.lookY,
+      lookYaw: resolvedYaw,
+      waterLevel: props.waterLevel,
     });
   }, [
     pool,
@@ -472,8 +523,12 @@ export function RobotRiveActor(props: RobotRiveActorProps) {
     props.estopPressed,
     props.alert,
     props.sleeping,
-    effectiveLookX,
+    props.winking,
+    props.lightIndex,
+    props.lookX,
     props.lookY,
+    resolvedYaw,
+    props.waterLevel,
   ]);
 
   useEffect(() => {
@@ -489,11 +544,5 @@ export function RobotRiveActor(props: RobotRiveActorProps) {
     return <>{props.fallback ?? null}</>;
   }
 
-  return (
-    <div
-      ref={hostRef}
-      className={`robot-rive-host ${props.className ?? ''}`}
-      style={props.facing === -1 ? { transform: 'scaleX(-1)' } : undefined}
-    />
-  );
+  return <div ref={hostRef} className={`robot-rive-host ${props.className ?? ''}`} />;
 }

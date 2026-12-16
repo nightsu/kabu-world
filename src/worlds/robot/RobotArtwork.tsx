@@ -1,8 +1,49 @@
-import type { FloorLevel, ObstacleKind, RobotModel, RobotPhase } from './model';
+import {
+  ROBOT_LIGHT_SWATCHES,
+  type FloorLevel,
+  type LightIndex,
+  type ObstacleKind,
+  type RobotModel,
+  type RobotPhase,
+} from './model';
 import type { RobotCruiseMode } from './cruiseEngine';
 
-/** The robot LED strip is a fixed friendly mint — the color-switch play was removed. */
-const MINT_STRIP = { hex: '#46c7b4', glow: '#88f3e3' } as const;
+/** Purely pictorial cyber-neon LED swatch icon for zero-literacy color cycling. */
+export function LightStripCyclerArt({ lightIndex }: { lightIndex: LightIndex }) {
+  const active = ROBOT_LIGHT_SWATCHES[lightIndex] ?? ROBOT_LIGHT_SWATCHES[0]!;
+  return (
+    <svg viewBox="0 0 48 48" fill="none" aria-hidden="true">
+      <circle cx="24" cy="24" r="19" fill="#223530" stroke={active.hex} strokeWidth="2.8" />
+      <rect
+        x="11"
+        y="20"
+        width="26"
+        height="8"
+        rx="4"
+        fill={active.glow}
+        stroke={active.hex}
+        strokeWidth="1.8"
+      />
+      {ROBOT_LIGHT_SWATCHES.map((swatch, i) => {
+        const angle = -Math.PI / 2 + (i * Math.PI) / 2;
+        const cx = 24 + Math.cos(angle) * 13.5;
+        const cy = 24 + Math.sin(angle) * 13.5;
+        const isCurrent = swatch.index === lightIndex;
+        return (
+          <circle
+            key={swatch.index}
+            cx={cx}
+            cy={cy}
+            r={isCurrent ? 3.8 : 2.5}
+            fill={swatch.hex}
+            stroke={isCurrent ? '#ffffff' : 'none'}
+            strokeWidth={isCurrent ? 1.4 : 0}
+          />
+        );
+      })}
+    </svg>
+  );
+}
 
 /** Loading curtain over a robot stage until its Rive actor is ready (mirrors the picnic stage-loading). */
 export function RobotStageLoading({ hidden }: { hidden: boolean }) {
@@ -544,8 +585,8 @@ export function MallBackdropSvg({
         </linearGradient>
       </defs>
 
-      {/* Upper Atrium Wall & Curved Glass Skylight / Beams */}
-      <rect width="1200" height="248" fill="url(#mall-sky-dome)" />
+      {/* Upper Atrium Wall & Curved Glass Skylight / Beams (95cm toddler eye-level horizon at y=224!) */}
+      <rect width="1200" height="226" fill="url(#mall-sky-dome)" />
       {isFirstFloor ? (
         <>
           <rect x="0" y="0" width="1200" height="28" fill="#dfe9e1" />
@@ -577,436 +618,453 @@ export function MallBackdropSvg({
         </>
       )}
 
-      {/* LEFT STOREFRONT: 1F Warm Bakery Cafe vs 2F Conveyor-Belt Sushi Restaurant */}
-      {isFirstFloor ? (
-        <g>
-          <rect
-            x="34"
-            y="78"
-            width="342"
-            height="168"
-            rx="14"
-            fill="#faf4e8"
-            stroke="#8da694"
-            strokeWidth="3"
-          />
-          <rect x="34" y="78" width="342" height="32" rx="10" fill="#78b39a" />
-          {/* Bakery awning scallops */}
-          {[50, 100, 150, 200, 250, 300].map((x, idx) => (
-            <path
-              key={x}
-              d={`M${x} 110 H${x + 44} V124 Q${x + 22} 131 ${x} 124 Z`}
-              fill={idx % 2 === 0 ? '#97cbb4' : '#fff8eb'}
-              stroke="#679782"
-              strokeWidth="1.4"
-            />
-          ))}
-          <rect x="148" y="83" width="114" height="22" rx="8" fill="#fffaf0" />
-          {/* Little croissant & cup icon on bakery signboard */}
-          <path d="M174 97 Q184 87 194 97 Q184 99 174 97 Z" fill="#e6a95c" />
-          <rect x="214" y="89" width="14" height="11" rx="3" fill="#89b8a3" />
-          <circle cx="230" cy="94" r="3" stroke="#89b8a3" strokeWidth="1.8" />
-
-          {/* Warm glass bakery window */}
-          <rect
-            x="56"
-            y="134"
-            width="298"
-            height="98"
-            rx="8"
-            fill="#fff8ec"
-            stroke="#a7b7a8"
-            strokeWidth="2.4"
-          />
-          {/* Pastry display counter */}
-          <rect
-            x="68"
-            y="186"
-            width="160"
-            height="36"
-            rx="6"
-            fill="#e5c79e"
-            stroke="#a58258"
-            strokeWidth="1.8"
-          />
-          <rect
-            x="76"
-            y="160"
-            width="144"
-            height="26"
-            rx="5"
-            fill="#e8f5f6"
-            stroke="#9ec0c4"
-            strokeWidth="1.6"
-          />
-          {/* Croissants & strawberry shortcake */}
-          <ellipse cx="108" cy="179" rx="14" ry="7" fill="#e8a85a" />
-          <ellipse cx="148" cy="179" rx="13" ry="7" fill="#f3c674" />
-          <rect
-            x="178"
-            y="170"
-            width="22"
-            height="14"
-            rx="4"
-            fill="#fff3e6"
-            stroke="#d9a68b"
-            strokeWidth="1.4"
-          />
-          <circle cx="189" cy="168" r="4" fill="#ea696e" />
-          {/* Cozy cafe round table + 2 chairs */}
-          <rect x="284" y="194" width="6" height="30" rx="2" fill="#9e7b56" />
-          <ellipse
-            cx="287"
-            cy="194"
-            rx="28"
-            ry="6"
-            fill="#dfb98d"
-            stroke="#9e7b56"
-            strokeWidth="1.6"
-          />
-          <circle cx="277" cy="186" r="5" fill="#fffdf6" stroke="#85a898" strokeWidth="1.5" />
-          <circle cx="298" cy="186" r="5" fill="#fffdf6" stroke="#85a898" strokeWidth="1.5" />
-        </g>
-      ) : (
-        <g>
-          {/* Warm Japanese wood storefront frame */}
-          <rect
-            x="34"
-            y="78"
-            width="342"
-            height="168"
-            rx="14"
-            fill="#fbf5e8"
-            stroke="#9d7b5c"
-            strokeWidth="3"
-          />
-          {/* Red-and-cream Japanese signboard header */}
-          <rect x="34" y="78" width="342" height="32" rx="10" fill="#d9534f" />
-          {/* Cute sushi & fish icon plaque in center of signboard */}
-          <rect x="148" y="83" width="114" height="22" rx="8" fill="#fff9ee" />
-          <ellipse
-            cx="182"
-            cy="95"
-            rx="12"
-            ry="5.5"
-            fill="#ffffff"
-            stroke="#d1c2ac"
-            strokeWidth="1.2"
-          />
-          <path d="M172 93 Q182 86 192 93 Z" fill="#f3865c" />
-          <ellipse
-            cx="222"
-            cy="95"
-            rx="11"
-            ry="5.5"
-            fill="#ffffff"
-            stroke="#d1c2ac"
-            strokeWidth="1.2"
-          />
-          <rect x="214" y="88" width="16" height="6" rx="2" fill="#f6d15b" />
-          <rect x="220" y="88" width="4" height="7" fill="#3a4c44" />
-
-          {/* Classic Japanese noren curtain flaps */}
-          {[52, 102, 152, 202, 252, 302].map((x, idx) => (
-            <path
-              key={x}
-              d={`M${x} 110 H${x + 42} V130 Q${x + 21} 135 ${x} 130 Z`}
-              fill={idx % 2 === 0 ? '#e3645b' : '#fff7ea'}
-              stroke="#b5594f"
-              strokeWidth="1.5"
-            />
-          ))}
-
-          {/* Large glass dining window showing conveyor belt + colorful sushi plates */}
-          <rect
-            x="56"
-            y="138"
-            width="298"
-            height="92"
-            rx="8"
-            fill="#eef6f4"
-            stroke="#b39a7d"
-            strokeWidth="2.4"
-          />
-          {/* Warm wooden counter & conveyor track */}
-          <rect
-            x="64"
-            y="196"
-            width="282"
-            height="14"
-            rx="5"
-            fill="#d8b58a"
-            stroke="#9e7b54"
-            strokeWidth="1.8"
-          />
-          <line
-            x1="72"
-            y1="203"
-            x2="338"
-            y2="203"
-            stroke="#fff2db"
-            strokeWidth="2.2"
-            strokeDasharray="10 8"
-          />
-          {/* Plate 1: Salmon nigiri on red plate */}
-          <g transform="translate(108 192)">
-            <ellipse cx="0" cy="3" rx="20" ry="5" fill="#e66b63" />
-            <rect x="-12" y="-7" width="24" height="9" rx="4.5" fill="#ffffff" />
-            <path d="M-13 -4 Q0 -13 13 -4 Z" fill="#f5895e" />
-          </g>
-          {/* Plate 2: Tamago sushi on yellow plate */}
-          <g transform="translate(178 192)">
-            <ellipse cx="0" cy="3" rx="20" ry="5" fill="#f5c953" />
-            <rect x="-11" y="-8" width="22" height="10" rx="3" fill="#ffe173" />
-            <rect x="-3" y="-8" width="6" height="11" fill="#3b4d44" />
-          </g>
-          {/* Plate 3: Shrimp / tuna sushi on sky-blue plate */}
-          <g transform="translate(248 192)">
-            <ellipse cx="0" cy="3" rx="20" ry="5" fill="#70bcd1" />
-            <rect x="-11" y="-7" width="22" height="9" rx="4" fill="#ffffff" />
-            <path d="M-12 -3 Q0 -12 12 -3 Z" fill="#eb6e76" />
-          </g>
-          {/* Green matcha tea cup */}
-          <g transform="translate(310 189)">
+      {/* Upper Architecture shifted up -22px so shops, elevator & ficus pots sit flush on the y=224 toddler horizon! */}
+      <g transform="translate(0 -22)">
+        {/* LEFT STOREFRONT: 1F Warm Bakery Cafe vs 2F Conveyor-Belt Sushi Restaurant */}
+        {isFirstFloor ? (
+          <g>
             <rect
-              x="-9"
-              y="-9"
-              width="18"
-              height="17"
-              rx="4"
-              fill="#9bc797"
-              stroke="#597d56"
-              strokeWidth="1.6"
+              x="34"
+              y="78"
+              width="342"
+              height="168"
+              rx="14"
+              fill="#faf4e8"
+              stroke="#8da694"
+              strokeWidth="3"
             />
-            <ellipse cx="0" cy="-9" rx="9" ry="3" fill="#7cad78" />
-          </g>
-        </g>
-      )}
-
-      {/* CENTER: Sightseeing Elevator Doors (1F or 2F) */}
-      <g>
-        <rect
-          x="488"
-          y="70"
-          width="224"
-          height="178"
-          rx="16"
-          fill="#dcebf0"
-          stroke="#6f919c"
-          strokeWidth="3.5"
-        />
-        <rect x="556" y="80" width="88" height="32" rx="9" fill="#273a36" />
-        <g transform="translate(600 96) scale(0.8)">
-          <FloorPictogramGraphic floor={resolvedFloor} />
-        </g>
-        <rect
-          x="506"
-          y="118"
-          width="91"
-          height="128"
-          rx="4"
-          fill="#eef7f9"
-          stroke="#85a6b0"
-          strokeWidth="2.4"
-        />
-        <rect
-          x="603"
-          y="118"
-          width="91"
-          height="128"
-          rx="4"
-          fill="#eef7f9"
-          stroke="#85a6b0"
-          strokeWidth="2.4"
-        />
-        <path
-          d="M522 134 L574 186"
-          stroke="#ffffff"
-          strokeWidth="6"
-          strokeLinecap="round"
-          opacity="0.65"
-        />
-        <path
-          d="M620 134 L672 186"
-          stroke="#ffffff"
-          strokeWidth="6"
-          strokeLinecap="round"
-          opacity="0.65"
-        />
-        <rect
-          x="722"
-          y="168"
-          width="18"
-          height="36"
-          rx="6"
-          fill="#f4f3ea"
-          stroke="#7d958e"
-          strokeWidth="2"
-        />
-        <circle cx="731" cy="180" r="3.4" fill={isFirstFloor ? '#c3d2cb' : '#63cbb3'} />
-        <circle cx="731" cy="193" r="3.4" fill={isFirstFloor ? '#63cbb3' : '#c3d2cb'} />
-      </g>
-
-      {/* RIGHT STOREFRONT: 1F Sunny Glass Lobby Entrance & Flowers vs 2F Colorful Brick Toy Shop */}
-      {isFirstFloor ? (
-        <g>
-          <rect
-            x="824"
-            y="78"
-            width="342"
-            height="168"
-            rx="14"
-            fill="#f2f8f5"
-            stroke="#7ca6b2"
-            strokeWidth="3"
-          />
-          <rect x="824" y="78" width="342" height="30" rx="10" fill="#77b1bf" />
-          {/* Sunny outdoor garden glimpsed through tall glass entrance doors */}
-          <rect
-            x="848"
-            y="116"
-            width="210"
-            height="128"
-            rx="8"
-            fill="#d9eff7"
-            stroke="#8cb4c0"
-            strokeWidth="2.4"
-          />
-          <circle cx="905" cy="144" r="14" fill="#ffe485" />
-          <ellipse cx="952" cy="222" rx="95" ry="22" fill="#a8d59b" />
-          <circle cx="912" cy="196" r="22" fill="#89be7f" />
-          <circle cx="998" cy="192" r="24" fill="#7cb273" />
-          <line x1="953" y1="116" x2="953" y2="244" stroke="#8cb4c0" strokeWidth="2.6" />
-          <path
-            d="M876 138 L924 192"
-            stroke="#ffffff"
-            strokeWidth="6"
-            strokeLinecap="round"
-            opacity="0.55"
-          />
-          <path
-            d="M976 138 L1024 192"
-            stroke="#ffffff"
-            strokeWidth="6"
-            strokeLinecap="round"
-            opacity="0.55"
-          />
-          {/* Lobby welcome flower stand + information kiosk */}
-          <rect
-            x="1076"
-            y="164"
-            width="68"
-            height="80"
-            rx="10"
-            fill="#f9efe0"
-            stroke="#a68a6a"
-            strokeWidth="2.2"
-          />
-          <rect x="1086" y="176" width="48" height="24" rx="5" fill="#74b9a9" />
-          <circle cx="1098" cy="154" r="10" fill="#f59b99" />
-          <circle cx="1114" cy="150" r="11" fill="#ffd970" />
-          <circle cx="1128" cy="155" r="9" fill="#9ad1a3" />
-        </g>
-      ) : (
-        <g>
-          <rect
-            x="824"
-            y="78"
-            width="342"
-            height="168"
-            rx="14"
-            fill="#fffdf4"
-            stroke="#d6a738"
-            strokeWidth="3"
-          />
-          {/* Cheerful yellow-and-red brick storefront header */}
-          <rect x="824" y="78" width="342" height="36" rx="10" fill="#f7cf48" />
-          {/* Colorful studded brick blocks along header */}
-          {[
-            { x: 844, fill: '#e65b53' },
-            { x: 904, fill: '#4e9be0' },
-            { x: 964, fill: '#57b875' },
-            { x: 1024, fill: '#e65b53' },
-            { x: 1084, fill: '#4e9be0' },
-          ].map((b) => (
-            <g key={b.x}>
-              <rect x={b.x + 8} y="82" width="10" height="5" rx="2" fill={b.fill} />
-              <rect x={b.x + 28} y="82" width="10" height="5" rx="2" fill={b.fill} />
-              <rect
-                x={b.x}
-                y="86"
-                width="46"
-                height="22"
-                rx="4"
-                fill={b.fill}
-                stroke="#ffffff99"
+            <rect x="34" y="78" width="342" height="32" rx="10" fill="#78b39a" />
+            {/* Bakery awning scallops */}
+            {[50, 100, 150, 200, 250, 300].map((x, idx) => (
+              <path
+                key={x}
+                d={`M${x} 110 H${x + 44} V124 Q${x + 22} 131 ${x} 124 Z`}
+                fill={idx % 2 === 0 ? '#97cbb4' : '#fff8eb'}
+                stroke="#679782"
                 strokeWidth="1.4"
               />
+            ))}
+            <rect x="148" y="83" width="114" height="22" rx="8" fill="#fffaf0" />
+            {/* Little croissant & cup icon on bakery signboard */}
+            <path d="M174 97 Q184 87 194 97 Q184 99 174 97 Z" fill="#e6a95c" />
+            <rect x="214" y="89" width="14" height="11" rx="3" fill="#89b8a3" />
+            <circle cx="230" cy="94" r="3" stroke="#89b8a3" strokeWidth="1.8" />
+
+            {/* Warm glass bakery window */}
+            <rect
+              x="56"
+              y="134"
+              width="298"
+              height="98"
+              rx="8"
+              fill="#fff8ec"
+              stroke="#a7b7a8"
+              strokeWidth="2.4"
+            />
+            {/* Pastry display counter */}
+            <rect
+              x="68"
+              y="186"
+              width="160"
+              height="36"
+              rx="6"
+              fill="#e5c79e"
+              stroke="#a58258"
+              strokeWidth="1.8"
+            />
+            <rect
+              x="76"
+              y="160"
+              width="144"
+              height="26"
+              rx="5"
+              fill="#e8f5f6"
+              stroke="#9ec0c4"
+              strokeWidth="1.6"
+            />
+            {/* Croissants & strawberry shortcake */}
+            <ellipse cx="108" cy="179" rx="14" ry="7" fill="#e8a85a" />
+            <ellipse cx="148" cy="179" rx="13" ry="7" fill="#f3c674" />
+            <rect
+              x="178"
+              y="170"
+              width="22"
+              height="14"
+              rx="4"
+              fill="#fff3e6"
+              stroke="#d9a68b"
+              strokeWidth="1.4"
+            />
+            <circle cx="189" cy="168" r="4" fill="#ea696e" />
+            {/* Cozy cafe round table + 2 chairs */}
+            <rect x="284" y="194" width="6" height="30" rx="2" fill="#9e7b56" />
+            <ellipse
+              cx="287"
+              cy="194"
+              rx="28"
+              ry="6"
+              fill="#dfb98d"
+              stroke="#9e7b56"
+              strokeWidth="1.6"
+            />
+            <circle cx="277" cy="186" r="5" fill="#fffdf6" stroke="#85a898" strokeWidth="1.5" />
+            <circle cx="298" cy="186" r="5" fill="#fffdf6" stroke="#85a898" strokeWidth="1.5" />
+          </g>
+        ) : (
+          <g>
+            {/* Warm Japanese wood storefront frame */}
+            <rect
+              x="34"
+              y="78"
+              width="342"
+              height="168"
+              rx="14"
+              fill="#fbf5e8"
+              stroke="#9d7b5c"
+              strokeWidth="3"
+            />
+            {/* Red-and-cream Japanese signboard header */}
+            <rect x="34" y="78" width="342" height="32" rx="10" fill="#d9534f" />
+            {/* Cute sushi & fish icon plaque in center of signboard */}
+            <rect x="148" y="83" width="114" height="22" rx="8" fill="#fff9ee" />
+            <ellipse
+              cx="182"
+              cy="95"
+              rx="12"
+              ry="5.5"
+              fill="#ffffff"
+              stroke="#d1c2ac"
+              strokeWidth="1.2"
+            />
+            <path d="M172 93 Q182 86 192 93 Z" fill="#f3865c" />
+            <ellipse
+              cx="222"
+              cy="95"
+              rx="11"
+              ry="5.5"
+              fill="#ffffff"
+              stroke="#d1c2ac"
+              strokeWidth="1.2"
+            />
+            <rect x="214" y="88" width="16" height="6" rx="2" fill="#f6d15b" />
+            <rect x="220" y="88" width="4" height="7" fill="#3a4c44" />
+
+            {/* Classic Japanese noren curtain flaps */}
+            {[52, 102, 152, 202, 252, 302].map((x, idx) => (
+              <path
+                key={x}
+                d={`M${x} 110 H${x + 42} V130 Q${x + 21} 135 ${x} 130 Z`}
+                fill={idx % 2 === 0 ? '#e3645b' : '#fff7ea'}
+                stroke="#b5594f"
+                strokeWidth="1.5"
+              />
+            ))}
+
+            {/* Large glass dining window showing conveyor belt + colorful sushi plates */}
+            <rect
+              x="56"
+              y="138"
+              width="298"
+              height="92"
+              rx="8"
+              fill="#eef6f4"
+              stroke="#b39a7d"
+              strokeWidth="2.4"
+            />
+            {/* Warm wooden counter & conveyor track */}
+            <rect
+              x="64"
+              y="196"
+              width="282"
+              height="14"
+              rx="5"
+              fill="#d8b58a"
+              stroke="#9e7b54"
+              strokeWidth="1.8"
+            />
+            <line
+              x1="72"
+              y1="203"
+              x2="338"
+              y2="203"
+              stroke="#fff2db"
+              strokeWidth="2.2"
+              strokeDasharray="10 8"
+            />
+            {/* Plate 1: Salmon nigiri on red plate */}
+            <g transform="translate(108 192)">
+              <ellipse cx="0" cy="3" rx="20" ry="5" fill="#e66b63" />
+              <rect x="-12" y="-7" width="24" height="9" rx="4.5" fill="#ffffff" />
+              <path d="M-13 -4 Q0 -13 13 -4 Z" fill="#f5895e" />
             </g>
-          ))}
+            {/* Plate 2: Tamago sushi on yellow plate */}
+            <g transform="translate(178 192)">
+              <ellipse cx="0" cy="3" rx="20" ry="5" fill="#f5c953" />
+              <rect x="-11" y="-8" width="22" height="10" rx="3" fill="#ffe173" />
+              <rect x="-3" y="-8" width="6" height="11" fill="#3b4d44" />
+            </g>
+            {/* Plate 3: Shrimp / tuna sushi on sky-blue plate */}
+            <g transform="translate(248 192)">
+              <ellipse cx="0" cy="3" rx="20" ry="5" fill="#70bcd1" />
+              <rect x="-11" y="-7" width="22" height="9" rx="4" fill="#ffffff" />
+              <path d="M-12 -3 Q0 -12 12 -3 Z" fill="#eb6e76" />
+            </g>
+            {/* Green matcha tea cup */}
+            <g transform="translate(310 189)">
+              <rect
+                x="-9"
+                y="-9"
+                width="18"
+                height="17"
+                rx="4"
+                fill="#9bc797"
+                stroke="#597d56"
+                strokeWidth="1.6"
+              />
+              <ellipse cx="0" cy="-9" rx="9" ry="3" fill="#7cad78" />
+            </g>
+          </g>
+        )}
 
-          {/* Bright toy display window */}
+        {/* CENTER: Sightseeing Elevator Doors (1F or 2F) */}
+        <g>
           <rect
-            x="846"
-            y="126"
-            width="298"
-            height="104"
-            rx="8"
+            x="488"
+            y="70"
+            width="224"
+            height="178"
+            rx="16"
+            fill="#dcebf0"
+            stroke="#6f919c"
+            strokeWidth="3.5"
+          />
+          <rect x="556" y="80" width="88" height="32" rx="9" fill="#273a36" />
+          <g transform="translate(600 96) scale(0.8)">
+            <FloorPictogramGraphic floor={resolvedFloor} />
+          </g>
+          <rect
+            x="506"
+            y="118"
+            width="91"
+            height="128"
+            rx="4"
             fill="#eef7f9"
-            stroke="#8fb2bd"
+            stroke="#85a6b0"
             strokeWidth="2.4"
           />
-          {/* Left display: colorful brick castle tower */}
-          <g transform="translate(874 152)">
-            <rect x="6" y="42" width="54" height="26" rx="3" fill="#4e9be0" />
-            <rect x="14" y="20" width="38" height="22" rx="3" fill="#f7cf48" />
-            <rect x="22" y="4" width="22" height="16" rx="3" fill="#e65b53" />
-            <rect x="26" y="0" width="6" height="4" rx="1.5" fill="#e65b53" />
-            <rect x="35" y="0" width="6" height="4" rx="1.5" fill="#e65b53" />
-          </g>
-          {/* Center display: brick toy car */}
-          <g transform="translate(972 184)">
-            <rect x="0" y="14" width="56" height="18" rx="4" fill="#e65b53" />
-            <rect x="12" y="2" width="30" height="14" rx="3" fill="#f7cf48" />
-            <circle cx="14" cy="34" r="6" fill="#3a4c45" />
-            <circle cx="42" cy="34" r="6" fill="#3a4c45" />
-          </g>
-          {/* Right display: brick wall shelves */}
-          <g transform="translate(1056 144)">
-            <rect x="0" y="0" width="64" height="18" rx="3" fill="#57b875" />
-            <rect x="8" y="22" width="52" height="18" rx="3" fill="#f59a47" />
-            <rect x="2" y="44" width="60" height="18" rx="3" fill="#4e9be0" />
-            <rect x="12" y="66" width="44" height="12" rx="3" fill="#e65b53" />
-          </g>
-        </g>
-      )}
-
-      {/* Indoor Potted Ficus Trees */}
-      {[426, 774].map((cx) => (
-        <g key={cx}>
+          <rect
+            x="603"
+            y="118"
+            width="91"
+            height="128"
+            rx="4"
+            fill="#eef7f9"
+            stroke="#85a6b0"
+            strokeWidth="2.4"
+          />
           <path
-            d={`M${cx - 18} 214 H${cx + 18} L${cx + 13} 246 H${cx - 13} Z`}
-            fill="#e3be9c"
-            stroke="#85654c"
-            strokeWidth="2.4"
+            d="M522 134 L574 186"
+            stroke="#ffffff"
+            strokeWidth="6"
+            strokeLinecap="round"
+            opacity="0.65"
           />
-          <circle cx={cx} cy="186" r="24" fill="#9ec595" stroke="#557750" strokeWidth="2.6" />
-          <circle cx={cx - 14} cy="198" r="15" fill="#b2d4a7" stroke="#557750" strokeWidth="2.4" />
-          <circle cx={cx + 15} cy="196" r="16" fill="#8eb986" stroke="#557750" strokeWidth="2.4" />
+          <path
+            d="M620 134 L672 186"
+            stroke="#ffffff"
+            strokeWidth="6"
+            strokeLinecap="round"
+            opacity="0.65"
+          />
+          <rect
+            x="722"
+            y="168"
+            width="18"
+            height="36"
+            rx="6"
+            fill="#f4f3ea"
+            stroke="#7d958e"
+            strokeWidth="2"
+          />
+          <circle cx="731" cy="180" r="3.4" fill={isFirstFloor ? '#c3d2cb' : '#63cbb3'} />
+          <circle cx="731" cy="193" r="3.4" fill={isFirstFloor ? '#63cbb3' : '#c3d2cb'} />
         </g>
-      ))}
 
-      {/* Polished 2.5D Perspective Mall Floor + Skylight Sunbeams */}
-      <rect y="246" width="1200" height="274" fill="url(#mall-gloss-floor)" />
-      <line x1="0" y1="247" x2="1200" y2="247" stroke="#a6bfb3" strokeWidth="3.5" />
+        {/* RIGHT STOREFRONT: 1F Sunny Glass Lobby Entrance & Flowers vs 2F Colorful Brick Toy Shop */}
+        {isFirstFloor ? (
+          <g>
+            <rect
+              x="824"
+              y="78"
+              width="342"
+              height="168"
+              rx="14"
+              fill="#f2f8f5"
+              stroke="#7ca6b2"
+              strokeWidth="3"
+            />
+            <rect x="824" y="78" width="342" height="30" rx="10" fill="#77b1bf" />
+            {/* Sunny outdoor garden glimpsed through tall glass entrance doors */}
+            <rect
+              x="848"
+              y="116"
+              width="210"
+              height="128"
+              rx="8"
+              fill="#d9eff7"
+              stroke="#8cb4c0"
+              strokeWidth="2.4"
+            />
+            <circle cx="905" cy="144" r="14" fill="#ffe485" />
+            <ellipse cx="952" cy="222" rx="95" ry="22" fill="#a8d59b" />
+            <circle cx="912" cy="196" r="22" fill="#89be7f" />
+            <circle cx="998" cy="192" r="24" fill="#7cb273" />
+            <line x1="953" y1="116" x2="953" y2="244" stroke="#8cb4c0" strokeWidth="2.6" />
+            <path
+              d="M876 138 L924 192"
+              stroke="#ffffff"
+              strokeWidth="6"
+              strokeLinecap="round"
+              opacity="0.55"
+            />
+            <path
+              d="M976 138 L1024 192"
+              stroke="#ffffff"
+              strokeWidth="6"
+              strokeLinecap="round"
+              opacity="0.55"
+            />
+            {/* Lobby welcome flower stand + information kiosk */}
+            <rect
+              x="1076"
+              y="164"
+              width="68"
+              height="80"
+              rx="10"
+              fill="#f9efe0"
+              stroke="#a68a6a"
+              strokeWidth="2.2"
+            />
+            <rect x="1086" y="176" width="48" height="24" rx="5" fill="#74b9a9" />
+            <circle cx="1098" cy="154" r="10" fill="#f59b99" />
+            <circle cx="1114" cy="150" r="11" fill="#ffd970" />
+            <circle cx="1128" cy="155" r="9" fill="#9ad1a3" />
+          </g>
+        ) : (
+          <g>
+            <rect
+              x="824"
+              y="78"
+              width="342"
+              height="168"
+              rx="14"
+              fill="#fffdf4"
+              stroke="#d6a738"
+              strokeWidth="3"
+            />
+            {/* Cheerful yellow-and-red brick storefront header */}
+            <rect x="824" y="78" width="342" height="36" rx="10" fill="#f7cf48" />
+            {/* Colorful studded brick blocks along header */}
+            {[
+              { x: 844, fill: '#e65b53' },
+              { x: 904, fill: '#4e9be0' },
+              { x: 964, fill: '#57b875' },
+              { x: 1024, fill: '#e65b53' },
+              { x: 1084, fill: '#4e9be0' },
+            ].map((b) => (
+              <g key={b.x}>
+                <rect x={b.x + 8} y="82" width="10" height="5" rx="2" fill={b.fill} />
+                <rect x={b.x + 28} y="82" width="10" height="5" rx="2" fill={b.fill} />
+                <rect
+                  x={b.x}
+                  y="86"
+                  width="46"
+                  height="22"
+                  rx="4"
+                  fill={b.fill}
+                  stroke="#ffffff99"
+                  strokeWidth="1.4"
+                />
+              </g>
+            ))}
 
-      {[296, 356, 428].map((y) => (
+            {/* Bright toy display window */}
+            <rect
+              x="846"
+              y="126"
+              width="298"
+              height="104"
+              rx="8"
+              fill="#eef7f9"
+              stroke="#8fb2bd"
+              strokeWidth="2.4"
+            />
+            {/* Left display: colorful brick castle tower */}
+            <g transform="translate(874 152)">
+              <rect x="6" y="42" width="54" height="26" rx="3" fill="#4e9be0" />
+              <rect x="14" y="20" width="38" height="22" rx="3" fill="#f7cf48" />
+              <rect x="22" y="4" width="22" height="16" rx="3" fill="#e65b53" />
+              <rect x="26" y="0" width="6" height="4" rx="1.5" fill="#e65b53" />
+              <rect x="35" y="0" width="6" height="4" rx="1.5" fill="#e65b53" />
+            </g>
+            {/* Center display: brick toy car */}
+            <g transform="translate(972 184)">
+              <rect x="0" y="14" width="56" height="18" rx="4" fill="#e65b53" />
+              <rect x="12" y="2" width="30" height="14" rx="3" fill="#f7cf48" />
+              <circle cx="14" cy="34" r="6" fill="#3a4c45" />
+              <circle cx="42" cy="34" r="6" fill="#3a4c45" />
+            </g>
+            {/* Right display: brick wall shelves */}
+            <g transform="translate(1056 144)">
+              <rect x="0" y="0" width="64" height="18" rx="3" fill="#57b875" />
+              <rect x="8" y="22" width="52" height="18" rx="3" fill="#f59a47" />
+              <rect x="2" y="44" width="60" height="18" rx="3" fill="#4e9be0" />
+              <rect x="12" y="66" width="44" height="12" rx="3" fill="#e65b53" />
+            </g>
+          </g>
+        )}
+
+        {/* Indoor Potted Ficus Trees */}
+        {[426, 774].map((cx) => (
+          <g key={cx}>
+            <path
+              d={`M${cx - 18} 214 H${cx + 18} L${cx + 13} 246 H${cx - 13} Z`}
+              fill="#e3be9c"
+              stroke="#85654c"
+              strokeWidth="2.4"
+            />
+            <circle cx={cx} cy="186" r="24" fill="#9ec595" stroke="#557750" strokeWidth="2.6" />
+            <circle
+              cx={cx - 14}
+              cy="198"
+              r="15"
+              fill="#b2d4a7"
+              stroke="#557750"
+              strokeWidth="2.4"
+            />
+            <circle
+              cx={cx + 15}
+              cy="196"
+              r="16"
+              fill="#8eb986"
+              stroke="#557750"
+              strokeWidth="2.4"
+            />
+          </g>
+        ))}
+      </g>
+
+      {/* Polished 2.5D Perspective Mall Floor + 95cm Toddler Eye-Level Horizon */}
+      <rect y="224" width="1200" height="296" fill="url(#mall-gloss-floor)" />
+      <line x1="0" y1="225" x2="1200" y2="225" stroke="#a6bfb3" strokeWidth="3.5" />
+
+      {[276, 342, 424].map((y) => (
         <line key={y} x1="0" y1={y} x2="1200" y2={y} stroke="#c1d5ca" strokeWidth="1.6" />
       ))}
-      {[-120, 120, 360, 600, 840, 1080, 1320].map((bx, i) => {
+      {[-140, 110, 355, 600, 845, 1090, 1340].map((bx, i) => {
         const tx = 140 + i * 153;
         return (
-          <line key={bx} x1={tx} y1="247" x2={bx} y2="520" stroke="#c3d7cc" strokeWidth="1.5" />
+          <line key={bx} x1={tx} y1="225" x2={bx} y2="520" stroke="#c3d7cc" strokeWidth="1.5" />
         );
       })}
 
@@ -1172,6 +1230,7 @@ export function PuduRobotArt({
   brushAngle = 0,
   mode = 'cruising',
   waterLevel = 0.85,
+  lightIndex = 0,
   showRadar = false,
   facing = 1,
   estopPressed = false,
@@ -1185,6 +1244,7 @@ export function PuduRobotArt({
   brushAngle?: number;
   mode?: RobotCruiseMode;
   waterLevel?: number;
+  lightIndex?: LightIndex;
   showRadar?: boolean;
   facing?: number;
   estopPressed?: boolean;
@@ -1193,22 +1253,22 @@ export function PuduRobotArt({
   lookY?: number;
   className?: string;
 }) {
-  const palette = MINT_STRIP;
+  const palette = ROBOT_LIGHT_SWATCHES[lightIndex] ?? ROBOT_LIGHT_SWATCHES[0]!;
   const isYielding = mode === 'braking' || mode === 'warning';
   const isStopped = paused || mode === 'paused' || estopPressed;
   const stripColor = estopPressed
-    ? '#e65a4f'
+    ? '#f04d42'
     : isStopped
-      ? '#c9a646'
+      ? '#42c29e'
       : isYielding
-        ? '#f9bc3d'
+        ? '#ffb830'
         : palette.hex;
   const stripGlow = estopPressed
-    ? '#ff9d94'
+    ? '#ff9a92'
     : isStopped
-      ? '#f8e6a6'
+      ? '#9bebd4'
       : isYielding
-        ? '#ffe68a'
+        ? '#ffe396'
         : palette.glow;
   const clampedWater = Math.max(0.05, Math.min(1, waterLevel));
 
@@ -1425,6 +1485,7 @@ export function WorkstationArt({
   cleanTankLevel = 0.72,
   dirtyTankLevel = 0.25,
   batteryBars = charging ? 4 : 2,
+  lightIndex = 0,
   className = '',
 }: {
   charging?: boolean;
@@ -1432,9 +1493,10 @@ export function WorkstationArt({
   cleanTankLevel?: number;
   dirtyTankLevel?: number;
   batteryBars?: number;
+  lightIndex?: LightIndex;
   className?: string;
 }) {
-  const palette = MINT_STRIP;
+  const palette = ROBOT_LIGHT_SWATCHES[lightIndex] ?? ROBOT_LIGHT_SWATCHES[0]!;
   const cleanH = Math.max(4, Math.min(44, Math.round(44 * cleanTankLevel)));
   const dirtyH = Math.max(4, Math.min(44, Math.round(44 * dirtyTankLevel)));
   return (

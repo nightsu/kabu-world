@@ -117,6 +117,16 @@ try {
     await page.waitForFunction(() =>
       window.playedAudio.some((src) => src.includes('/robot-wake') && !src.includes('wide')),
     );
+    // Cycle cyber-neon chassis light strip color in Phase 0
+    assert.equal(
+      await page.locator('.robot-light-cycler-btn').getAttribute('data-light-index'),
+      '0',
+    );
+    await page.locator('.robot-light-cycler-btn').click();
+    assert.equal(
+      await page.locator('.robot-light-cycler-btn').getAttribute('data-light-index'),
+      '1',
+    );
     await page.getByRole('button', { name: '选择小度' }).click();
     // Switching models must be instant with zero repeated loading curtain.
     assert.equal(
@@ -270,7 +280,7 @@ try {
       await page.getByRole('button', { name: '去一楼大厅' }).click();
       await page.getByRole('heading', { name: '一楼大厅巡航' }).waitFor();
     }
-    for (const name of ['绕圈扫', 'S 形扫', '来回扫']) {
+    for (const name of ['绕圈扫', 'S 形扫', '贴近巡航', '来回扫']) {
       await page.locator('.atrium-dock').getByRole('button', { name: '选择巡航路线' }).click();
       const cards = await page.locator('.patrol-cards').boundingBox();
       const dock = await page.locator('.atrium-dock').boundingBox();
@@ -283,6 +293,13 @@ try {
       await page.getByRole('button', { name, exact: true }).click();
       await page.locator('.patrol-preview').waitFor();
     }
+    // Verify tapping robot face screen triggers winking state in Rive
+    await page.locator('.arena-robot-btn .robot-hit-face').click({ force: true });
+    await page.locator('.arena-robot-btn[data-winking="true"]').waitFor();
+    // Verify cycling cyber-neon light strip in Atrium dock persists from Phase 0 (1 -> 2)
+    assert.equal(await page.locator('.atrium-light-btn').getAttribute('data-light-index'), '1');
+    await page.locator('.atrium-light-btn').click();
+    assert.equal(await page.locator('.atrium-light-btn').getAttribute('data-light-index'), '2');
     await assertSingleScreen(page, '.atrium-dock');
 
     await page.getByRole('button', { name: '让小朋友一起玩' }).click();
@@ -296,6 +313,12 @@ try {
     assert.ok(
       kidCanvasBox && kidCanvasBox.width > 40 && kidCanvasBox.height > 40,
       'KidRiveActor canvas renders at full non-zero stage dimensions',
+    );
+    const robotBox = await page.locator('.arena-robot-btn').boundingBox();
+    const kidBox = await page.locator('[data-kid-follower="true"]').boundingBox();
+    assert.ok(
+      robotBox && kidBox && robotBox.width > kidBox.width * 1.15,
+      `Commercial robot commands substantially wider stance than toddler (${JSON.stringify({ robotW: robotBox?.width, kidW: kidBox?.width })})`,
     );
     // Wait a couple of animation frames so MainSM's KidIdleBreathe layer has definitely run,
     // then verify the KidRiveActor canvas paints non-transparent pixels in BOTH upper-head and

@@ -25,8 +25,8 @@ export type SfxKind =
   | 'waterFill'
   | 'waterDrain'
   | 'chargeReady';
-const CLEANING_GAIN = 0.085;
-const CLEANING_GAIN_DURING_SPEECH = 0.022;
+const CLEANING_GAIN = 0.092;
+const CLEANING_GAIN_DURING_SPEECH = 0.024;
 
 export type AmbientMode = 'none' | 'sun' | 'rain' | 'robotHum';
 export type AircraftKind = 'airliner' | 'helicopter' | 'blimp';
@@ -156,17 +156,13 @@ export class SoundEffects {
             this.playBubble(audio, now + 0.04, 620, 920, 0.022);
             break;
           case 'radarBeep':
-            this.playBubble(audio, now, 880, 920, 0.024);
-            this.playBubble(audio, now + 0.11, 880, 940, 0.022);
+            this.playRadarProximityAlert(audio, now);
             break;
           case 'robotBrake':
-            this.playBubble(audio, now, 740, 520, 0.028);
-            this.playBubble(audio, now + 0.1, 660, 480, 0.022);
+            this.playRobotServoBrake(audio, now);
             break;
           case 'estopSlap':
-            this.playWoodTap(audio, now, 210, 0.09);
-            this.playBubble(audio, now + 0.02, 540, 290, 0.055);
-            this.playBubble(audio, now + 0.13, 390, 260, 0.035);
+            this.playEstopMushroomSlap(audio, now);
             break;
           case 'turnSignal':
             this.playWoodTap(audio, now, 620, 0.022);
@@ -354,6 +350,119 @@ export class SoundEffects {
     osc.stop(start + 0.24);
   }
 
+  /** Crisp dual-tone autonomous mall robot proximity alert chord. */
+  private playRadarProximityAlert(audio: AudioContext, start: number) {
+    const notes: Array<{ t: number; f1: number; f2: number; peak: number }> = [
+      { t: 0, f1: 783.99, f2: 1174.66, peak: 0.024 },
+      { t: 0.105, f1: 987.77, f2: 1479.98, peak: 0.026 },
+    ];
+    for (const n of notes) {
+      for (const [idx, freq] of [n.f1, n.f2].entries()) {
+        const osc = audio.createOscillator();
+        const gain = audio.createGain();
+        osc.type = idx === 0 ? 'triangle' : 'sine';
+        osc.frequency.setValueAtTime(freq, start + n.t);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.02, start + n.t + 0.075);
+        gain.gain.setValueAtTime(0.0006, start + n.t);
+        gain.gain.linearRampToValueAtTime(idx === 0 ? n.peak : n.peak * 0.62, start + n.t + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0006, start + n.t + 0.095);
+        osc.connect(gain);
+        gain.connect(audio.destination);
+        osc.start(start + n.t);
+        osc.stop(start + n.t + 0.105);
+      }
+    }
+  }
+
+  /** Authentic commercial scrubber servo deceleration down-sweep + soft pneumatic squeegee lift hiss. */
+  private playRobotServoBrake(audio: AudioContext, start: number) {
+    // 1. Dual-harmonic servo motor deceleration down-sweep
+    const servo = audio.createOscillator();
+    const servoSub = audio.createOscillator();
+    const servoFilter = audio.createBiquadFilter();
+    const servoGain = audio.createGain();
+
+    servo.type = 'triangle';
+    servo.frequency.setValueAtTime(420, start);
+    servo.frequency.exponentialRampToValueAtTime(118, start + 0.28);
+
+    servoSub.type = 'sine';
+    servoSub.frequency.setValueAtTime(210, start);
+    servoSub.frequency.exponentialRampToValueAtTime(64, start + 0.28);
+
+    servoFilter.type = 'lowpass';
+    servoFilter.frequency.setValueAtTime(1200, start);
+    servoFilter.frequency.exponentialRampToValueAtTime(280, start + 0.28);
+
+    servoGain.gain.setValueAtTime(0.0008, start);
+    servoGain.gain.linearRampToValueAtTime(0.042, start + 0.02);
+    servoGain.gain.exponentialRampToValueAtTime(0.0008, start + 0.31);
+
+    servo.connect(servoFilter);
+    servoSub.connect(servoFilter);
+    servoFilter.connect(servoGain);
+    servoGain.connect(audio.destination);
+    servo.start(start);
+    servoSub.start(start);
+    servo.stop(start + 0.33);
+    servoSub.stop(start + 0.33);
+
+    // 2. Soft pneumatic squeegee lift hiss
+    const hiss = audio.createBufferSource();
+    hiss.buffer = this.getNoiseBuffer(audio);
+    const bandpass = audio.createBiquadFilter();
+    bandpass.type = 'bandpass';
+    bandpass.frequency.setValueAtTime(2400, start + 0.05);
+    bandpass.frequency.exponentialRampToValueAtTime(1350, start + 0.24);
+    bandpass.Q.value = 1.8;
+    const hissGain = audio.createGain();
+    hissGain.gain.setValueAtTime(0.0006, start + 0.05);
+    hissGain.gain.linearRampToValueAtTime(0.022, start + 0.085);
+    hissGain.gain.exponentialRampToValueAtTime(0.0006, start + 0.25);
+    hiss.connect(bandpass);
+    bandpass.connect(hissGain);
+    hissGain.connect(audio.destination);
+    hiss.start(start + 0.05, Math.random() * 0.5, 0.22);
+  }
+
+  /** Chunky mechanical mushroom-switch click-thud + vacuum turbine spin-down sweep. */
+  private playEstopMushroomSlap(audio: AudioContext, start: number) {
+    // 1. Low mechanical housing thud + crisp detent click
+    this.playWoodTap(audio, start, 165, 0.085);
+    this.playShutterClick(audio, start + 0.006, 0.055);
+
+    // 2. Turbine & brush motor spin-down sweep
+    const turbine = audio.createOscillator();
+    const turbineHarm = audio.createOscillator();
+    const filter = audio.createBiquadFilter();
+    const gain = audio.createGain();
+
+    turbine.type = 'sawtooth';
+    turbine.frequency.setValueAtTime(360, start + 0.018);
+    turbine.frequency.exponentialRampToValueAtTime(72, start + 0.38);
+
+    turbineHarm.type = 'sine';
+    turbineHarm.frequency.setValueAtTime(540, start + 0.018);
+    turbineHarm.frequency.exponentialRampToValueAtTime(108, start + 0.38);
+
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(980, start + 0.018);
+    filter.frequency.exponentialRampToValueAtTime(190, start + 0.38);
+
+    gain.gain.setValueAtTime(0.0008, start + 0.018);
+    gain.gain.linearRampToValueAtTime(0.045, start + 0.04);
+    gain.gain.exponentialRampToValueAtTime(0.0008, start + 0.4);
+
+    turbine.connect(filter);
+    turbineHarm.connect(filter);
+    filter.connect(gain);
+    gain.connect(audio.destination);
+    turbine.start(start + 0.018);
+    turbineHarm.start(start + 0.018);
+    turbine.stop(start + 0.42);
+    turbineHarm.stop(start + 0.42);
+  }
+
   private playCloudPuff(audio: AudioContext, start: number) {
     const source = audio.createBufferSource();
     source.buffer = this.getNoiseBuffer(audio);
@@ -534,17 +643,25 @@ export class SoundEffects {
     };
   }
 
+  /**
+   * Rich commercial floor-scrubber turbine hum:
+   * Warm low-mid suction drone (110Hz / 165Hz / 330Hz) + gentle filtered airflow + rotary brush pulse.
+   */
   private startRobotHum(audio: AudioContext) {
     if (this.ambientSource) return;
     const noise = this.getNoiseBuffer(audio);
     if (!this.cleaningBuffer || this.cleaningBuffer.sampleRate !== audio.sampleRate) {
       const buffer = audio.createBuffer(1, noise.length, audio.sampleRate);
-      const brush = noise.getChannelData(0);
+      const airflow = noise.getChannelData(0);
       const mix = buffer.getChannelData(0);
       for (let i = 0; i < mix.length; i++) {
         const phase = (2 * Math.PI * i) / audio.sampleRate;
-        const motor = 0.18 * Math.sin(176 * phase) + 0.07 * Math.sin(352 * phase);
-        mix[i] = motor + brush[i]! * (0.83 + 0.18 * Math.cos(3 * phase));
+        const drone =
+          0.16 * Math.sin(110 * phase) +
+          0.14 * Math.sin(165 * phase) +
+          0.06 * Math.sin(330 * phase);
+        const brushSwish = 0.72 + 0.28 * Math.cos(4 * phase);
+        mix[i] = Math.max(-1, Math.min(1, drone + airflow[i]! * 0.78 * brushSwish));
       }
       this.cleaningBuffer = buffer;
     }
@@ -553,13 +670,14 @@ export class SoundEffects {
     source.loop = true;
     const filter = audio.createBiquadFilter();
     filter.type = 'lowpass';
-    filter.frequency.value = 2200;
+    filter.frequency.value = 1480;
+    filter.Q.value = 0.85;
     const gain = audio.createGain();
     const now = audio.currentTime;
     gain.gain.setValueAtTime(0, now);
     gain.gain.linearRampToValueAtTime(
       this.voiceDucked ? CLEANING_GAIN_DURING_SPEECH : CLEANING_GAIN,
-      now + 0.4,
+      now + 0.45,
     );
     source.connect(filter);
     filter.connect(gain);

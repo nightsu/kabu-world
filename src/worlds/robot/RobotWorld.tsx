@@ -177,6 +177,11 @@ export default function RobotWorld({
     speakLine(model === 'cc1' ? 'robot-select-cc1' : 'robot-select-mt1');
   }
 
+  function handleCycleLight() {
+    audio.chime();
+    dispatch({ type: 'CYCLE_LIGHT' });
+  }
+
   function handleWake() {
     audio.preload(ROBOT_PRELOAD_IDS.map((id) => modelVoice(id, state.model)));
     audio.playSfx('waterFill');
@@ -489,6 +494,7 @@ export default function RobotWorld({
                 state={state}
                 message={message}
                 onSelectModel={handleSelectModel}
+                onCycleLight={handleCycleLight}
                 onWake={handleWake}
                 onTogglePower={handleTogglePower}
               />
@@ -506,6 +512,7 @@ export default function RobotWorld({
                 message={message}
                 onToggleKidFollow={handleToggleKidFollow}
                 onSetKidFollow={handleSetKidFollow}
+                onCycleLight={handleCycleLight}
                 onArenaEvents={handleArenaEvents}
                 onTapRobotBody={handleTapRobotBody}
                 onToggleRobotPause={handleToggleRobotPause}

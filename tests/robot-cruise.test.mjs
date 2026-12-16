@@ -5,34 +5,39 @@ import {
   createInitialArena,
   dismissObstacle,
   getDepthScale,
+  getForegroundLoomFactor,
   spawnObstacleAhead,
   selectPatrolRoute,
   stepArena,
   summonRobotTo,
   toggleRobotPause,
+  triggerForegroundThrillPass,
 } from '../src/worlds/robot/cruiseEngine';
 
 describe('eye-level 2.5D robot cruise engine', () => {
-  it.each(['circle', 'wave'])('joins and resumes the %s route after yielding', (route) => {
-    const start = createInitialArena();
-    let arena = selectPatrolRoute(start, route);
-    expect(arena.robot.x).toBe(start.robot.x);
-    expect(arena.robot.y).toBe(start.robot.y);
-    arena = spawnObstacleAhead(arena, 'cart');
-    const events = new Set();
-    let completedLap = false;
-    for (let i = 0; i < 2000; i++) {
-      const previous = arena.robot.waypointIndex;
-      const step = stepArena(arena, 0.05);
-      arena = step.arena;
-      step.events.forEach((event) => events.add(event.type));
-      if (arena.robot.waypointIndex < previous) completedLap = true;
-    }
-    expect(events.has('brake')).toBe(true);
-    expect(events.has('detour')).toBe(true);
-    expect(arena.route).toBe(route);
-    expect(completedLap).toBe(true);
-  });
+  it.each(['circle', 'wave', 'thrill'])(
+    'joins and resumes the %s route after yielding',
+    (route) => {
+      const start = createInitialArena();
+      let arena = selectPatrolRoute(start, route);
+      expect(arena.robot.x).toBe(start.robot.x);
+      expect(arena.robot.y).toBe(start.robot.y);
+      arena = spawnObstacleAhead(arena, 'cart');
+      const events = new Set();
+      let completedLap = false;
+      for (let i = 0; i < 2000; i++) {
+        const previous = arena.robot.waypointIndex;
+        const step = stepArena(arena, 0.05);
+        arena = step.arena;
+        step.events.forEach((event) => events.add(event.type));
+        if (arena.robot.waypointIndex < previous) completedLap = true;
+      }
+      expect(events.has('brake')).toBe(true);
+      expect(events.has('detour')).toBe(true);
+      expect(arena.route).toBe(route);
+      expect(completedLap).toBe(true);
+    },
+  );
 
   it('slows down and steers gradually when called from behind', () => {
     let arena = createInitialArena();
@@ -89,8 +94,27 @@ describe('eye-level 2.5D robot cruise engine', () => {
     expect(dismissed.arena.robot.mode).toBe('cruising');
   });
 
-  it('scales actors larger in the foreground lane than in the background lane', () => {
-    expect(getDepthScale(FLOOR_BOUNDS.maxY)).toBeGreaterThan(getDepthScale(FLOOR_BOUNDS.minY));
+  it('scales actors dramatically (>2.1x depth looming) from background to foreground close-pass lane', () => {
+    const backScale = getDepthScale(FLOOR_BOUNDS.minY);
+    const frontScale = getDepthScale(FLOOR_BOUNDS.maxY);
+    expect(backScale).toBeCloseTo(0.68, 2);
+    expect(frontScale).toBeGreaterThanOrEqual(1.48);
+    expect(frontScale / backScale).toBeGreaterThan(2.1);
+    expect(getForegroundLoomFactor(FLOOR_BOUNDS.minY)).toBe(0);
+    expect(getForegroundLoomFactor(FLOOR_BOUNDS.maxY)).toBe(1);
+  });
+
+  it('drives forward into foreground close-pass lane and updates 3D yaw smoothly', () => {
+    let arena = triggerForegroundThrillPass(createInitialArena());
+    expect(arena.route).toBe('thrill');
+    expect(arena.robot.targetPoint?.y).toBeGreaterThan(450);
+    for (let i = 0; i < 120; i++) {
+      arena = stepArena(arena, 0.05).arena;
+      expect(arena.robot.yaw).toBeGreaterThanOrEqual(-1);
+      expect(arena.robot.yaw).toBeLessThanOrEqual(1);
+      if (arena.robot.targetPoint === null) break;
+    }
+    expect(arena.robot.y).toBeGreaterThan(430);
   });
 
   it('keeps the single kid trailing behind the robot and peeking while braking', () => {
