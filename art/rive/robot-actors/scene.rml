@@ -798,222 +798,237 @@
     <Artboard defaultStateMachineId="2:300" styleId="2:5" viewModelId="2:500" viewModelInstanceId="2:520" x="1240" y="0" width="512" height="512" name="Kid" id="2:2">
         <LayoutComponentStyle name="Artboard Style" id="2:5"/>
 
-        <Node x="256" y="452" name="KidRoot" id="2:21" scaleX="2.2" scaleY="2.2">
-            <Node x="-78" y="-196" name="KidSvgSpace">
-                <Node x="80" y="91" name="KidHead" id="2:28">
-                    <Solo activeComponentId="2:60" name="KidMouthSolo" id="2:59">
-                        <Shape x="0" y="0" name="MouthSmile" id="2:60">
+        <!-- Rive RML draw order is FRONT-to-BACK (first declared child paints ON TOP, later children paint BEHIND) -->
+        <Node x="256" y="468" name="KidRoot" id="2:21">
+            <Node x="0" y="0" scaleX="2.45" scaleY="2.45" name="KidScaleGroup" id="2:20">
+                <Node x="-78" y="-186" name="KidSvgSpace">
+                    <!-- 1. 3/4 Side-Profile Plush Head (frontmost group: Mouth -> Sparks -> Eyes -> Blush -> HairClip -> HairShine -> Bangs -> Ear -> Face -> HairBack) -->
+                    <Node x="80" y="91" name="KidHead" id="2:28">
+                        <Solo activeComponentId="2:60" name="KidMouthSolo" id="2:59">
+                            <Shape x="0" y="0" name="MouthSmile" id="2:60">
+                                <PointsPath isClosed="false" name="P">
+                                    <CubicDetachedVertex x="4" y="-19" inRotation="0" inDistance="0" outRotation="0.695" outDistance="5.207"/>
+                                    <CubicDetachedVertex x="16" y="-19" inRotation="2.447" inDistance="5.207" outRotation="0" outDistance="0"/>
+                                </PointsPath>
+                                <Stroke thickness="2.4" cap="round"><SolidColor colorValue="FF6B4B3E"/></Stroke>
+                            </Shape>
+                            <Shape x="10" y="-18" name="MouthO" id="2:61">
+                                <Ellipse width="6.8" height="5.6" name="P"/>
+                                <Fill><SolidColor colorValue="FFD97F78"/></Fill>
+                            </Shape>
+                        </Solo>
+                        <Node x="8" y="-30" name="KidPupilTrack" id="2:46">
+                            <Shape x="-9" y="-1.8" name="SparkL1">
+                                <Ellipse width="3.8" height="3.8" name="P"/>
+                                <Fill><SolidColor colorValue="FFFFFFFF"/></Fill>
+                            </Shape>
+                            <Shape x="-12.2" y="1.8" name="SparkL2">
+                                <Ellipse width="1.9" height="1.9" name="P"/>
+                                <Fill><SolidColor colorValue="E6FFFFFF"/></Fill>
+                            </Shape>
+                            <Shape x="13" y="-1.8" name="SparkR1">
+                                <Ellipse width="3.8" height="3.8" name="P"/>
+                                <Fill><SolidColor colorValue="FFFFFFFF"/></Fill>
+                            </Shape>
+                            <Shape x="9.8" y="1.8" name="SparkR2">
+                                <Ellipse width="1.9" height="1.9" name="P"/>
+                                <Fill><SolidColor colorValue="E6FFFFFF"/></Fill>
+                            </Shape>
+                            <Shape x="-11" y="0" name="EyeL">
+                                <Ellipse width="9.8" height="9.8" name="P"/>
+                                <Fill><SolidColor colorValue="FF3C2B24"/></Fill>
+                            </Shape>
+                            <Shape x="11" y="0" name="EyeR">
+                                <Ellipse width="9.8" height="9.8" name="P"/>
+                                <Fill><SolidColor colorValue="FF3C2B24"/></Fill>
+                            </Shape>
+                        </Node>
+                        <Shape x="-10" y="-21" name="BlushL">
+                            <Ellipse width="18" height="11" name="P"/>
+                            <Fill><RadialGradient startX="0" startY="0" endX="9" endY="5.5"><GradientStop colorValue="A6F38E88" position="0"/><GradientStop colorValue="00F38E88" position="1"/></RadialGradient></Fill>
+                        </Shape>
+                        <Shape x="24" y="-22" name="BlushR">
+                            <Ellipse width="15" height="9.6" name="P"/>
+                            <Fill><RadialGradient startX="0" startY="0" endX="7.5" endY="4.8"><GradientStop colorValue="A6F38E88" position="0"/><GradientStop colorValue="00F38E88" position="1"/></RadialGradient></Fill>
+                        </Shape>
+                        <Shape x="-18" y="-45" name="HairClip" rotation="-0.244">
+                            <Rectangle width="14" height="6.5" cornerRadiusTL="3.2" cornerRadiusTR="3.2" cornerRadiusBL="3.2" cornerRadiusBR="3.2"/>
+                            <Fill><SolidColor colorValue="FFF49994"/></Fill>
+                        </Shape>
+                        <Shape x="0" y="0" name="HairShine">
                             <PointsPath isClosed="false" name="P">
-                                <CubicDetachedVertex x="4" y="-19" inRotation="0" inDistance="0" outRotation="0.695" outDistance="5.207"/>
-                                <CubicDetachedVertex x="16" y="-19" inRotation="2.447" inDistance="5.207" outRotation="0" outDistance="0"/>
+                                <CubicDetachedVertex x="-18" y="-59" inRotation="0" inDistance="0" outRotation="-0.359" outDistance="11.392"/>
+                                <CubicDetachedVertex x="14" y="-59" inRotation="-2.783" inDistance="11.392" outRotation="0" outDistance="0"/>
                             </PointsPath>
-
-                            <Stroke thickness="2.4" cap="round"><SolidColor colorValue="FF6B4B3E"/></Stroke>
+                            <Stroke thickness="3" cap="round"><SolidColor colorValue="8CA58677"/></Stroke>
                         </Shape>
-                        <Shape x="10" y="-18" name="MouthO" id="2:61">
-                            <Ellipse width="6.8" height="5.6" name="P"/>
-                            <Fill><SolidColor colorValue="FFD97F78"/></Fill>
+                        <Shape x="0" y="0" name="Bangs">
+                            <PointsPath isClosed="true" name="P">
+                                <CubicDetachedVertex x="-36" y="-37" inRotation="0" inDistance="0" outRotation="-1.571" outDistance="36"/>
+                                <CubicDetachedVertex x="34" y="-39" inRotation="-1.63" inDistance="34.059" outRotation="-2.297" outDistance="12.042"/>
+                                <CubicDetachedVertex x="9" y="-50" inRotation="0.559" inDistance="9.434" outRotation="2.554" outDistance="10.817"/>
+                                <CubicDetachedVertex x="-20" y="-41" inRotation="-0.611" inDistance="12.207" outRotation="2.554" outDistance="7.211"/>
+                                <CubicDetachedVertex x="-36" y="-37" inRotation="0.464" inDistance="4.472" outRotation="0" outDistance="0"/>
+                            </PointsPath>
+                            <Fill><RadialGradient startX="-5.6" startY="-48" endX="26" endY="-26"><GradientStop colorValue="FF85685A" position="0"/><GradientStop colorValue="FF664C40" position="0.68"/><GradientStop colorValue="FF4F3930" position="1"/></RadialGradient></Fill>
                         </Shape>
-                    </Solo>
-                    <Node x="8" y="-30" name="KidPupilTrack" id="2:46">
-                        <Shape x="9.8" y="1.8" name="SparkR2">
-                            <Ellipse width="1.8" height="1.8" name="P"/>
-                            <Fill><SolidColor colorValue="D9FFFFFF"/></Fill>
+                        <Shape x="-26.5" y="-26.5" name="EarInner">
+                            <Ellipse width="7.2" height="7.2" name="P"/>
+                            <Fill><SolidColor colorValue="8CEAB89A"/></Fill>
                         </Shape>
-                        <Shape x="13" y="-1.8" name="SparkR1">
-                            <Ellipse width="3.6" height="3.6" name="P"/>
-                            <Fill><SolidColor colorValue="FFFFFFFF"/></Fill>
+                        <Shape x="-27" y="-27" name="EarOuter">
+                            <Ellipse width="15" height="15" name="P"/>
+                            <Fill><SolidColor colorValue="FFF7D6BC"/></Fill>
                         </Shape>
-                        <Shape x="-12.2" y="1.8" name="SparkL2">
-                            <Ellipse width="1.8" height="1.8" name="P"/>
-                            <Fill><SolidColor colorValue="D9FFFFFF"/></Fill>
+                        <Shape x="3" y="-29" name="Face">
+                            <Ellipse width="60" height="58" name="P"/>
+                            <Fill><RadialGradient startX="4.8" startY="-4.64" endX="34" endY="29"><GradientStop colorValue="FFFFF3E6" position="0"/><GradientStop colorValue="FFFBE0C9" position="0.72"/><GradientStop colorValue="FFEEC5A6" position="1"/></RadialGradient></Fill>
+                            <Stroke thickness="1.2"><SolidColor colorValue="45DFB08F"/></Stroke>
                         </Shape>
-                        <Shape x="-9" y="-1.8" name="SparkL1">
-                            <Ellipse width="3.6" height="3.6" name="P"/>
-                            <Fill><SolidColor colorValue="FFFFFFFF"/></Fill>
-                        </Shape>
-                        <Shape x="11" y="0" name="EyeR">
-                            <Ellipse width="9.2" height="9.2" name="P"/>
-                            <Fill><SolidColor colorValue="FF3C2B24"/></Fill>
-                        </Shape>
-                        <Shape x="-11" y="0" name="EyeL">
-                            <Ellipse width="9.2" height="9.2" name="P"/>
-                            <Fill><SolidColor colorValue="FF3C2B24"/></Fill>
+                        <Shape x="0" y="0" name="HairBack">
+                            <PointsPath isClosed="true" name="P">
+                                <CubicDetachedVertex x="-41" y="-33" inRotation="0" inDistance="0" outRotation="-1.626" outDistance="36.056"/>
+                                <CubicDetachedVertex x="35" y="-37" inRotation="-1.709" inDistance="36.346" outRotation="1.476" outDistance="21.095"/>
+                                <CubicDetachedVertex x="12" y="0" inRotation="-0.211" inDistance="14.318" outRotation="0" outDistance="0"/>
+                                <CubicDetachedVertex x="-22" y="0" inRotation="0" inDistance="0" outRotation="-3" outDistance="14.142"/>
+                                <CubicDetachedVertex x="-41" y="-33" inRotation="1.571" inDistance="18" outRotation="0" outDistance="0"/>
+                            </PointsPath>
+                            <Fill><RadialGradient startX="-6.24" startY="-48" endX="32" endY="0"><GradientStop colorValue="FF85685A" position="0"/><GradientStop colorValue="FF664C40" position="0.68"/><GradientStop colorValue="FF4F3930" position="1"/></RadialGradient></Fill>
                         </Shape>
                     </Node>
-                    <Shape x="24" y="-22" name="BlushR">
-                        <Ellipse width="15" height="9.6" name="P"/>
-                        <Fill><RadialGradient startX="0" startY="0" endX="7.5" endY="4.8"><GradientStop colorValue="A6F38E88" position="0"/><GradientStop colorValue="00F38E88" position="1"/></RadialGradient></Fill>
-                    </Shape>
-                    <Shape x="-10" y="-21" name="BlushL">
-                        <Ellipse width="18" height="11" name="P"/>
-                        <Fill><RadialGradient startX="0" startY="0" endX="9" endY="5.5"><GradientStop colorValue="A6F38E88" position="0"/><GradientStop colorValue="00F38E88" position="1"/></RadialGradient></Fill>
-                    </Shape>
-                    <Shape x="-18" y="-45" name="HairClip" rotation="-0.244">
-                        <Rectangle width="14" height="6.5" cornerRadiusTL="3.2" cornerRadiusTR="3.2" cornerRadiusBL="3.2" cornerRadiusBR="3.2"/>
-                        <Fill><SolidColor colorValue="FFF49994"/></Fill>
-                    </Shape>
-                    <Shape x="0" y="0" name="HairShine">
-                        <PointsPath isClosed="false" name="P">
-                            <CubicDetachedVertex x="-18" y="-59" inRotation="0" inDistance="0" outRotation="-0.359" outDistance="11.392"/>
-                            <CubicDetachedVertex x="14" y="-59" inRotation="-2.783" inDistance="11.392" outRotation="0" outDistance="0"/>
-                        </PointsPath>
 
-                        <Stroke thickness="3" cap="round"><SolidColor colorValue="8CA58677"/></Stroke>
-                    </Shape>
-                    <Shape x="0" y="0" name="Bangs">
-                        <PointsPath isClosed="true" name="P">
-                            <CubicDetachedVertex x="-36" y="-37" inRotation="0" inDistance="0" outRotation="-1.571" outDistance="36"/>
-                            <CubicDetachedVertex x="34" y="-39" inRotation="-1.63" inDistance="34.059" outRotation="-2.297" outDistance="12.042"/>
-                            <CubicDetachedVertex x="9" y="-50" inRotation="0.559" inDistance="9.434" outRotation="2.554" outDistance="10.817"/>
-                            <CubicDetachedVertex x="-20" y="-41" inRotation="-0.611" inDistance="12.207" outRotation="2.554" outDistance="7.211"/>
-                            <CubicDetachedVertex x="-36" y="-37" inRotation="0.464" inDistance="4.472" outRotation="0" outDistance="0"/>
-                        </PointsPath>
-                        <Fill><RadialGradient startX="-5.6" startY="-7.6" endX="35" endY="19"><GradientStop colorValue="FF85685A" position="0"/><GradientStop colorValue="FF664C40" position="0.68"/><GradientStop colorValue="FF4F3930" position="1"/></RadialGradient></Fill>
-                    </Shape>
-                    <Shape x="-26.5" y="-26.5" name="EarInner">
-                        <Ellipse width="7.2" height="7.2" name="P"/>
-                        <Fill><SolidColor colorValue="8CEAB89A"/></Fill>
-                    </Shape>
-                    <Shape x="-27" y="-27" name="EarOuter">
-                        <Ellipse width="15" height="15" name="P"/>
-                        <Fill><SolidColor colorValue="FFF7D6BC"/></Fill>
-                    </Shape>
-                    <Shape x="3" y="-29" name="Face">
-                        <Ellipse width="60" height="58" name="P"/>
-                        <Fill><RadialGradient startX="4.8" startY="-4.64" endX="30" endY="29"><GradientStop colorValue="FFFFF3E6" position="0"/><GradientStop colorValue="FFFBE0C9" position="0.72"/><GradientStop colorValue="FFEEC5A6" position="1"/></RadialGradient></Fill>
-                    </Shape>
-                    <Shape x="0" y="0" name="HairBack">
-                        <PointsPath isClosed="true" name="P">
-                            <CubicDetachedVertex x="-41" y="-33" inRotation="0" inDistance="0" outRotation="-1.626" outDistance="36.056"/>
-                            <CubicDetachedVertex x="35" y="-37" inRotation="-1.709" inDistance="36.346" outRotation="1.476" outDistance="21.095"/>
-                            <CubicDetachedVertex x="12" y="0" inRotation="-0.211" inDistance="14.318" outRotation="0" outDistance="0"/>
-                            <CubicDetachedVertex x="-22" y="0" inRotation="0" inDistance="0" outRotation="-3" outDistance="14.142"/>
-                            <CubicDetachedVertex x="-41" y="-33" inRotation="1.571" inDistance="18" outRotation="0" outDistance="0"/>
-                        </PointsPath>
-                        <Fill><RadialGradient startX="-6.24" startY="-14.6" endX="39" endY="36.5"><GradientStop colorValue="FF85685A" position="0"/><GradientStop colorValue="FF664C40" position="0.68"/><GradientStop colorValue="FF4F3930" position="1"/></RadialGradient></Fill>
-                    </Shape>
-                </Node>
-                <Node x="78" y="124" name="KidCoat" id="2:25">
-                    <Node x="-13" y="-18" name="KidArmNear" id="2:26">
-                        <Shape x="1" y="31" name="ArmNearHand">
-                            <Ellipse width="14" height="14" name="P"/>
-                            <Fill><RadialGradient startX="1.12" startY="-1.12" endX="7" endY="7"><GradientStop colorValue="FFFFF3E6" position="0"/><GradientStop colorValue="FFFBE0C9" position="0.72"/><GradientStop colorValue="FFEEC5A6" position="1"/></RadialGradient></Fill>
-                        </Shape>
-                        <Shape x="0" y="0" name="ArmNearLimb">
-                            <PointsPath isClosed="false" name="P">
-                                <CubicDetachedVertex x="0" y="0" inRotation="0" inDistance="0" outRotation="2.138" outDistance="13.038"/>
-                                <CubicDetachedVertex x="0" y="30" inRotation="-2.214" inDistance="10" outRotation="0" outDistance="0"/>
+                    <!-- 2. Plush A-line yellow coat (front-to-back: NearArm [Hand -> Limb] -> Pocket -> Collar -> Stitch -> CoatBody) -->
+                    <Node x="78" y="124" name="KidCoat" id="2:25">
+                        <Node x="-13" y="-18" name="KidArmNear" id="2:26">
+                            <Shape x="1" y="31" name="ArmNearHand">
+                                <Ellipse width="14" height="14" name="P"/>
+                                <Fill><RadialGradient startX="1.12" startY="-1.12" endX="7" endY="7"><GradientStop colorValue="FFFFF3E6" position="0"/><GradientStop colorValue="FFFBE0C9" position="0.72"/><GradientStop colorValue="FFEEC5A6" position="1"/></RadialGradient></Fill>
+                            </Shape>
+                            <Shape x="0" y="0" name="ArmNearLimb">
+                                <PointsPath isClosed="false" name="P">
+                                    <CubicDetachedVertex x="0" y="0" inRotation="0" inDistance="0" outRotation="2.138" outDistance="13.038"/>
+                                    <CubicDetachedVertex x="0" y="30" inRotation="-2.214" inDistance="10" outRotation="0" outDistance="0"/>
+                                </PointsPath>
+                                <Stroke thickness="13.5" cap="round"><SolidColor colorValue="FFFAE196"/></Stroke>
+                            </Shape>
+                        </Node>
+                        <Shape x="0" y="0" name="CoatPocket">
+                            <PointsPath isClosed="true" name="P">
+                                <StraightVertex x="-13" y="5"/>
+                                <StraightVertex x="3" y="5"/>
+                                <CubicDetachedVertex x="3" y="15" inRotation="0" inDistance="0" outRotation="1.571" outDistance="5"/>
+                                <CubicDetachedVertex x="-13" y="15" inRotation="1.571" inDistance="5" outRotation="0" outDistance="0"/>
                             </PointsPath>
-
-                            <Stroke thickness="13.5" cap="round"><SolidColor colorValue="FFFAE196"/></Stroke>
+                            <Fill><SolidColor colorValue="CCE8BE5F"/></Fill>
+                        </Shape>
+                        <Shape x="0" y="0" name="CoatCollar">
+                            <PointsPath isClosed="true" name="P">
+                                <CubicDetachedVertex x="-16" y="-32" inRotation="0" inDistance="0" outRotation="0.742" outDistance="10.853"/>
+                                <CubicDetachedVertex x="8" y="-28" inRotation="2.614" inDistance="9.262" outRotation="0.559" outDistance="6.289"/>
+                                <CubicDetachedVertex x="21" y="-31" inRotation="2.129" inDistance="6.289" outRotation="0" outDistance="0"/>
+                            </PointsPath>
+                            <Fill><SolidColor colorValue="FFFFFAF0"/></Fill>
+                            <Stroke thickness="1.6"><SolidColor colorValue="FFE4CFA5"/></Stroke>
+                        </Shape>
+                        <Shape x="0" y="0" name="CoatStitch">
+                            <PointsPath isClosed="false" name="P">
+                                <StraightVertex x="6" y="-24"/>
+                                <StraightVertex x="8" y="29"/>
+                            </PointsPath>
+                            <Stroke thickness="2.2" cap="round"><SolidColor colorValue="D9FFF7DC"/></Stroke>
+                        </Shape>
+                        <Shape x="0" y="0" name="CoatBody">
+                            <PointsPath isClosed="true" name="P">
+                                <CubicDetachedVertex x="-23" y="-30" inRotation="0" inDistance="0" outRotation="-1.571" outDistance="9"/>
+                                <CubicDetachedVertex x="22" y="-29" inRotation="-1.862" inDistance="10.44" outRotation="0" outDistance="0"/>
+                                <CubicDetachedVertex x="30" y="24" inRotation="0" inDistance="0" outRotation="1.571" outDistance="8"/>
+                                <CubicDetachedVertex x="-1" y="36" inRotation="0" inDistance="19" outRotation="3.142" outDistance="19"/>
+                                <CubicDetachedVertex x="-30" y="23" inRotation="1.695" inDistance="8.062" outRotation="0" outDistance="0"/>
+                            </PointsPath>
+                            <Fill><LinearGradient startX="-12.2" startY="-30" endX="15.25" endY="33.75"><GradientStop colorValue="FFFCEAA7" position="0"/><GradientStop colorValue="FFF5D57A" position="0.6"/><GradientStop colorValue="FFE4BC5D" position="1"/></LinearGradient></Fill>
                         </Shape>
                     </Node>
-                    <Shape x="0" y="0" name="CoatPocket">
-                        <PointsPath isClosed="true" name="P">
-                            <StraightVertex x="-13" y="5"/>
-                            <StraightVertex x="3" y="5"/>
-                            <CubicDetachedVertex x="3" y="15" inRotation="0" inDistance="0" outRotation="1.571" outDistance="5"/>
-                            <CubicDetachedVertex x="-13" y="15" inRotation="1.571" inDistance="5" outRotation="0" outDistance="0"/>
-                        </PointsPath>
-                        <Fill><SolidColor colorValue="CCE8BE5F"/></Fill>
-                    </Shape>
-                    <Shape x="0" y="0" name="CoatCollar">
-                        <PointsPath isClosed="true" name="P">
-                            <CubicDetachedVertex x="-16" y="-32" inRotation="0" inDistance="0" outRotation="0.742" outDistance="10.853"/>
-                            <CubicDetachedVertex x="8" y="-28" inRotation="2.614" inDistance="9.262" outRotation="0.559" outDistance="6.289"/>
-                            <CubicDetachedVertex x="21" y="-31" inRotation="2.129" inDistance="6.289" outRotation="0" outDistance="0"/>
-                        </PointsPath>
-                        <Fill><SolidColor colorValue="FFFFFAF0"/></Fill>
-                        <Stroke thickness="1.6"><SolidColor colorValue="FFE4CFA5"/></Stroke>
-                    </Shape>
-                    <Shape x="0" y="0" name="CoatStitch">
-                        <PointsPath isClosed="false" name="P">
-                            <StraightVertex x="6" y="-24"/>
-                            <StraightVertex x="8" y="29"/>
-                        </PointsPath>
 
-                        <Stroke thickness="2.2" cap="round"><SolidColor colorValue="D9FFF7DC"/></Stroke>
-                    </Shape>
-                    <Shape x="0" y="0" name="CoatBody">
-                        <PointsPath isClosed="true" name="P">
-                            <CubicDetachedVertex x="-23" y="-30" inRotation="0" inDistance="0" outRotation="-1.571" outDistance="9"/>
-                            <CubicDetachedVertex x="22" y="-29" inRotation="-1.862" inDistance="10.44" outRotation="0" outDistance="0"/>
-                            <CubicDetachedVertex x="30" y="24" inRotation="0" inDistance="0" outRotation="1.571" outDistance="8"/>
-                            <CubicDetachedVertex x="-1" y="36" inRotation="0" inDistance="19" outRotation="3.142" outDistance="19"/>
-                            <CubicDetachedVertex x="-30" y="23" inRotation="1.695" inDistance="8.062" outRotation="0" outDistance="0"/>
-                        </PointsPath>
-                        <Fill><LinearGradient startX="-12.2" startY="-30" endX="15.25" endY="33.75"><GradientStop colorValue="FFFCEAA7" position="0"/><GradientStop colorValue="FFF5D57A" position="0.6"/><GradientStop colorValue="FFE4BC5D" position="1"/></LinearGradient></Fill>
-                    </Shape>
-                </Node>
-                <Node x="85" y="148" name="KidLegFront" id="2:23">
-                    <Shape x="8" y="18" name="LegFrontShine">
-                        <Ellipse width="9" height="4.4" name="P"/>
-                        <Fill><SolidColor colorValue="B3F7C4A5"/></Fill>
-                    </Shape>
-                    <Shape x="0" y="0" name="LegFrontFoot">
-                        <PointsPath isClosed="true" name="P">
-                            <CubicDetachedVertex x="-10" y="18" inRotation="0" inDistance="0" outRotation="-1.571" outDistance="5"/>
-                            <CubicDetachedVertex x="17" y="20" inRotation="-1.713" inDistance="7.071" outRotation="1.406" outDistance="6.083"/>
-                            <CubicDetachedVertex x="1" y="29" inRotation="0" inDistance="11" outRotation="3.142" outDistance="8"/>
-                            <CubicDetachedVertex x="-10" y="18" inRotation="1.571" inDistance="7" outRotation="0" outDistance="0"/>
-                        </PointsPath>
-                        <Fill><SolidColor colorValue="FFE49A74"/></Fill>
-                    </Shape>
-                    <Shape x="0" y="10" name="LegFrontLimb">
-                        <Rectangle width="16" height="24" cornerRadiusTL="8" cornerRadiusTR="8" cornerRadiusBL="8" cornerRadiusBR="8"/>
-                        <Fill><SolidColor colorValue="FF5E796E"/></Fill>
-                    </Shape>
-                </Node>
-                <Node x="95" y="106" name="KidArmFar" id="2:27">
-                    <Shape x="14" y="29" name="ArmFarHand">
-                        <Ellipse width="13.6" height="13.6" name="P"/>
-                        <Fill><RadialGradient startX="1.088" startY="-1.088" endX="6.8" endY="6.8"><GradientStop colorValue="FFFFF3E6" position="0"/><GradientStop colorValue="FFFBE0C9" position="0.72"/><GradientStop colorValue="FFEEC5A6" position="1"/></RadialGradient></Fill>
-                    </Shape>
-                    <Shape x="0" y="0" name="ArmFarLimb">
-                        <PointsPath isClosed="false" name="P">
-                            <CubicDetachedVertex x="0" y="0" inRotation="0" inDistance="0" outRotation="0.629" outDistance="13.601"/>
-                            <CubicDetachedVertex x="14" y="28" inRotation="-1.249" inDistance="9.487" outRotation="0" outDistance="0"/>
-                        </PointsPath>
+                    <!-- 3. Front leg (front-to-back: Shine -> Foot -> Limb) -->
+                    <Node x="85" y="148" name="KidLegFront" id="2:23">
+                        <Shape x="8" y="18" name="LegFrontShine">
+                            <Ellipse width="9" height="4.4" name="P"/>
+                            <Fill><SolidColor colorValue="B3F7C4A5"/></Fill>
+                        </Shape>
+                        <Shape x="0" y="0" name="LegFrontFoot">
+                            <PointsPath isClosed="true" name="P">
+                                <CubicDetachedVertex x="-10" y="18" inRotation="0" inDistance="0" outRotation="-1.571" outDistance="5"/>
+                                <CubicDetachedVertex x="17" y="20" inRotation="-1.713" inDistance="7.071" outRotation="1.406" outDistance="6.083"/>
+                                <CubicDetachedVertex x="1" y="29" inRotation="0" inDistance="11" outRotation="3.142" outDistance="8"/>
+                                <CubicDetachedVertex x="-10" y="18" inRotation="1.571" inDistance="7" outRotation="0" outDistance="0"/>
+                            </PointsPath>
+                            <Fill><SolidColor colorValue="FFE49A74"/></Fill>
+                        </Shape>
+                        <Shape x="0" y="10" name="LegFrontLimb">
+                            <Rectangle width="16" height="24" cornerRadiusTL="8" cornerRadiusTR="8" cornerRadiusBL="8" cornerRadiusBR="8"/>
+                            <Fill><SolidColor colorValue="FF5E796E"/></Fill>
+                        </Shape>
+                    </Node>
 
-                        <Stroke thickness="13" cap="round"><SolidColor colorValue="FFECC96B"/></Stroke>
-                    </Shape>
-                </Node>
-                <Shape x="46" y="126" name="PackDot">
-                    <Ellipse width="8" height="8" name="P"/>
-                    <Fill><SolidColor colorValue="CCE6F5F0"/></Fill>
-                </Shape>
-                <Shape x="0" y="0" name="PackStitch">
-                    <PointsPath isClosed="false" name="P">
-                        <CubicDetachedVertex x="38" y="112" inRotation="0" inDistance="0" outRotation="0.349" outDistance="7.803"/>
-                        <CubicDetachedVertex x="60" y="112" inRotation="2.793" inDistance="7.803" outRotation="0" outDistance="0"/>
-                    </PointsPath>
+                    <!-- 4. Far arm (front-to-back: Hand -> Limb) -->
+                    <Node x="95" y="106" name="KidArmFarWalk" id="2:29">
+                        <Node x="0" y="0" name="KidArmFar" id="2:27">
+                            <Shape x="14" y="29" name="ArmFarHand">
+                                <Ellipse width="13.6" height="13.6" name="P"/>
+                                <Fill><RadialGradient startX="1.088" startY="-1.088" endX="6.8" endY="6.8"><GradientStop colorValue="FFFFF3E6" position="0"/><GradientStop colorValue="FFFBE0C9" position="0.72"/><GradientStop colorValue="FFEEC5A6" position="1"/></RadialGradient></Fill>
+                            </Shape>
+                            <Shape x="0" y="0" name="ArmFarLimb">
+                                <PointsPath isClosed="false" name="P">
+                                    <CubicDetachedVertex x="0" y="0" inRotation="0" inDistance="0" outRotation="0.629" outDistance="13.601"/>
+                                    <CubicDetachedVertex x="14" y="28" inRotation="-1.249" inDistance="9.487" outRotation="0" outDistance="0"/>
+                                </PointsPath>
+                                <Stroke thickness="13" cap="round"><SolidColor colorValue="FFECC96B"/></Stroke>
+                            </Shape>
+                        </Node>
+                    </Node>
 
-                    <Stroke thickness="2.2" cap="round"><SolidColor colorValue="FFEAF7F3"/></Stroke>
-                </Shape>
-                <Shape x="49" y="118" name="KidBackpack">
-                    <Rectangle width="32" height="44" cornerRadiusTL="14" cornerRadiusTR="14" cornerRadiusBL="14" cornerRadiusBR="14"/>
-                    <Fill><RadialGradient startX="-4.8" startY="-8.8" endX="16" endY="22"><GradientStop colorValue="FFA4D7CA" position="0"/><GradientStop colorValue="FF6EA89B" position="1"/></RadialGradient></Fill>
-                </Shape>
-                <Node x="65" y="148" name="KidLegBack" id="2:22">
-                    <Shape x="0" y="0" name="LegBackFoot">
-                        <PointsPath isClosed="true" name="P">
-                            <CubicDetachedVertex x="-10" y="18" inRotation="0" inDistance="0" outRotation="-1.571" outDistance="5"/>
-                            <CubicDetachedVertex x="14" y="20" inRotation="-1.713" inDistance="7.071" outRotation="1.406" outDistance="6.083"/>
-                            <CubicDetachedVertex x="0" y="29" inRotation="0" inDistance="10" outRotation="3.142" outDistance="7"/>
-                            <CubicDetachedVertex x="-10" y="18" inRotation="1.571" inDistance="7" outRotation="0" outDistance="0"/>
-                        </PointsPath>
-                        <Fill><SolidColor colorValue="FFD98E68"/></Fill>
-                    </Shape>
-                    <Shape x="0" y="10" name="LegBackLimb">
-                        <Rectangle width="16" height="24" cornerRadiusTL="8" cornerRadiusTR="8" cornerRadiusBL="8" cornerRadiusBR="8"/>
-                        <Fill><SolidColor colorValue="FF6B8479"/></Fill>
+                    <!-- 5. Sage plush backpack (front-to-back: PackDot -> PackStitch -> KidBackpack) -->
+                    <Node x="49" y="118" name="KidBackpackGroup" id="2:24">
+                        <Shape x="-3" y="8" name="PackDot">
+                            <Ellipse width="8" height="8" name="P"/>
+                            <Fill><SolidColor colorValue="CCE6F5F0"/></Fill>
+                        </Shape>
+                        <Shape x="-49" y="-118" name="PackStitch">
+                            <PointsPath isClosed="false" name="P">
+                                <CubicDetachedVertex x="38" y="112" inRotation="0" inDistance="0" outRotation="0.349" outDistance="7.803"/>
+                                <CubicDetachedVertex x="60" y="112" inRotation="2.793" inDistance="7.803" outRotation="0" outDistance="0"/>
+                            </PointsPath>
+                            <Stroke thickness="2.2" cap="round"><SolidColor colorValue="FFEAF7F3"/></Stroke>
+                        </Shape>
+                        <Shape x="0" y="0" name="KidBackpack">
+                            <Rectangle width="32" height="44" cornerRadiusTL="14" cornerRadiusTR="14" cornerRadiusBL="14" cornerRadiusBR="14"/>
+                            <Fill><RadialGradient startX="-4.8" startY="-8.8" endX="16" endY="22"><GradientStop colorValue="FFA4D7CA" position="0"/><GradientStop colorValue="FF6EA89B" position="1"/></RadialGradient></Fill>
+                        </Shape>
+                    </Node>
+
+                    <!-- 6. Back leg (front-to-back: Foot -> Limb) -->
+                    <Node x="65" y="148" name="KidLegBack" id="2:22">
+                        <Shape x="0" y="0" name="LegBackFoot">
+                            <PointsPath isClosed="true" name="P">
+                                <CubicDetachedVertex x="-10" y="18" inRotation="0" inDistance="0" outRotation="-1.571" outDistance="5"/>
+                                <CubicDetachedVertex x="14" y="20" inRotation="-1.713" inDistance="7.071" outRotation="1.406" outDistance="6.083"/>
+                                <CubicDetachedVertex x="0" y="29" inRotation="0" inDistance="10" outRotation="3.142" outDistance="7"/>
+                                <CubicDetachedVertex x="-10" y="18" inRotation="1.571" inDistance="7" outRotation="0" outDistance="0"/>
+                            </PointsPath>
+                            <Fill><SolidColor colorValue="FFD98E68"/></Fill>
+                        </Shape>
+                        <Shape x="0" y="10" name="LegBackLimb">
+                            <Rectangle width="16" height="24" cornerRadiusTL="8" cornerRadiusTR="8" cornerRadiusBL="8" cornerRadiusBR="8"/>
+                            <Fill><SolidColor colorValue="FF6B8479"/></Fill>
+                        </Shape>
+                    </Node>
+
+                    <!-- 7. Soft plush ground shadow (furthest behind) -->
+                    <Shape x="78" y="182" name="KidGroundShadow">
+                        <Ellipse width="68" height="17" name="P"/>
+                        <Fill><SolidColor colorValue="212C4437"/></Fill>
                     </Shape>
                 </Node>
-                <Shape x="78" y="182" name="KidGroundShadow">
-                    <Ellipse width="68" height="17" name="P"/>
-                    <Fill><SolidColor colorValue="212C4437"/></Fill>
-                </Shape>
             </Node>
         </Node>
 
@@ -1129,12 +1144,12 @@
             <KeyedObject objectId="2:21">
                 <KeyedProperty propertyKey="16">
                     <KeyFrameDouble value="1" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="1.015" frame="90" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="1.018" frame="90" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
                     <KeyFrameDouble value="1" frame="180" interpolationType="linear"/>
                 </KeyedProperty>
                 <KeyedProperty propertyKey="17">
                     <KeyFrameDouble value="1" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="1.015" frame="90" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="1.018" frame="90" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
                     <KeyFrameDouble value="1" frame="180" interpolationType="linear"/>
                 </KeyedProperty>
             </KeyedObject>
@@ -1149,22 +1164,51 @@
         </LinearAnimation>
 
         <LinearAnimation loopValue="loop" duration="60" name="KidWalk" id="2:204">
+            <KeyedObject objectId="2:21">
+                <KeyedProperty propertyKey="14">
+                    <KeyFrameDouble value="468" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="462" frame="15" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="468" frame="30" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="462" frame="45" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="468" frame="60" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
             <KeyedObject objectId="2:22">
                 <KeyedProperty propertyKey="15">
-                    <KeyFrameDouble value="0.35" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="-0.35" frame="30" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="0.35" frame="60" interpolationType="linear"/>
+                    <KeyFrameDouble value="0.32" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-0.32" frame="30" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.32" frame="60" interpolationType="linear"/>
                 </KeyedProperty>
             </KeyedObject>
             <KeyedObject objectId="2:23">
                 <KeyedProperty propertyKey="15">
-                    <KeyFrameDouble value="-0.35" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="0.35" frame="30" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="-0.35" frame="60" interpolationType="linear"/>
+                    <KeyFrameDouble value="-0.32" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.32" frame="30" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-0.32" frame="60" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="2:26">
+                <KeyedProperty propertyKey="15">
+                    <KeyFrameDouble value="0.28" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-0.24" frame="30" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.28" frame="60" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="2:29">
+                <KeyedProperty propertyKey="15">
+                    <KeyFrameDouble value="-0.28" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.24" frame="30" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-0.28" frame="60" interpolationType="linear"/>
                 </KeyedProperty>
             </KeyedObject>
         </LinearAnimation>
-        <LinearAnimation duration="1" name="KidIdleLegs" id="2:205"/>
+        <LinearAnimation duration="1" name="KidIdleLegs" id="2:205">
+            <KeyedObject objectId="2:21"><KeyedProperty propertyKey="14"><KeyFrameDouble value="468" frame="0"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="2:22"><KeyedProperty propertyKey="15"><KeyFrameDouble value="0" frame="0"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="2:23"><KeyedProperty propertyKey="15"><KeyFrameDouble value="0" frame="0"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="2:26"><KeyedProperty propertyKey="15"><KeyFrameDouble value="0" frame="0"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="2:29"><KeyedProperty propertyKey="15"><KeyFrameDouble value="0" frame="0"/></KeyedProperty></KeyedObject>
+        </LinearAnimation>
 
         <LinearAnimation loopValue="loop" duration="60" name="KidWave" id="2:206">
             <KeyedObject objectId="2:27">
@@ -1180,11 +1224,21 @@
         </LinearAnimation>
 
         <LinearAnimation duration="1" name="KidPeek" id="2:208">
-            <KeyedObject objectId="2:28"><KeyedProperty propertyKey="15"><KeyFrameDouble value="0.12" frame="0"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="2:24"><KeyedProperty propertyKey="15"><KeyFrameDouble value="0.09" frame="0"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="2:25"><KeyedProperty propertyKey="15"><KeyFrameDouble value="0.1" frame="0"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="2:28">
+                <KeyedProperty propertyKey="13"><KeyFrameDouble value="84" frame="0"/></KeyedProperty>
+                <KeyedProperty propertyKey="15"><KeyFrameDouble value="0.12" frame="0"/></KeyedProperty>
+            </KeyedObject>
             <KeyedObject objectId="2:59"><KeyedProperty propertyKey="296"><KeyFrameId value="2:61" frame="0"/></KeyedProperty></KeyedObject>
         </LinearAnimation>
         <LinearAnimation duration="1" name="KidNormal" id="2:209">
-            <KeyedObject objectId="2:28"><KeyedProperty propertyKey="15"><KeyFrameDouble value="0" frame="0"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="2:24"><KeyedProperty propertyKey="15"><KeyFrameDouble value="0" frame="0"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="2:25"><KeyedProperty propertyKey="15"><KeyFrameDouble value="0" frame="0"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="2:28">
+                <KeyedProperty propertyKey="13"><KeyFrameDouble value="80" frame="0"/></KeyedProperty>
+                <KeyedProperty propertyKey="15"><KeyFrameDouble value="0" frame="0"/></KeyedProperty>
+            </KeyedObject>
             <KeyedObject objectId="2:59"><KeyedProperty propertyKey="296"><KeyFrameId value="2:60" frame="0"/></KeyedProperty></KeyedObject>
         </LinearAnimation>
     </Artboard>

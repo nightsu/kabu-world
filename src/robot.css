@@ -1203,7 +1203,7 @@
 }
 
 /* Fit the square 512x512 Kid Rive artboard cleanly to the 156:196 kid button footprint
-   (KidRoot is scaled 2.2x inside 512x512 -> 343.2x431.2, so 100% height needs ~125.64% width). */
+   (KidScaleGroup is scaled 2.45x inside 512x512 -> 382.2x480.2, so 100% height matches 125.64% width). */
 .arena-kid-follower > .robot-rive-host,
 .arena-obstacle-kid > .robot-rive-host {
   inset: auto;

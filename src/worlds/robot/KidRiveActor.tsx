@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { useRive } from '@rive-app/react-webgl2';
+import { Alignment, Fit, Layout, useRive } from '@rive-app/react-webgl2';
 import { initRiveRuntime, loadRiveBuffer, waitForFirstRiveFrame } from '../../lib/riveLoader';
 import type { KidPose } from './RobotArtwork';
 
@@ -9,6 +9,11 @@ const publishedKidRive = import.meta.glob<string>('../../assets/rive/robot-actor
   import: 'default',
 });
 const kidRiveUrl = Object.values(publishedKidRive)[0] ?? null;
+
+const KID_LAYOUT = new Layout({
+  fit: Fit.Contain,
+  alignment: Alignment.BottomCenter,
+});
 
 interface KidRiveActorProps {
   pose: KidPose;
@@ -38,6 +43,7 @@ function KidRiveCanvas({
       stateMachine: 'MainSM',
       autoplay: true,
       autoBind: true,
+      layout: KID_LAYOUT,
       onLoad: () => setLoaded(true),
       onLoadError: () => setFailed(true),
     },

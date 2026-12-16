@@ -297,6 +297,54 @@ try {
       kidCanvasBox && kidCanvasBox.width > 40 && kidCanvasBox.height > 40,
       'KidRiveActor canvas renders at full non-zero stage dimensions',
     );
+    // Wait a couple of animation frames so MainSM's KidIdleBreathe layer has definitely run,
+    // then verify the KidRiveActor canvas paints non-transparent pixels in BOTH upper-head and
+    // lower-feet regions (catching any scale clobber that would shrink the kid to the bottom).
+    await page.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    );
+    const kidPaintMetrics = await page.evaluate(() => {
+      const canvas = document.querySelector(
+        '[data-kid-follower="true"] .robot-rive-layer[data-ready="true"] canvas',
+      );
+      if (!canvas || !canvas.width || !canvas.height) return null;
+      const S = 64;
+      const probe = document.createElement('canvas');
+      probe.width = S;
+      probe.height = S;
+      const ctx = probe.getContext('2d');
+      ctx.drawImage(canvas, 0, 0, S, S);
+      const { data } = ctx.getImageData(0, 0, S, S);
+      let minY = S;
+      let maxY = -1;
+      let headOpaque = 0;
+      let feetOpaque = 0;
+      for (let y = 0; y < S; y++) {
+        for (let x = 0; x < S; x++) {
+          const a = data[(y * S + x) * 4 + 3];
+          if (a > 40) {
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+            if (y >= 4 && y <= 24) headOpaque += 1;
+            if (y >= 44 && y <= 62) feetOpaque += 1;
+          }
+        }
+      }
+      return {
+        minY,
+        maxY,
+        verticalSpanRatio: maxY >= minY ? (maxY - minY + 1) / S : 0,
+        headOpaque,
+        feetOpaque,
+      };
+    });
+    assert.ok(
+      kidPaintMetrics &&
+        kidPaintMetrics.headOpaque >= 20 &&
+        kidPaintMetrics.feetOpaque >= 12 &&
+        kidPaintMetrics.verticalSpanRatio >= 0.68,
+      `KidRiveActor must fill both upper-head and lower-feet regions cleanly (got ${JSON.stringify(kidPaintMetrics)})`,
+    );
 
     await page.getByRole('button', { name: '放小心地滑牌让机器人避让' }).click();
     await page.locator('.arena-robot-btn[data-robot-mode="braking"]').waitFor({ timeout: 8000 });
