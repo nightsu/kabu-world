@@ -20,6 +20,7 @@ import {
 } from '../src/components/SvgArtwork';
 import { ServingArt } from '../src/components/ServingArt';
 import { JourneyArt } from '../src/components/JourneyArt';
+import { CameraCountdownBadge } from '../src/components/Illustrations';
 import {
   FloorDustArt,
   KidCharacterArt,
@@ -176,10 +177,31 @@ test('robot world artwork and memory card render pure inline SVG without raster 
   const backdrop2F = renderToStaticMarkup(createElement(MallBackdropSvg, { floorLabel: '2F' }));
   assert.equal(backdrop2F.includes('<image'), false);
   assert.equal(
-    backdrop2F.includes('<text'),
-    false,
-    'Mall elevator backdrop uses pictorial floor icons without alphanumeric text',
+    backdrop2F.includes('>2<'),
+    true,
+    'Mall elevator backdrop displays Arabic numeral 2',
   );
+  assert.equal(
+    /[\u4e00-\u9fff]/.test(backdrop2F),
+    false,
+    'Mall elevator backdrop keeps zero Chinese characters',
+  );
+  for (const [stage, digit] of [
+    ['countdown-3', '3'],
+    ['countdown-2', '2'],
+    ['countdown-1', '1'],
+  ]) {
+    const badge = renderToStaticMarkup(createElement(CameraCountdownBadge, { stage }));
+    assert.ok(badge.includes(`data-countdown-num="${digit}"`));
+    assert.ok(badge.includes(`>${digit}<`));
+    assert.equal(/[\u4e00-\u9fff]/.test(badge), false);
+  }
+  const cheeseBadge = renderToStaticMarkup(
+    createElement(CameraCountdownBadge, { stage: 'cheese' }),
+  );
+  assert.ok(cheeseBadge.includes('camera-cheese-icon'));
+  assert.ok(cheeseBadge.includes('aria-label="茄子"'));
+  assert.equal(cheeseBadge.replace(/aria-label="[^"]*"/g, '').includes('茄子'), false);
   assert.equal(
     renderToStaticMarkup(createElement(WorkstationArt, { charging: true })).includes('<image'),
     false,

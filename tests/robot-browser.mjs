@@ -91,6 +91,12 @@ try {
     await assertSingleScreen(page);
 
     if (viewport.width === 1280 || viewport.width === 390) {
+      await page
+        .locator('.home-robot-follower .robot-rive-layer[data-ready="true"] canvas')
+        .waitFor({ timeout: 5000 });
+      await page
+        .locator('.home-robot-actor .robot-rive-layer[data-ready="true"] canvas')
+        .waitFor({ timeout: 5000 });
       await page.screenshot({ path: join(output, `home-${viewport.width}.png`), fullPage: true });
     }
 
@@ -190,6 +196,21 @@ try {
       0,
       'Stationary elevator cab shows no stuck directional arrow',
     );
+    assert.equal(
+      (await page.locator('.elevator-floor-btn[data-floor-btn="2"]').innerText()).trim(),
+      '2',
+      '2F elevator call button displays friendly Arabic numeral 2',
+    );
+    assert.equal(
+      (await page.locator('.elevator-floor-btn[data-floor-btn="1"]').innerText()).trim(),
+      '1',
+      '1F elevator call button displays friendly Arabic numeral 1',
+    );
+    assert.equal(
+      (await page.locator('.cab-floor-num').textContent())?.trim(),
+      '1',
+      'Cab header displays current floor numeral 1',
+    );
     const beforeBoard1fAudio = await page.evaluate(() => window.playedAudio.length);
     await page.getByRole('button', { name: '呼叫一楼电梯进梯' }).click();
     assert.equal(
@@ -268,10 +289,17 @@ try {
 
     // Test clicking background elevator returns to Phase 1 keeping floor = 2, then down to 1F
     if (viewport.width === 1280) {
+      const elevatorHotspotText = (
+        await page.locator('.atrium-elevator-hotspot').textContent()
+      )?.trim();
+      assert.ok(
+        elevatorHotspotText && elevatorHotspotText.includes('1'),
+        `2F atrium elevator cue displays destination numeral 1 (got ${JSON.stringify(elevatorHotspotText)})`,
+      );
       assert.equal(
-        await page.getByRole('button', { name: '坐电梯换楼层' }).innerText(),
-        '',
-        'Atrium elevator hotspot has zero Chinese text pill',
+        /[\u4e00-\u9fff]/.test(elevatorHotspotText ?? ''),
+        false,
+        'Atrium elevator hotspot has zero Chinese characters',
       );
       const beforeReturnAudio = await page.evaluate(() => window.playedAudio.length);
       await page.getByRole('button', { name: '坐电梯换楼层' }).click();
@@ -294,6 +322,18 @@ try {
       );
       await page.getByRole('button', { name: '去一楼大厅' }).click();
       await page.getByRole('heading', { name: '一楼大厅巡航' }).waitFor();
+      const elevatorHotspot1fText = (
+        await page.locator('.atrium-elevator-hotspot').textContent()
+      )?.trim();
+      assert.ok(
+        elevatorHotspot1fText && elevatorHotspot1fText.includes('2'),
+        `1F atrium elevator cue displays destination numeral 2 (got ${JSON.stringify(elevatorHotspot1fText)})`,
+      );
+      assert.equal(
+        /[\u4e00-\u9fff]/.test(elevatorHotspot1fText ?? ''),
+        false,
+        '1F atrium elevator hotspot has zero Chinese characters',
+      );
 
       // Test 1F interactive storefronts (Bakery & Juice Bar)
       const bakeryBtn = page.getByRole('button', { name: '点面包店掉下面包屑' });
@@ -326,6 +366,9 @@ try {
     assert.equal(await page.locator('.atrium-light-btn').getAttribute('data-light-index'), '2');
     await assertSingleScreen(page, '.atrium-dock');
 
+    await page
+      .locator('.atrium-follow-btn .robot-rive-layer[data-ready="true"] canvas')
+      .waitFor({ timeout: 5000 });
     await page.getByRole('button', { name: '让小朋友一起玩' }).click();
     await page.locator('[data-kid-follower="true"]').waitFor();
     await page
@@ -455,7 +498,11 @@ try {
     assert.equal(await page.locator('.robot-count-overlay').count(), 0);
     await page.getByRole('button', { name: '拍清洁纪念照' }).click();
     for (const token of ['3', '2', '1']) {
-      await page.locator('.robot-count-overlay').getByText(token, { exact: true }).waitFor();
+      await page
+        .locator(`.robot-count-overlay .camera-countdown-badge[data-countdown-num="${token}"]`, {
+          hasText: token,
+        })
+        .waitFor();
     }
     await page.locator('.robot-count-overlay').getByRole('img', { name: '茄子' }).waitFor();
     await page.getByRole('img', { name: '扫地机器人小度纪念照' }).waitFor({ timeout: 5000 });

@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import type { WorldId } from './components/AppHeader';
 import { useAudio } from './hooks/useAudio';
 import { HomeWorld } from './worlds/home/HomeWorld';
+import { preloadRobotRiveAssets } from './worlds/robot/RobotRiveActor';
 
 const PicnicWorld = lazy(() => import('./worlds/picnic/PicnicWorld'));
 const RobotWorld = lazy(() => import('./worlds/robot/RobotWorld'));
@@ -47,9 +48,7 @@ export default function App() {
 
   // Warm the robot Rive actor in the background so it is ready before the child enters the robot world.
   useEffect(() => {
-    void import('./worlds/robot/RobotRiveActor')
-      .then((m) => m.preloadRobotRiveAssets())
-      .catch(() => undefined);
+    void preloadRobotRiveAssets().catch(() => undefined);
   }, []);
 
   useEffect(() => {

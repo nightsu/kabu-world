@@ -354,6 +354,7 @@ export function CorridorStage({ state, message, onTriggerElevator }: CorridorSta
                   ▼
                 </span>
               )}
+              <span className="cab-floor-num">{cabFloor}</span>
               <FloorPictogramSvg floor={cabFloor} className="cab-floor-pictogram" />
             </div>
             <div className="cab-interior" />
@@ -429,6 +430,9 @@ export function CorridorStage({ state, message, onTriggerElevator }: CorridorSta
               ▲
             </span>
           )}
+          <span className="floor-num" aria-hidden="true">
+            2
+          </span>
           <FloorPictogramSvg floor={2} className="floor-btn-pictogram" />
         </motion.button>
 
@@ -446,6 +450,9 @@ export function CorridorStage({ state, message, onTriggerElevator }: CorridorSta
               ▼
             </span>
           )}
+          <span className="floor-num" aria-hidden="true">
+            1
+          </span>
           <FloorPictogramSvg floor={1} className="floor-btn-pictogram" />
         </motion.button>
       </div>

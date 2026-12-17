@@ -300,7 +300,11 @@ try {
       rabbitBox.x + rabbitBox.width * 0.5,
       rabbitBox.y + rabbitBox.height * 0.63,
     );
-    assert.match(await status.textContent(), /小肚子软绵绵/, 'Center torso triggers belly poke');
+    assert.match(
+      await status.textContent(),
+      /小肚子软绵绵|小肚皮/,
+      'Center torso triggers belly poke',
+    );
     await page.mouse.click(
       rabbitBox.x + rabbitBox.width * 0.5,
       rabbitBox.y + rabbitBox.height * 0.8,

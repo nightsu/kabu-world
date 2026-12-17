@@ -291,6 +291,7 @@
   left: 44%;
   bottom: 8%;
   width: min(176px, 44%);
+  aspect-ratio: 1;
   translate: -50% 0;
 }
 
@@ -299,6 +300,7 @@
   left: 75%;
   bottom: 11%;
   width: min(86px, 23%);
+  aspect-ratio: 156 / 196;
   translate: -50% 0;
 }
 
@@ -926,19 +928,27 @@
   position: relative;
   height: 30px;
   background: #273a36;
-  color: #84f0dc;
+  color: #8ef4e4;
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 5px;
   padding: 2px 8px;
-  font-size: 13px;
-  font-weight: 700;
+  font-family:
+    ui-rounded, 'SF Pro Rounded', 'Quicksand', 'Nunito', 'PingFang SC', system-ui, sans-serif;
+  font-size: 16px;
+  font-weight: 800;
   z-index: 3;
 }
 
+.cab-floor-num {
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
 .cab-floor-pictogram {
-  width: 40px;
-  height: 24px;
+  width: 36px;
+  height: 22px;
   flex-shrink: 0;
 }
 
@@ -1058,20 +1068,23 @@
 
 .elevator-floor-btn {
   position: relative;
-  width: clamp(66px, 9vw, 84px);
-  height: clamp(66px, 9vw, 84px);
-  padding: 6px;
+  width: clamp(68px, 9.2vw, 86px);
+  height: clamp(68px, 9.2vw, 86px);
+  padding: 5px 6px;
   border-radius: 50%;
   background: #e7f0ec;
   border: 3px solid #6b9187;
   box-shadow: 0 4px 0 #5b7e75;
-  color: #2f4f45;
+  color: #2c4c42;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  gap: 1px;
+  font-family:
+    ui-rounded, 'SF Pro Rounded', 'Quicksand', 'Nunito', 'PingFang SC', system-ui, sans-serif;
   font-weight: 800;
+  overflow: hidden;
 }
 
 .elevator-floor-btn.active {
@@ -1081,17 +1094,24 @@
   color: #5d410d;
 }
 
+.floor-num {
+  font-size: clamp(16px, 2vw, 20px);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
 .floor-btn-pictogram {
-  width: 86%;
+  width: 72%;
+  max-height: 46%;
   height: auto;
+  flex-shrink: 0;
 }
 
 .floor-arrow {
   position: absolute;
   top: 4px;
-  left: 50%;
-  translate: -50% 0;
-  font-size: 11px;
+  right: 11px;
+  font-size: 10px;
   line-height: 1;
   color: #3a685b;
   pointer-events: none;
@@ -1234,6 +1254,7 @@
 
 /* Fit the square 512x512 Kid Rive artboard cleanly to the 156:196 kid button footprint
    (KidScaleGroup is scaled 2.45x inside 512x512 -> 382.2x480.2, so 100% height matches 125.64% width). */
+.home-robot-follower > .robot-rive-host,
 .arena-kid-follower > .robot-rive-host,
 .arena-obstacle-kid > .robot-rive-host {
   inset: auto;
@@ -1338,6 +1359,14 @@
 .atrium-tool-btn > svg {
   width: 100%;
   height: 100%;
+}
+
+.atrium-follow-btn > .robot-rive-host {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }
 
 .atrium-tool-btn.active {
@@ -1658,8 +1687,17 @@
     gap: 10px;
   }
   .elevator-floor-btn {
-    width: 54px;
-    height: 54px;
+    width: 56px;
+    height: 56px;
+    padding: 4px;
+    gap: 0;
+  }
+  .floor-num {
+    font-size: 14px;
+  }
+  .floor-btn-pictogram {
+    width: 68%;
+    max-height: 44%;
   }
 }
 
@@ -1817,17 +1855,25 @@
 }
 
 .atrium-elevator-cue {
-  width: clamp(42px, 5.4vw, 56px);
+  min-width: clamp(68px, 8.2vw, 88px);
   height: clamp(32px, 4vw, 42px);
-  padding: 4px 7px;
+  padding: 4px 10px;
   border-radius: 999px;
-  background: #fffdf5eb;
+  background: #fffdf5f0;
   border: 2px solid #67c4b2;
   box-shadow:
     0 4px 12px #1c3a3228,
     0 0 0 0 rgba(110, 214, 194, 0.45);
-  display: grid;
-  place-items: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  color: #2b594d;
+  font-family:
+    ui-rounded, 'SF Pro Rounded', 'Quicksand', 'Nunito', 'PingFang SC', system-ui, sans-serif;
+  font-size: clamp(12px, 1.4vw, 15px);
+  font-weight: 800;
+  white-space: nowrap;
   opacity: 0;
   transform: translateY(6px) scale(0.88);
   pointer-events: none;
@@ -1836,9 +1882,15 @@
     transform 0.4s ease;
 }
 
+.atrium-elevator-cue-num {
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
 .atrium-elevator-cue-svg {
-  width: 100%;
+  width: clamp(28px, 3.4vw, 38px);
   height: 100%;
+  flex-shrink: 0;
 }
 
 .atrium-elevator-hotspot.is-inviting .atrium-elevator-cue,

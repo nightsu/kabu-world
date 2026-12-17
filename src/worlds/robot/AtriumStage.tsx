@@ -52,10 +52,17 @@ function computeKidLook(
   robotX: number,
   robotY: number,
   facing: 1 | -1,
+  pointerArena?: { x: number; y: number } | null,
 ): { lookX: number; lookY: number } {
+  const usePointer =
+    pointerArena !== null &&
+    pointerArena !== undefined &&
+    Math.hypot(pointerArena.x - kidX, pointerArena.y - (kidY - 42)) <= 240;
+  const targetX = usePointer ? pointerArena.x : robotX;
+  const targetY = usePointer ? pointerArena.y : robotY - 36;
   return {
-    lookX: Math.max(-1, Math.min(1, ((robotX - kidX) * facing) / 180)),
-    lookY: Math.max(-1, Math.min(1, (robotY - kidY) / 90)),
+    lookX: Math.max(-1, Math.min(1, ((targetX - kidX) * facing) / 160)),
+    lookY: Math.max(-1, Math.min(1, (targetY - (kidY - 42)) / 90)),
   };
 }
 
@@ -542,6 +549,7 @@ export function AtriumStage({
           }}
         >
           <span className="atrium-elevator-cue" aria-hidden="true">
+            <span className="atrium-elevator-cue-num">{state.floor === 1 ? '▲ 2' : '▼ 1'}</span>
             <FloorPictogramSvg
               floor={state.floor === 1 ? 2 : 1}
               className="atrium-elevator-cue-svg"
@@ -639,6 +647,7 @@ export function AtriumStage({
               arena.robot.x,
               arena.robot.y,
               kidPose.facing,
+              pointerArena,
             );
             return (
               <button
@@ -680,7 +689,7 @@ export function AtriumStage({
           const obsFallback = <ObstacleArt kind={obs.kind} facing={obsFacing} />;
           const obsKidLook =
             obs.kind === 'kid' && !reduced
-              ? computeKidLook(obs.x, obs.y, arena.robot.x, arena.robot.y, obsFacing)
+              ? computeKidLook(obs.x, obs.y, arena.robot.x, arena.robot.y, obsFacing, pointerArena)
               : null;
           return (
             <button
@@ -813,7 +822,16 @@ export function AtriumStage({
             onClick={handleToggleKidButton}
             whileTap={reduced ? undefined : { scale: 0.92 }}
           >
-            <KidCharacterArt pose="walk" />
+            {reduced ? (
+              <KidCharacterArt pose="walk" />
+            ) : (
+              <KidRiveActor
+                pose={kidPresent ? 'wave' : 'walk'}
+                lookX={0.25}
+                lookY={-0.1}
+                fallback={<KidCharacterArt pose="walk" />}
+              />
+            )}
           </motion.button>
         </div>
 

@@ -12,6 +12,8 @@ import { Icon } from '../../components/Illustrations';
 import { AnimalArt, BasketArt, BlanketArt } from '../../components/SvgArtwork';
 import type { AudioController } from '../../hooks/useAudio';
 import { KidCharacterArt, PuduRobotArt } from '../robot/RobotArtwork';
+import { KidRiveActor } from '../robot/KidRiveActor';
+import { RobotRiveActor } from '../robot/RobotRiveActor';
 
 const PARENT_HOLD_MS = 1200;
 const PARENT_UNLOCK_WINDOW_MS = 4500;
@@ -192,10 +194,43 @@ export function HomeWorld({
               <div className="world-card-art world-card-art-robot" aria-hidden="true">
                 <div className="home-robot-floor-glow" />
                 <div className="home-robot-actor">
-                  <PuduRobotArt model="cc1" expression="happy" brushAngle={25} waterLevel={0.9} />
+                  {reduced ? (
+                    <PuduRobotArt model="cc1" expression="happy" brushAngle={25} waterLevel={0.9} />
+                  ) : (
+                    <RobotRiveActor
+                      model="cc1"
+                      paused={false}
+                      estopPressed={false}
+                      alert={false}
+                      sleeping={false}
+                      lightIndex={0}
+                      lookX={0.25}
+                      lookY={0.1}
+                      lookYaw={0.45}
+                      waterLevel={0.9}
+                      fallback={
+                        <PuduRobotArt
+                          model="cc1"
+                          expression="happy"
+                          brushAngle={25}
+                          waterLevel={0.9}
+                        />
+                      }
+                    />
+                  )}
                 </div>
                 <div className="home-robot-follower">
-                  <KidCharacterArt pose="walk" facing={-1} />
+                  {reduced ? (
+                    <KidCharacterArt pose="walk" facing={-1} />
+                  ) : (
+                    <KidRiveActor
+                      pose="walk"
+                      facing={-1}
+                      lookX={0.4}
+                      lookY={-0.1}
+                      fallback={<KidCharacterArt pose="walk" facing={-1} />}
+                    />
+                  )}
                 </div>
               </div>
               <span className="sr-only">机器人小普与小度</span>

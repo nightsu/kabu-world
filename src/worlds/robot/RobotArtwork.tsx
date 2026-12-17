@@ -369,20 +369,41 @@ export function KidCharacterArt({
 
         {/* 3/4 Side-Profile Plush Head (hair cleanly wraps crown — zero forehead gap!) */}
         <g transform={isPeeking ? 'translate(6 2) rotate(7 80 56)' : undefined}>
+          {/* Bouncy crown hair-puff with coral tie */}
+          <g transform="translate(50 32)">
+            <ellipse
+              cx="-7"
+              cy="-4"
+              rx="10"
+              ry="9"
+              transform="rotate(-18 -7 -4)"
+              fill="url(#kid-hair-grad)"
+            />
+            <ellipse
+              cx="-1"
+              cy="-1"
+              rx="4.2"
+              ry="3"
+              transform="rotate(32 -1 -1)"
+              fill="#f49994"
+              stroke="#d97872"
+              strokeWidth="1"
+            />
+          </g>
           {/* Back full hair volume */}
           <path
-            d="M39 58 C37 22 110 18 115 54 C117 75 106 88 92 91 L58 91 C44 89 39 76 39 58 Z"
+            d="M39 58 C37 22 110 18 116 54 C117 75 106 88 92 91 L58 91 C44 89 39 76 39 58 Z"
             fill="url(#kid-hair-grad)"
           />
           {/* Soft plump toddler face shifted slightly forward for 3/4 profile */}
-          <ellipse cx="83" cy="62" rx="30" ry="29" fill="url(#kid-skin-grad)" />
+          <ellipse cx="84" cy="62" rx="31" ry="29" fill="url(#kid-skin-grad)" />
           {/* Little ear on the back-left side of 3/4 head */}
           <circle cx="53" cy="64" r="7.5" fill="#f7d6bc" />
           <circle cx="53.5" cy="64.5" r="3.6" fill="#eab89a" opacity="0.55" />
 
           {/* Sweeping bangs & crown cap fully covering top of head */}
           <path
-            d="M44 54 C44 18 112 18 114 52 C106 43 97 46 89 41 C80 47 70 43 60 50 C54 54 48 56 44 54 Z"
+            d="M44 54 C44 18 113 18 115 52 C107 43 97 46 89 41 C80 47 70 43 60 50 C54 54 48 56 44 54 Z"
             fill="url(#kid-hair-grad)"
           />
           {/* Hair shine arc */}
@@ -397,34 +418,92 @@ export function KidCharacterArt({
           <rect
             x="55"
             y="43"
-            width="14"
-            height="6.5"
-            rx="3.2"
+            width="14.5"
+            height="6.8"
+            rx="3.4"
             transform="rotate(-14 62 46)"
             fill="#f49994"
           />
+          <circle cx="57.5" cy="44.8" r="1.7" fill="#ffe584" />
 
           {/* Soft blurred blush cheeks (plush rabbit style!) */}
-          <ellipse cx="70" cy="70" rx="9" ry="5.5" fill="url(#kid-blush-grad)" />
-          <ellipse cx="104" cy="69" rx="7.5" ry="4.8" fill="url(#kid-blush-grad)" />
+          <ellipse cx="71.5" cy="70.5" rx="8.5" ry="5.2" fill="url(#kid-blush-grad)" />
+          <ellipse cx="103.5" cy="69.5" rx="7" ry="4.6" fill="url(#kid-blush-grad)" />
 
-          {/* Big glossy plush eyes looking forward (right) toward Xiaopu */}
+          {/* Warm curved plush eyebrows */}
+          <path
+            d="M72.8 51.8 Q77.8 49.6 82.8 51.2 M94.5 51.6 Q98.8 49.8 103.2 52.4"
+            stroke="#5e4134"
+            strokeWidth="2"
+            strokeLinecap="round"
+          />
+
+          {/* Big expressive plush eyes (proportional highlights leaving >80% dark iris visible) */}
           <g>
-            <circle cx="77" cy="61" r={isPeeking ? 5.2 : 4.6} fill="#3c2b24" />
-            <circle cx="99" cy="61" r={isPeeking ? 5.2 : 4.6} fill="#3c2b24" />
-            {/* Dual specular sparkles like the Rive plush rabbit */}
-            <circle cx="79" cy="59.2" r="1.8" fill="#ffffff" />
-            <circle cx="75.8" cy="62.8" r="0.9" fill="#ffffff" opacity="0.85" />
-            <circle cx="101" cy="59.2" r="1.8" fill="#ffffff" />
-            <circle cx="97.8" cy="62.8" r="0.9" fill="#ffffff" opacity="0.85" />
+            {/* Upper lash rims */}
+            <path
+              d="M71.9 58.4 Q78.4 53.2 84.7 58.0 M93.2 58.2 Q98.8 53.6 104.6 58.6"
+              stroke="#3e251c"
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
+            {/* Deep espresso-brown irises with natural 3/4 foreshortening */}
+            <ellipse
+              cx="78.5"
+              cy="61"
+              rx={isPeeking ? 6.6 : 6.3}
+              ry={isPeeking ? 7.2 : 6.9}
+              fill="#2b1a14"
+            />
+            <ellipse
+              cx="98.8"
+              cy="61"
+              rx={isPeeking ? 5.8 : 5.5}
+              ry={isPeeking ? 6.9 : 6.6}
+              fill="#2b1a14"
+            />
+            {/* Warm chestnut-amber lower iris glow */}
+            <ellipse cx="78.5" cy="63.6" rx="4.2" ry="2.7" fill="#8c5840" />
+            <ellipse cx="98.8" cy="63.6" rx="3.7" ry="2.6" fill="#8c5840" />
+            {/* Crisp proportional catchlights */}
+            <circle cx="80.7" cy="58.4" r="1.6" fill="#fffdf8" />
+            <circle cx="76.1" cy="63.6" r="0.75" fill="#fffdf8" opacity="0.85" />
+            <circle cx="101.0" cy="58.4" r="1.6" fill="#fffdf8" />
+            <circle cx="96.4" cy="63.6" r="0.75" fill="#fffdf8" opacity="0.85" />
           </g>
 
-          {/* Gentle toddler smile or curious 'o' mouth when peeking */}
+          {/* Cute warm peach-terracotta button nose */}
+          <ellipse cx="88.5" cy="66.5" rx="2.3" ry="1.7" fill="#e49b7e" />
+          <ellipse cx="87.8" cy="65.8" rx="0.8" ry="0.55" fill="#fff8ee" opacity="0.7" />
+
+          {/* Gentle toddler smile, joyful grin when waving, or curious 'wow' mouth when peeking */}
           {isPeeking ? (
-            <ellipse cx="90" cy="73" rx="3.4" ry="2.8" fill="#d97f78" />
+            <g>
+              <ellipse
+                cx="90.8"
+                cy="73.2"
+                rx="3.6"
+                ry="3.2"
+                fill="#d97872"
+                stroke="#6b4b3e"
+                strokeWidth="1.8"
+              />
+              <rect x="88.9" y="70.2" width="3.8" height="2.2" rx="1" fill="#fffdf7" />
+            </g>
+          ) : isWaving ? (
+            <g>
+              <path
+                d="M84.5 71.5 H96.5 C96.5 76.5 84.5 76.5 84.5 71.5 Z"
+                fill="#e07a74"
+                stroke="#6b4b3e"
+                strokeWidth="1.9"
+                strokeLinejoin="round"
+              />
+              <rect x="87.4" y="71.6" width="6.2" height="2" rx="0.9" fill="#fffdf7" />
+            </g>
           ) : (
             <path
-              d="M84 72 Q90 77 96 72"
+              d="M84.5 72.5 Q90.5 77.5 96.5 72.5"
               stroke="#6b4b3e"
               strokeWidth="2.4"
               strokeLinecap="round"
@@ -838,8 +917,19 @@ export function MallBackdropSvg({
             stroke="#6f919c"
             strokeWidth="3.5"
           />
-          <rect x="556" y="80" width="88" height="32" rx="9" fill="#273a36" />
-          <g transform="translate(600 96) scale(0.8)">
+          <rect x="544" y="80" width="112" height="32" rx="9" fill="#273a36" />
+          <text
+            x="568"
+            y="103"
+            textAnchor="middle"
+            fill="#8ef4e4"
+            fontSize="20"
+            fontWeight="800"
+            fontFamily="ui-rounded, 'SF Pro Rounded', 'Quicksand', 'PingFang SC', system-ui, sans-serif"
+          >
+            {resolvedFloor}
+          </text>
+          <g transform="translate(616 96) scale(0.76)">
             <FloorPictogramGraphic floor={resolvedFloor} />
           </g>
           <rect

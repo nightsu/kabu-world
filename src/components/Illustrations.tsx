@@ -29,21 +29,8 @@ export function CameraCountdownBadge({ stage }: { stage: string }) {
   }
   const count = Number(stage.split('-')[1]) || 1;
   return (
-    <span key={stage} className="camera-countdown-badge" role="img" aria-label={String(count)}>
-      <span className="sr-only">{count}</span>
-      <svg className="camera-dots-icon" viewBox="0 0 84 36" fill="none" aria-hidden="true">
-        {Array.from({ length: count }).map((_, idx) => {
-          const spacing = 24;
-          const startX = 42 - ((count - 1) * spacing) / 2;
-          const cx = startX + idx * spacing;
-          return (
-            <g key={idx}>
-              <circle cx={cx} cy="18" r="9.5" fill="#ffd454" stroke="#b97b28" strokeWidth="2.4" />
-              <circle cx={cx - 3} cy="15" r="2.2" fill="#fffaf0" />
-            </g>
-          );
-        })}
-      </svg>
+    <span key={stage} className="camera-countdown-badge" data-countdown-num={count}>
+      {count}
     </span>
   );
 }
