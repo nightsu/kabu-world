@@ -3538,10 +3538,6 @@ dialog.basket-dialog[open] {
   width: 64px;
   height: 64px;
 }
-.camera-dots-icon {
-  width: 68px;
-  height: 30px;
-}
 @keyframes countdown-pop {
   0% {
     opacity: 0;

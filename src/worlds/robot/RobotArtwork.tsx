@@ -277,6 +277,8 @@ export function KidCharacterArt({
             d="M55 166 C55 161 78 161 79 168 C80 174 75 177 65 177 C58 177 55 173 55 166 Z"
             fill="#d98e68"
           />
+          <rect x="55" y="174.1" width="24" height="3.4" rx="1.7" fill="#f7f1e3" />
+          <ellipse cx="74.8" cy="171.2" rx="4.8" ry="3.6" fill="#f7f1e3" />
         </g>
 
         {/* Little sage plush backpack clearly visible on the back in side-3/4 view */}
@@ -289,7 +291,13 @@ export function KidCharacterArt({
             strokeDasharray="4 4"
             strokeLinecap="round"
           />
-          <circle cx="46" cy="126" r="4" fill="#e6f5f0" opacity="0.8" />
+          <path
+            d="M45.5 120.2 L46.9 123.3 L50.3 123.7 L47.8 126.0 L48.5 129.3 L45.5 127.6 L42.5 129.3 L43.2 126.0 L40.7 123.7 L44.1 123.3 Z"
+            fill="#ffe584"
+            stroke="#d9a84e"
+            strokeWidth="1.1"
+            strokeLinejoin="round"
+          />
         </g>
 
         {/* Far arm (slightly ahead of torso when walking or waving) */}
@@ -302,6 +310,17 @@ export function KidCharacterArt({
               strokeLinecap="round"
             />
             <circle cx="120" cy="60" r="7.5" fill="url(#kid-skin-grad)" />
+            <rect
+              x="112.8"
+              y="64.5"
+              width="14.4"
+              height="5.2"
+              rx="2.6"
+              transform="rotate(-10 120 67)"
+              fill="#fffaf0"
+              stroke="#e4cfa5"
+              strokeWidth="1.1"
+            />
           </g>
         ) : (
           <g className={isWalking ? 'kid-arm-far' : undefined}>
@@ -311,7 +330,18 @@ export function KidCharacterArt({
               strokeWidth="13"
               strokeLinecap="round"
             />
-            <circle cx="109" cy="135" r="6.8" fill="url(#kid-skin-grad)" />
+            <circle cx="109" cy="135.5" r="6.8" fill="url(#kid-skin-grad)" />
+            <rect
+              x="99.6"
+              y="127.6"
+              width="14.4"
+              height="5.2"
+              rx="2.6"
+              transform="rotate(-24 106.8 130.2)"
+              fill="#fffaf0"
+              stroke="#e4cfa5"
+              strokeWidth="1.1"
+            />
           </g>
         )}
 
@@ -322,7 +352,8 @@ export function KidCharacterArt({
             d="M75 166 C75 161 101 161 102 168 C103 174 97 177 86 177 C78 177 75 173 75 166 Z"
             fill="#e49a74"
           />
-          <ellipse cx="93" cy="166" rx="4.5" ry="2.2" fill="#f7c4a5" opacity="0.7" />
+          <rect x="75" y="174" width="27" height="3.6" rx="1.8" fill="#fffaf0" />
+          <ellipse cx="97.5" cy="171.2" rx="5.25" ry="3.8" fill="#fffaf0" />
         </g>
 
         {/* Plush A-line yellow coat (3/4 side silhouette with soft stitched seam like plush rabbit) */}
@@ -350,6 +381,34 @@ export function KidCharacterArt({
           />
           {/* Soft rounded coat pocket */}
           <path d="M65 129 H81 V139 C81 144 65 144 65 139 Z" fill="#e8be5f" opacity="0.8" />
+          {/* Sage backpack shoulder strap over plush coat */}
+          <path
+            d="M59 97 C64 107 64 118 60 128"
+            stroke="#7bb5a7"
+            strokeWidth="4.6"
+            strokeLinecap="round"
+          />
+          {/* Wooden coat toggle buttons */}
+          <rect
+            x="80.3"
+            y="110.8"
+            width="8.4"
+            height="4.4"
+            rx="2.2"
+            fill="#d99b66"
+            stroke="#9c683d"
+            strokeWidth="1.1"
+          />
+          <rect
+            x="80.3"
+            y="119.8"
+            width="8.4"
+            height="4.4"
+            rx="2.2"
+            fill="#d99b66"
+            stroke="#9c683d"
+            strokeWidth="1.1"
+          />
           {/* Near arm swinging naturally */}
           <g className={isWalking ? 'kid-arm-near' : undefined}>
             <path
@@ -360,9 +419,20 @@ export function KidCharacterArt({
             />
             <circle
               cx={isPeeking ? 95 : 66}
-              cy={isPeeking ? 123 : 137}
+              cy={isPeeking ? 123 : 137.5}
               r="7"
               fill="url(#kid-skin-grad)"
+            />
+            <rect
+              x={isPeeking ? 83.5 : 57.8}
+              y={isPeeking ? 119.5 : 128.7}
+              width="15.2"
+              height="5.6"
+              rx="2.8"
+              transform={isPeeking ? 'rotate(-68 91 122.3)' : undefined}
+              fill="#fffaf0"
+              stroke="#e4cfa5"
+              strokeWidth="1.2"
             />
           </g>
         </g>
