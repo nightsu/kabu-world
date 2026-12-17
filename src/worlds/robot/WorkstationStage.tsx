@@ -9,6 +9,7 @@ import {
   WorkstationRoomBackdrop,
 } from './RobotArtwork';
 import { RobotRiveActor } from './RobotRiveActor';
+import { WorkstationRiveActor } from './WorkstationRiveActor';
 
 interface WorkstationStageProps {
   state: RobotState;
@@ -47,7 +48,9 @@ export function WorkstationStage({
   const reduced = Boolean(useReducedMotion());
   // The single belly E-stop is the real power switch: depressed while resting, popped up while working.
   const estopPressed = !state.awake;
-  const waterLevel = state.awake ? 0.94 : 0.28;
+  const waterLevel = state.awake ? 0.94 : 0.42;
+  const stationCleanLevel = state.awake ? 0.88 : 0.92;
+  const stationBatteryLevel = state.awake ? 1.0 : 0.96;
   const currentSwatch = ROBOT_LIGHT_SWATCHES[state.lightIndex] ?? ROBOT_LIGHT_SWATCHES[0]!;
   const robotArt = (
     <PuduRobotArt
@@ -55,9 +58,21 @@ export function WorkstationStage({
       expression={state.awake ? 'happy' : 'sleep'}
       waterLevel={waterLevel}
       lightIndex={state.lightIndex}
-      brushAngle={state.awake ? 35 : 0}
+      brushAngle={0}
       estopPressed={estopPressed}
-      paused={!state.awake}
+      paused={true}
+      facing={-1}
+    />
+  );
+  const stationFallback = (
+    <WorkstationArt
+      wideStage
+      model={state.model}
+      charging={!state.awake}
+      cleanTankLevel={stationCleanLevel}
+      dirtyTankLevel={0.14}
+      batteryBars={4}
+      lightIndex={state.lightIndex}
     />
   );
 
@@ -72,26 +87,42 @@ export function WorkstationStage({
       </p>
 
       <div className="workstation-hero">
-        <div className="workstation-dock-wrap">
-          <WorkstationArt charging={!state.awake} lightIndex={state.lightIndex} />
+        <div className={`workstation-dock-wrap ${!state.awake ? 'is-charging' : ''}`}>
+          {reduced ? (
+            stationFallback
+          ) : (
+            <WorkstationRiveActor
+              model={state.model}
+              charging={!state.awake}
+              cleanTankLevel={stationCleanLevel}
+              dirtyTankLevel={0.14}
+              batteryLevel={stationBatteryLevel}
+              lightIndex={state.lightIndex}
+              fallback={stationFallback}
+            />
+          )}
         </div>
 
         <motion.div
-          className={`workstation-robot-btn model-${state.model} ${state.awake ? 'awake' : 'sleeping'}`}
-          animate={reduced ? undefined : state.awake ? { x: 24, y: [0, -5, 0] } : { x: 0, y: 0 }}
-          transition={reduced ? { duration: 0 } : { duration: 0.7 }}
+          className={`workstation-robot-btn model-${state.model} ${state.awake ? 'awake' : 'sleeping is-docked'}`}
+          data-docked={!state.awake ? 'true' : 'false'}
+          initial={false}
+          animate={{
+            left: state.awake ? '53.0%' : '31.8%',
+          }}
+          transition={reduced ? { duration: 0 } : { duration: 0.78, ease: [0.25, 0.1, 0.25, 1] }}
         >
           {reduced ? (
             robotArt
           ) : (
             <RobotRiveActor
               model={state.model}
-              paused={!state.awake}
+              paused={true}
               estopPressed={estopPressed}
               alert={false}
               sleeping={!state.awake}
               lightIndex={state.lightIndex}
-              lookYaw={state.awake ? 0.2 : 0}
+              lookYaw={state.awake ? -0.35 : 0}
               waterLevel={waterLevel}
               fallback={robotArt}
             />

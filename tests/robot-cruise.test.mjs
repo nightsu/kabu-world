@@ -7,6 +7,7 @@ import {
   dismissObstacle,
   getDepthScale,
   getForegroundLoomFactor,
+  getObstacleClearanceEnvelope,
   moveObstacle,
   spawnObstacleAhead,
   selectPatrolRoute,
@@ -96,14 +97,57 @@ describe('eye-level 2.5D robot cruise engine', () => {
     expect(dismissed.arena.robot.mode).toBe('cruising');
   });
 
-  it('scales actors dramatically (>2.1x depth looming) from background to foreground close-pass lane', () => {
+  it('scales actors with natural medium-telephoto depth (~1.41x) aligned with floor perspective', () => {
     const backScale = getDepthScale(FLOOR_BOUNDS.minY);
     const frontScale = getDepthScale(FLOOR_BOUNDS.maxY);
-    expect(backScale).toBeCloseTo(0.68, 2);
-    expect(frontScale).toBeGreaterThanOrEqual(1.48);
-    expect(frontScale / backScale).toBeGreaterThan(2.1);
+    expect(backScale).toBeCloseTo(0.82, 2);
+    expect(frontScale).toBeCloseTo(1.16, 2);
+    expect(frontScale / backScale).toBeGreaterThan(1.38);
+    expect(frontScale / backScale).toBeLessThan(1.48);
     expect(getForegroundLoomFactor(FLOOR_BOUNDS.minY)).toBe(0);
     expect(getForegroundLoomFactor(FLOOR_BOUNDS.maxY)).toBe(1);
+  });
+
+  it('smoothly guides autonomous toddler companion diagonally across lane changes and respects personal space on U-turns', () => {
+    let arena = createInitialArena();
+    // Simulate toddler starting in foreground lane while robot detours to back lane
+    arena = {
+      ...arena,
+      robot: {
+        ...arena.robot,
+        x: 620,
+        y: 324,
+        heading: 0,
+      },
+      kidCompanion: {
+        ...arena.kidCompanion,
+        x: 470,
+        y: 446,
+      },
+    };
+    for (let i = 0; i < 45; i++) {
+      arena = stepArena(arena, 0.05).arena;
+    }
+    const pose = computeKidFollowerPose(arena, true);
+    expect(pose).not.toBeNull();
+    expect(Math.abs(pose.y - arena.robot.y)).toBeLessThanOrEqual(45);
+
+    // Simulate U-turn where robot reverses directly toward the toddler: toddler yields clear without clipping
+    // and smoothly interpolates `bodyYaw` through 0 without snapping directly from +1 to -1!
+    arena = summonRobotTo(arena, arena.kidCompanion.x - 160, arena.robot.y);
+    let minGap = Infinity;
+    let sawIntermediateYaw = false;
+    for (let i = 0; i < 90; i++) {
+      arena = stepArena(arena, 0.05).arena;
+      const d = Math.hypot(
+        arena.kidCompanion.x - arena.robot.x,
+        arena.kidCompanion.y - arena.robot.y,
+      );
+      if (d < minGap) minGap = d;
+      if (Math.abs(arena.kidCompanion.bodyYaw) < 0.75) sawIntermediateYaw = true;
+    }
+    expect(minGap).toBeGreaterThan(28);
+    expect(sawIntermediateYaw).toBe(true);
   });
 
   it('drives forward into foreground close-pass lane and updates 3D yaw smoothly', () => {
@@ -125,7 +169,7 @@ describe('eye-level 2.5D robot cruise engine', () => {
     for (let i = 0; i < 20; i++) {
       arena = stepArena(arena, 0.05).arena;
     }
-    const walkingPose = computeKidFollowerPose(arena.robot, true);
+    const walkingPose = computeKidFollowerPose(arena, true);
     expect(walkingPose).not.toBeNull();
     expect(walkingPose.walking).toBe(true);
     expect(walkingPose.peeking).toBe(false);
@@ -139,7 +183,7 @@ describe('eye-level 2.5D robot cruise engine', () => {
       if (arena.robot.mode === 'braking') break;
     }
     expect(arena.robot.mode).toBe('braking');
-    const peekingPose = computeKidFollowerPose(arena.robot, true);
+    const peekingPose = computeKidFollowerPose(arena, true);
     expect(peekingPose.peeking).toBe(true);
     expect(peekingPose.walking).toBe(false);
   });
@@ -202,5 +246,54 @@ describe('eye-level 2.5D robot cruise engine', () => {
     expect(updatedCart.x).toBe(1055);
     expect(updatedCart.y).toBe(468);
     expect(moved.robot.mode).toBe('cruising');
+  });
+
+  it('never visually clips through obstacles during detour, diagonal lane changes, or direct drag-ramming', () => {
+    let arena = createInitialArena();
+    arena = spawnObstacleAhead(arena, 'cart');
+    const firstCartId = arena.obstacles[0].id;
+
+    const assertZeroOverlap = (state) => {
+      for (const obs of state.obstacles) {
+        if (obs.status === 'clearing') continue;
+        const avgY = (state.robot.y + obs.y) * 0.5;
+        const { rx, ry } = getObstacleClearanceEnvelope(obs.kind, avgY);
+        const ellipNorm = Math.hypot((state.robot.x - obs.x) / rx, (state.robot.y - obs.y) / ry);
+        expect(ellipNorm).toBeGreaterThanOrEqual(0.99);
+      }
+    };
+
+    // 1. Step through warning -> brake -> full detour arc around first cart: 0 overlap on EVERY frame!
+    let enteredDetour = false;
+    for (let i = 0; i < 140; i++) {
+      arena = stepArena(arena, 0.04).arena;
+      assertZeroOverlap(arena);
+      if (arena.robot.mode === 'detouring' && !enteredDetour) {
+        enteredDetour = true;
+        // Drop a SECOND obstacle directly in the detour lane to test active radar during detouring!
+        const target = arena.robot.detourTarget;
+        arena = {
+          ...arena,
+          obstacles: [
+            ...arena.obstacles,
+            {
+              id: 99,
+              kind: 'sign',
+              x: target.x - 20,
+              y: target.y,
+              ttl: 16,
+              status: 'waiting',
+              clearTimer: 0,
+            },
+          ],
+        };
+      }
+    }
+    expect(enteredDetour).toBe(true);
+
+    // 2. Directly drag the cart onto the robot's current coordinates: hard barrier pushes cleanly & brakes!
+    const rammed = moveObstacle(arena, firstCartId, arena.robot.x + 8, arena.robot.y + 2);
+    assertZeroOverlap(rammed);
+    expect(rammed.robot.mode).toBe('braking');
   });
 });

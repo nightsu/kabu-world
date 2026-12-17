@@ -384,8 +384,11 @@ try {
     const robotBox = await page.locator('.arena-robot-btn').boundingBox();
     const kidBox = await page.locator('[data-kid-follower="true"]').boundingBox();
     assert.ok(
-      robotBox && kidBox && robotBox.width > kidBox.width * 1.15,
-      `Commercial robot commands substantially wider stance than toddler (${JSON.stringify({ robotW: robotBox?.width, kidW: kidBox?.width })})`,
+      robotBox &&
+        kidBox &&
+        robotBox.width > kidBox.width * 1.15 &&
+        kidBox.height > robotBox.height * 0.72,
+      `Wide sweeper robot commands wider footprint while 3.5yo toddler stands naturally tall beside it (${JSON.stringify({ robotW: robotBox?.width, robotH: robotBox?.height, kidW: kidBox?.width, kidH: kidBox?.height })})`,
     );
     // Wait a couple of animation frames so MainSM's KidIdleBreathe layer has definitely run,
     // then verify the KidRiveActor canvas paints non-transparent pixels in BOTH upper-head and
@@ -437,6 +440,9 @@ try {
     );
 
     await page.getByRole('button', { name: '放小心地滑牌让机器人避让' }).click();
+    await page
+      .locator('.arena-obstacle-sign .robot-rive-layer[data-ready="true"] canvas')
+      .waitFor({ timeout: 5000 });
     await page.locator('.arena-robot-btn[data-robot-mode="braking"]').waitFor({ timeout: 8000 });
     assert.equal(
       await page.locator('[data-kid-follower="true"]').getAttribute('data-peeking'),
@@ -485,10 +491,20 @@ try {
     await page.getByRole('button', { name: '返回工作站' }).click();
     await page.getByRole('heading', { name: '回站充电合影' }).waitFor();
     await assertSingleScreen(page, '.maintenance-dock');
+    await page
+      .locator('.workstation-dock-wrap .robot-rive-layer[data-ready="true"] canvas')
+      .waitFor({ timeout: 5000 });
+    assert.equal(
+      await page.locator('.workstation-robot-parked .robot-rive-layer[data-ready="true"]').count(),
+      1,
+      'Maintenance stage renders live Rive robot beside live Rive workstation',
+    );
 
     // Test repeatable maintenance interactions via dock & direct station hotspots
     await page.getByRole('button', { name: '排污水倒垃圾', exact: true }).click();
+    await page.locator('.workstation-dock-wrap.is-coupled').waitFor();
     await page.getByRole('button', { name: '加满清水', exact: true }).click();
+    await page.locator('.workstation-dock-wrap.is-coupled').waitFor();
     await page.getByRole('button', { name: '充电待机', exact: true }).click();
     await page.locator('.workstation-robot-parked[data-docked="true"]').waitFor();
     await page.getByRole('button', { name: '直接点基站加水', exact: true }).click();

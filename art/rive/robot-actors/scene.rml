@@ -34,6 +34,7 @@
         <ViewModelPropertyBoolean name="isWalking" id="2:503"/>
         <ViewModelPropertyBoolean name="isWaving" id="2:504"/>
         <ViewModelPropertyBoolean name="isPeeking" id="2:505"/>
+        <ViewModelPropertyNumber name="bodyYaw" id="2:506"/>
 
         <ViewModelInstance exports="true" name="Default" id="2:520">
             <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="2:501"/>
@@ -41,6 +42,37 @@
             <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="2:503"/>
             <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="2:504"/>
             <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="2:505"/>
+            <ViewModelInstanceNumber propertyValue="1" viewModelPropertyId="2:506"/>
+        </ViewModelInstance>
+    </ViewModel>
+
+    <ViewModel defaultInstanceId="3:520" name="WorkstationVM" id="3:500">
+        <ViewModelPropertyNumber name="cleanLevel" id="3:501"/>
+        <ViewModelPropertyNumber name="dirtyLevel" id="3:502"/>
+        <ViewModelPropertyNumber name="batteryLevel" id="3:503"/>
+        <ViewModelPropertyNumber name="lightIndex" id="3:504"/>
+        <ViewModelPropertyNumber name="taskMode" id="3:505"/>
+        <ViewModelPropertyBoolean name="isMT1" id="3:506"/>
+
+        <ViewModelInstance exports="true" name="Default" id="3:520">
+            <ViewModelInstanceNumber propertyValue="0.82" viewModelPropertyId="3:501"/>
+            <ViewModelInstanceNumber propertyValue="0.24" viewModelPropertyId="3:502"/>
+            <ViewModelInstanceNumber propertyValue="0.75" viewModelPropertyId="3:503"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="3:504"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="3:505"/>
+            <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="3:506"/>
+        </ViewModelInstance>
+    </ViewModel>
+
+    <ViewModel defaultInstanceId="4:520" name="ObstacleVM" id="4:500">
+        <ViewModelPropertyBoolean name="isSign" id="4:501"/>
+        <ViewModelPropertyBoolean name="isYielding" id="4:502"/>
+        <ViewModelPropertyBoolean name="isDragging" id="4:503"/>
+
+        <ViewModelInstance exports="true" name="Default" id="4:520">
+            <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="4:501"/>
+            <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="4:502"/>
+            <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="4:503"/>
         </ViewModelInstance>
     </ViewModel>
 
@@ -2928,10 +2960,13 @@
         <!-- Rive RML draw order is FRONT-to-BACK (first declared child paints ON TOP, later children paint BEHIND) -->
         <Node x="256" y="468" name="KidRoot" id="2:21">
             <Node x="0" y="0" scaleX="2.45" scaleY="2.45" name="KidScaleGroup" id="2:20">
-                <Node x="-78" y="-186" name="KidSvgSpace">
-                    <!-- 1. 3/4 Side-Profile Plush Head (frontmost group: Mouth -> Nose -> Brows -> EyesSolo -> Blush -> HairClip -> HairShine -> Bangs -> Ear -> Face -> HairPuff -> HairBack) -->
-                    <Node x="80" y="91" name="KidHead" id="2:28">
-                        <Solo activeComponentId="2:60" name="KidMouthSolo" id="2:59">
+                <Node x="0" y="0" name="KidMirrorGroup" id="2:19">
+                    <Node x="-78" y="-186" name="KidSvgSpace">
+                        <!-- 1. 3/4 Side-Profile Plush Head: KidHead (pose nod) -> KidHeadYaw (2.5D turn parallax!) -->
+                        <Node x="80" y="91" name="KidHead" id="2:28">
+                            <Node x="0" y="0" name="KidHeadYaw" id="2:31">
+                                <Node x="0" y="0" name="KidFaceYaw" id="2:32">
+                                    <Solo activeComponentId="2:60" name="KidMouthSolo" id="2:59">
                             <Shape x="0" y="0" name="MouthSmile" id="2:60">
                                 <PointsPath isClosed="false" name="P">
                                     <CubicDetachedVertex x="4.5" y="-18.5" inRotation="0" inDistance="0" outRotation="0.72" outDistance="5.4"/>
@@ -3099,17 +3134,20 @@
                             <Ellipse width="14" height="9.2" name="P"/>
                             <Fill><RadialGradient startX="0" startY="0" endX="7" endY="4.6"><GradientStop colorValue="ACF38E88" position="0"/><GradientStop colorValue="00F38E88" position="1"/></RadialGradient></Fill>
                         </Shape>
+                                </Node>
 
-                        <!-- Coral flower + pill hairclip -->
-                        <Shape x="-22.5" y="-46.2" name="HairClipDot">
-                            <Ellipse width="3.4" height="3.4" name="P"/>
-                            <Fill><SolidColor colorValue="FFFFE584"/></Fill>
-                        </Shape>
-                        <Shape x="-18" y="-45" name="HairClip" rotation="-0.244">
-                            <Rectangle width="14.5" height="6.8" cornerRadiusTL="3.4" cornerRadiusTR="3.4" cornerRadiusBL="3.4" cornerRadiusBR="3.4"/>
-                            <Fill><SolidColor colorValue="FFF49994"/></Fill>
-                            <Stroke thickness="1.1"><SolidColor colorValue="FFD97872"/></Stroke>
-                        </Shape>
+                                <!-- Coral flower + pill hairclip (shifts gently with KidHairClipYaw) -->
+                                <Node x="0" y="0" name="KidHairClipYaw" id="2:33">
+                                    <Shape x="-22.5" y="-46.2" name="HairClipDot">
+                                        <Ellipse width="3.4" height="3.4" name="P"/>
+                                        <Fill><SolidColor colorValue="FFFFE584"/></Fill>
+                                    </Shape>
+                                    <Shape x="-18" y="-45" name="HairClip" rotation="-0.244">
+                                        <Rectangle width="14.5" height="6.8" cornerRadiusTL="3.4" cornerRadiusTR="3.4" cornerRadiusBL="3.4" cornerRadiusBR="3.4"/>
+                                        <Fill><SolidColor colorValue="FFF49994"/></Fill>
+                                        <Stroke thickness="1.1"><SolidColor colorValue="FFD97872"/></Stroke>
+                                    </Shape>
+                                </Node>
 
                         <!-- Soft hair shine arc -->
                         <Shape x="0" y="0" name="HairShine">
@@ -3132,15 +3170,17 @@
                             <Fill><RadialGradient startX="-5.6" startY="-48" endX="26" endY="-26"><GradientStop colorValue="FF85685A" position="0"/><GradientStop colorValue="FF664C40" position="0.68"/><GradientStop colorValue="FF4F3930" position="1"/></RadialGradient></Fill>
                         </Shape>
 
-                        <!-- Little ear on back-left of 3/4 head -->
-                        <Shape x="-26.5" y="-26.5" name="EarInner">
-                            <Ellipse width="7.2" height="7.2" name="P"/>
-                            <Fill><SolidColor colorValue="8CEAB89A"/></Fill>
-                        </Shape>
-                        <Shape x="-27" y="-27" name="EarOuter">
-                            <Ellipse width="15" height="15" name="P"/>
-                            <Fill><SolidColor colorValue="FFF7D6BC"/></Fill>
-                        </Shape>
+                        <!-- Little ear on back-left of 3/4 head (tucks behind cheek as head turns frontward) -->
+                        <Node x="0" y="0" name="KidEarYaw" id="2:34">
+                            <Shape x="-26.5" y="-26.5" name="EarInner">
+                                <Ellipse width="7.2" height="7.2" name="P"/>
+                                <Fill><SolidColor colorValue="8CEAB89A"/></Fill>
+                            </Shape>
+                            <Shape x="-27" y="-27" name="EarOuter">
+                                <Ellipse width="15" height="15" name="P"/>
+                                <Fill><SolidColor colorValue="FFF7D6BC"/></Fill>
+                            </Shape>
+                        </Node>
 
                         <!-- Plump 3/4 toddler face -->
                         <Shape x="4" y="-29" name="Face">
@@ -3150,20 +3190,22 @@
                         </Shape>
 
                         <!-- Bouncy crown hair-puff / mini side ponytail with coral tie -->
-                        <Node x="-26" y="-58" name="KidHairPuff" id="2:30">
-                            <Shape x="-9" y="-8" name="PuffShine">
-                                <Ellipse width="8" height="4.2" rotation="-0.45" name="P"/>
-                                <Fill><SolidColor colorValue="7AA8897A"/></Fill>
-                            </Shape>
-                            <Shape x="-9" y="-5" name="PuffBall">
-                                <Ellipse width="21" height="19" rotation="-0.32" name="P"/>
-                                <Fill><RadialGradient startX="-4" startY="-5" endX="10" endY="9"><GradientStop colorValue="FF87695B" position="0"/><GradientStop colorValue="FF664C40" position="0.72"/><GradientStop colorValue="FF4F3930" position="1"/></RadialGradient></Fill>
-                            </Shape>
-                            <Shape x="-2" y="-1" name="PuffBand">
-                                <Ellipse width="8.5" height="6.2" rotation="0.58" name="P"/>
-                                <Fill><SolidColor colorValue="FFF49994"/></Fill>
-                                <Stroke thickness="1.1"><SolidColor colorValue="FFD97872"/></Stroke>
-                            </Shape>
+                        <Node x="-26" y="-58" name="KidHairPuffYaw" id="2:35">
+                            <Node x="0" y="0" name="KidHairPuff" id="2:30">
+                                <Shape x="-9" y="-8" name="PuffShine">
+                                    <Ellipse width="8" height="4.2" rotation="-0.45" name="P"/>
+                                    <Fill><SolidColor colorValue="7AA8897A"/></Fill>
+                                </Shape>
+                                <Shape x="-9" y="-5" name="PuffBall">
+                                    <Ellipse width="21" height="19" rotation="-0.32" name="P"/>
+                                    <Fill><RadialGradient startX="-4" startY="-5" endX="10" endY="9"><GradientStop colorValue="FF87695B" position="0"/><GradientStop colorValue="FF664C40" position="0.72"/><GradientStop colorValue="FF4F3930" position="1"/></RadialGradient></Fill>
+                                </Shape>
+                                <Shape x="-2" y="-1" name="PuffBand">
+                                    <Ellipse width="8.5" height="6.2" rotation="0.58" name="P"/>
+                                    <Fill><SolidColor colorValue="FFF49994"/></Fill>
+                                    <Stroke thickness="1.1"><SolidColor colorValue="FFD97872"/></Stroke>
+                                </Shape>
+                            </Node>
                         </Node>
 
                         <Shape x="0" y="0" name="HairBack">
@@ -3176,11 +3218,13 @@
                             </PointsPath>
                             <Fill><RadialGradient startX="-6.24" startY="-48" endX="32" endY="0"><GradientStop colorValue="FF85685A" position="0"/><GradientStop colorValue="FF664C40" position="0.68"/><GradientStop colorValue="FF4F3930" position="1"/></RadialGradient></Fill>
                         </Shape>
-                    </Node>
+                            </Node>
+                        </Node>
 
-                    <!-- 2. Plush A-line yellow coat (front-to-back: NearArm [Cuff -> Hand -> Limb] -> ToggleButton -> Strap -> Pocket -> Collar -> Stitch -> CoatBody) -->
+                    <!-- 2. Plush A-line yellow coat (front-to-back: NearArm -> CoatDetailsYaw -> CoatCollar -> CoatBody) -->
                     <Node x="78" y="124" name="KidCoat" id="2:25">
-                        <Node x="-13" y="-18" name="KidArmNear" id="2:26">
+                        <Node x="-13" y="-18" name="KidArmNearYaw" id="2:36">
+                            <Node x="0" y="0" name="KidArmNear" id="2:26">
                             <Shape x="0.4" y="25.5" name="ArmNearCuff">
                                 <Rectangle width="15.2" height="5.6" cornerRadiusTL="2.8" cornerRadiusTR="2.8" cornerRadiusBL="2.8" cornerRadiusBR="2.8"/>
                                 <Fill><SolidColor colorValue="FFFFFAF0"/></Fill>
@@ -3197,35 +3241,46 @@
                                 </PointsPath>
                                 <Stroke thickness="13.5" cap="round"><SolidColor colorValue="FFFAE196"/></Stroke>
                             </Shape>
+                            </Node>
                         </Node>
-                        <!-- Wooden coat toggle button -->
-                        <Shape x="6.5" y="-11" name="CoatToggle">
-                            <Rectangle width="8.4" height="4.4" cornerRadiusTL="2.2" cornerRadiusTR="2.2" cornerRadiusBL="2.2" cornerRadiusBR="2.2"/>
-                            <Fill><SolidColor colorValue="FFD99B66"/></Fill>
-                            <Stroke thickness="1.1"><SolidColor colorValue="FF9C683D"/></Stroke>
-                        </Shape>
-                        <Shape x="6.5" y="-2" name="CoatToggle2">
-                            <Rectangle width="8.4" height="4.4" cornerRadiusTL="2.2" cornerRadiusTR="2.2" cornerRadiusBL="2.2" cornerRadiusBR="2.2"/>
-                            <Fill><SolidColor colorValue="FFD99B66"/></Fill>
-                            <Stroke thickness="1.1"><SolidColor colorValue="FF9C683D"/></Stroke>
-                        </Shape>
-                        <!-- Sage backpack shoulder strap over plush coat -->
-                        <Shape x="0" y="0" name="PackShoulderStrap">
-                            <PointsPath isClosed="false" name="P">
-                                <CubicDetachedVertex x="-19" y="-27" inRotation="0" inDistance="0" outRotation="1.12" outDistance="12"/>
-                                <CubicDetachedVertex x="-18" y="4" inRotation="-1.95" inDistance="11" outRotation="0" outDistance="0"/>
-                            </PointsPath>
-                            <Stroke thickness="4.6" cap="round"><SolidColor colorValue="FF7BB5A7"/></Stroke>
-                        </Shape>
-                        <Shape x="0" y="0" name="CoatPocket">
-                            <PointsPath isClosed="true" name="P">
-                                <StraightVertex x="-13" y="5"/>
-                                <StraightVertex x="3" y="5"/>
-                                <CubicDetachedVertex x="3" y="15" inRotation="0" inDistance="0" outRotation="1.571" outDistance="5"/>
-                                <CubicDetachedVertex x="-13" y="15" inRotation="1.571" inDistance="5" outRotation="0" outDistance="0"/>
-                            </PointsPath>
-                            <Fill><SolidColor colorValue="CCE8BE5F"/></Fill>
-                        </Shape>
+                        <!-- Coat front details shift toward centerline during frontward turn -->
+                        <Node x="0" y="0" name="KidCoatFrontYaw" id="2:37">
+                            <!-- Wooden coat toggle button -->
+                            <Shape x="6.5" y="-11" name="CoatToggle">
+                                <Rectangle width="8.4" height="4.4" cornerRadiusTL="2.2" cornerRadiusTR="2.2" cornerRadiusBL="2.2" cornerRadiusBR="2.2"/>
+                                <Fill><SolidColor colorValue="FFD99B66"/></Fill>
+                                <Stroke thickness="1.1"><SolidColor colorValue="FF9C683D"/></Stroke>
+                            </Shape>
+                            <Shape x="6.5" y="-2" name="CoatToggle2">
+                                <Rectangle width="8.4" height="4.4" cornerRadiusTL="2.2" cornerRadiusTR="2.2" cornerRadiusBL="2.2" cornerRadiusBR="2.2"/>
+                                <Fill><SolidColor colorValue="FFD99B66"/></Fill>
+                                <Stroke thickness="1.1"><SolidColor colorValue="FF9C683D"/></Stroke>
+                            </Shape>
+                            <!-- Sage backpack shoulder strap over plush coat -->
+                            <Shape x="0" y="0" name="PackShoulderStrap">
+                                <PointsPath isClosed="false" name="P">
+                                    <CubicDetachedVertex x="-19" y="-27" inRotation="0" inDistance="0" outRotation="1.12" outDistance="12"/>
+                                    <CubicDetachedVertex x="-18" y="4" inRotation="-1.95" inDistance="11" outRotation="0" outDistance="0"/>
+                                </PointsPath>
+                                <Stroke thickness="4.6" cap="round"><SolidColor colorValue="FF7BB5A7"/></Stroke>
+                            </Shape>
+                            <Shape x="0" y="0" name="CoatPocket">
+                                <PointsPath isClosed="true" name="P">
+                                    <StraightVertex x="-13" y="5"/>
+                                    <StraightVertex x="3" y="5"/>
+                                    <CubicDetachedVertex x="3" y="15" inRotation="0" inDistance="0" outRotation="1.571" outDistance="5"/>
+                                    <CubicDetachedVertex x="-13" y="15" inRotation="1.571" inDistance="5" outRotation="0" outDistance="0"/>
+                                </PointsPath>
+                                <Fill><SolidColor colorValue="CCE8BE5F"/></Fill>
+                            </Shape>
+                            <Shape x="0" y="0" name="CoatStitch">
+                                <PointsPath isClosed="false" name="P">
+                                    <StraightVertex x="6" y="-24"/>
+                                    <StraightVertex x="8" y="29"/>
+                                </PointsPath>
+                                <Stroke thickness="2.2" cap="round"><SolidColor colorValue="D9FFF7DC"/></Stroke>
+                            </Shape>
+                        </Node>
                         <Shape x="0" y="0" name="CoatCollar">
                             <PointsPath isClosed="true" name="P">
                                 <CubicDetachedVertex x="-16" y="-32" inRotation="0" inDistance="0" outRotation="0.742" outDistance="10.853"/>
@@ -3234,13 +3289,6 @@
                             </PointsPath>
                             <Fill><SolidColor colorValue="FFFFFAF0"/></Fill>
                             <Stroke thickness="1.6"><SolidColor colorValue="FFE4CFA5"/></Stroke>
-                        </Shape>
-                        <Shape x="0" y="0" name="CoatStitch">
-                            <PointsPath isClosed="false" name="P">
-                                <StraightVertex x="6" y="-24"/>
-                                <StraightVertex x="8" y="29"/>
-                            </PointsPath>
-                            <Stroke thickness="2.2" cap="round"><SolidColor colorValue="D9FFF7DC"/></Stroke>
                         </Shape>
                         <Shape x="0" y="0" name="CoatBody">
                             <PointsPath isClosed="true" name="P">
@@ -3255,95 +3303,103 @@
                     </Node>
 
                     <!-- 3. Front leg (front-to-back: ToeCap -> Sole -> Foot -> Limb) -->
-                    <Node x="85" y="148" name="KidLegFront" id="2:23">
-                        <Shape x="12.5" y="23.2" name="LegFrontToeCap">
-                            <Ellipse width="10.5" height="7.6" name="P"/>
-                            <Fill><SolidColor colorValue="FFFFFAF0"/></Fill>
-                        </Shape>
-                        <Shape x="3.5" y="27.8" name="LegFrontSole">
-                            <Rectangle width="27" height="3.6" cornerRadiusTL="1.8" cornerRadiusTR="1.8" cornerRadiusBL="1.8" cornerRadiusBR="1.8"/>
-                            <Fill><SolidColor colorValue="FFFFFAF0"/></Fill>
-                        </Shape>
-                        <Shape x="0" y="0" name="LegFrontFoot">
-                            <PointsPath isClosed="true" name="P">
-                                <CubicDetachedVertex x="-10" y="18" inRotation="0" inDistance="0" outRotation="-1.571" outDistance="5"/>
-                                <CubicDetachedVertex x="17" y="20" inRotation="-1.713" inDistance="7.071" outRotation="1.406" outDistance="6.083"/>
-                                <CubicDetachedVertex x="1" y="29" inRotation="0" inDistance="11" outRotation="3.142" outDistance="8"/>
-                                <CubicDetachedVertex x="-10" y="18" inRotation="1.571" inDistance="7" outRotation="0" outDistance="0"/>
-                            </PointsPath>
-                            <Fill><SolidColor colorValue="FFE49A74"/></Fill>
-                        </Shape>
-                        <Shape x="0" y="10" name="LegFrontLimb">
-                            <Rectangle width="16" height="24" cornerRadiusTL="8" cornerRadiusTR="8" cornerRadiusBL="8" cornerRadiusBR="8"/>
-                            <Fill><SolidColor colorValue="FF5E796E"/></Fill>
-                        </Shape>
-                    </Node>
-
-                    <!-- 4. Far arm (front-to-back: Cuff -> Hand -> Limb) -->
-                    <Node x="95" y="106" name="KidArmFarWalk" id="2:29">
-                        <Node x="0" y="0" name="KidArmFar" id="2:27">
-                            <Shape x="11.8" y="24.2" rotation="-0.42" name="ArmFarCuff">
-                                <Rectangle width="14.4" height="5.2" cornerRadiusTL="2.6" cornerRadiusTR="2.6" cornerRadiusBL="2.6" cornerRadiusBR="2.6"/>
+                    <Node x="85" y="148" name="KidLegFrontYaw" id="2:38">
+                        <Node x="0" y="0" name="KidLegFront" id="2:23">
+                            <Shape x="12.5" y="23.2" name="LegFrontToeCap">
+                                <Ellipse width="10.5" height="7.6" name="P"/>
                                 <Fill><SolidColor colorValue="FFFFFAF0"/></Fill>
-                                <Stroke thickness="1.1"><SolidColor colorValue="FFE4CFA5"/></Stroke>
                             </Shape>
-                            <Shape x="14" y="29.5" name="ArmFarHand">
-                                <Ellipse width="13.6" height="13.6" name="P"/>
-                                <Fill><RadialGradient startX="1.088" startY="-1.088" endX="6.8" endY="6.8"><GradientStop colorValue="FFFFF3E6" position="0"/><GradientStop colorValue="FFFBE0C9" position="0.72"/><GradientStop colorValue="FFEEC5A6" position="1"/></RadialGradient></Fill>
+                            <Shape x="3.5" y="27.8" name="LegFrontSole">
+                                <Rectangle width="27" height="3.6" cornerRadiusTL="1.8" cornerRadiusTR="1.8" cornerRadiusBL="1.8" cornerRadiusBR="1.8"/>
+                                <Fill><SolidColor colorValue="FFFFFAF0"/></Fill>
                             </Shape>
-                            <Shape x="0" y="0" name="ArmFarLimb">
-                                <PointsPath isClosed="false" name="P">
-                                    <CubicDetachedVertex x="0" y="0" inRotation="0" inDistance="0" outRotation="0.629" outDistance="13.601"/>
-                                    <CubicDetachedVertex x="13.5" y="27.5" inRotation="-1.249" inDistance="9.487" outRotation="0" outDistance="0"/>
+                            <Shape x="0" y="0" name="LegFrontFoot">
+                                <PointsPath isClosed="true" name="P">
+                                    <CubicDetachedVertex x="-10" y="18" inRotation="0" inDistance="0" outRotation="-1.571" outDistance="5"/>
+                                    <CubicDetachedVertex x="17" y="20" inRotation="-1.713" inDistance="7.071" outRotation="1.406" outDistance="6.083"/>
+                                    <CubicDetachedVertex x="1" y="29" inRotation="0" inDistance="11" outRotation="3.142" outDistance="8"/>
+                                    <CubicDetachedVertex x="-10" y="18" inRotation="1.571" inDistance="7" outRotation="0" outDistance="0"/>
                                 </PointsPath>
-                                <Stroke thickness="13" cap="round"><SolidColor colorValue="FFECC96B"/></Stroke>
+                                <Fill><SolidColor colorValue="FFE49A74"/></Fill>
+                            </Shape>
+                            <Shape x="0" y="10" name="LegFrontLimb">
+                                <Rectangle width="16" height="24" cornerRadiusTL="8" cornerRadiusTR="8" cornerRadiusBL="8" cornerRadiusBR="8"/>
+                                <Fill><SolidColor colorValue="FF5E796E"/></Fill>
                             </Shape>
                         </Node>
                     </Node>
 
-                    <!-- 5. Sage plush backpack (front-to-back: StarBadge -> PackStitch -> KidBackpack) -->
-                    <Node x="49" y="118" name="KidBackpackGroup" id="2:24">
-                        <Shape x="-3.5" y="7.5" name="PackStarBadge">
-                            <Star width="11.5" height="11.5" points="5" innerRadius="0.48" cornerRadius="1.2" name="P"/>
-                            <Fill><SolidColor colorValue="FFFFE584"/></Fill>
-                            <Stroke thickness="1.1"><SolidColor colorValue="FFD9A84E"/></Stroke>
-                        </Shape>
-                        <Shape x="-49" y="-118" name="PackStitch">
-                            <PointsPath isClosed="false" name="P">
-                                <CubicDetachedVertex x="38" y="112" inRotation="0" inDistance="0" outRotation="0.349" outDistance="7.803"/>
-                                <CubicDetachedVertex x="60" y="112" inRotation="2.793" inDistance="7.803" outRotation="0" outDistance="0"/>
-                            </PointsPath>
-                            <Stroke thickness="2.2" cap="round"><SolidColor colorValue="FFEAF7F3"/></Stroke>
-                        </Shape>
-                        <Shape x="0" y="0" name="KidBackpack">
-                            <Rectangle width="32" height="44" cornerRadiusTL="14" cornerRadiusTR="14" cornerRadiusBL="14" cornerRadiusBR="14"/>
-                            <Fill><RadialGradient startX="-4.8" startY="-8.8" endX="16" endY="22"><GradientStop colorValue="FFA4D7CA" position="0"/><GradientStop colorValue="FF6EA89B" position="1"/></RadialGradient></Fill>
-                        </Shape>
+                    <!-- 4. Far arm (front-to-back: Cuff -> Hand -> Limb) -->
+                    <Node x="95" y="106" name="KidArmFarYaw" id="2:39">
+                        <Node x="0" y="0" name="KidArmFarWalk" id="2:29">
+                            <Node x="0" y="0" name="KidArmFar" id="2:27">
+                                <Shape x="11.8" y="24.2" rotation="-0.42" name="ArmFarCuff">
+                                    <Rectangle width="14.4" height="5.2" cornerRadiusTL="2.6" cornerRadiusTR="2.6" cornerRadiusBL="2.6" cornerRadiusBR="2.6"/>
+                                    <Fill><SolidColor colorValue="FFFFFAF0"/></Fill>
+                                    <Stroke thickness="1.1"><SolidColor colorValue="FFE4CFA5"/></Stroke>
+                                </Shape>
+                                <Shape x="14" y="29.5" name="ArmFarHand">
+                                    <Ellipse width="13.6" height="13.6" name="P"/>
+                                    <Fill><RadialGradient startX="1.088" startY="-1.088" endX="6.8" endY="6.8"><GradientStop colorValue="FFFFF3E6" position="0"/><GradientStop colorValue="FFFBE0C9" position="0.72"/><GradientStop colorValue="FFEEC5A6" position="1"/></RadialGradient></Fill>
+                                </Shape>
+                                <Shape x="0" y="0" name="ArmFarLimb">
+                                    <PointsPath isClosed="false" name="P">
+                                        <CubicDetachedVertex x="0" y="0" inRotation="0" inDistance="0" outRotation="0.629" outDistance="13.601"/>
+                                        <CubicDetachedVertex x="13.5" y="27.5" inRotation="-1.249" inDistance="9.487" outRotation="0" outDistance="0"/>
+                                    </PointsPath>
+                                    <Stroke thickness="13" cap="round"><SolidColor colorValue="FFECC96B"/></Stroke>
+                                </Shape>
+                            </Node>
+                        </Node>
+                    </Node>
+
+                    <!-- 5. Sage plush backpack (tucks smoothly behind coat during frontward turn!) -->
+                    <Node x="49" y="118" name="KidBackpackYaw" id="2:40">
+                        <Node x="0" y="0" name="KidBackpackGroup" id="2:24">
+                            <Shape x="-3.5" y="7.5" name="PackStarBadge">
+                                <Star width="11.5" height="11.5" points="5" innerRadius="0.48" cornerRadius="1.2" name="P"/>
+                                <Fill><SolidColor colorValue="FFFFE584"/></Fill>
+                                <Stroke thickness="1.1"><SolidColor colorValue="FFD9A84E"/></Stroke>
+                            </Shape>
+                            <Shape x="-49" y="-118" name="PackStitch">
+                                <PointsPath isClosed="false" name="P">
+                                    <CubicDetachedVertex x="38" y="112" inRotation="0" inDistance="0" outRotation="0.349" outDistance="7.803"/>
+                                    <CubicDetachedVertex x="60" y="112" inRotation="2.793" inDistance="7.803" outRotation="0" outDistance="0"/>
+                                </PointsPath>
+                                <Stroke thickness="2.2" cap="round"><SolidColor colorValue="FFEAF7F3"/></Stroke>
+                            </Shape>
+                            <Shape x="0" y="0" name="KidBackpack">
+                                <Rectangle width="32" height="44" cornerRadiusTL="14" cornerRadiusTR="14" cornerRadiusBL="14" cornerRadiusBR="14"/>
+                                <Fill><RadialGradient startX="-4.8" startY="-8.8" endX="16" endY="22"><GradientStop colorValue="FFA4D7CA" position="0"/><GradientStop colorValue="FF6EA89B" position="1"/></RadialGradient></Fill>
+                            </Shape>
+                        </Node>
                     </Node>
 
                     <!-- 6. Back leg (front-to-back: ToeCap -> Sole -> Foot -> Limb) -->
-                    <Node x="65" y="148" name="KidLegBack" id="2:22">
-                        <Shape x="9.8" y="23.2" name="LegBackToeCap">
-                            <Ellipse width="9.6" height="7.2" name="P"/>
-                            <Fill><SolidColor colorValue="FFF7F1E3"/></Fill>
-                        </Shape>
-                        <Shape x="2" y="27.8" name="LegBackSole">
-                            <Rectangle width="24" height="3.4" cornerRadiusTL="1.7" cornerRadiusTR="1.7" cornerRadiusBL="1.7" cornerRadiusBR="1.7"/>
-                            <Fill><SolidColor colorValue="FFF7F1E3"/></Fill>
-                        </Shape>
-                        <Shape x="0" y="0" name="LegBackFoot">
-                            <PointsPath isClosed="true" name="P">
-                                <CubicDetachedVertex x="-10" y="18" inRotation="0" inDistance="0" outRotation="-1.571" outDistance="5"/>
-                                <CubicDetachedVertex x="14" y="20" inRotation="-1.713" inDistance="7.071" outRotation="1.406" outDistance="6.083"/>
-                                <CubicDetachedVertex x="0" y="29" inRotation="0" inDistance="10" outRotation="3.142" outDistance="7"/>
-                                <CubicDetachedVertex x="-10" y="18" inRotation="1.571" inDistance="7" outRotation="0" outDistance="0"/>
-                            </PointsPath>
-                            <Fill><SolidColor colorValue="FFD98E68"/></Fill>
-                        </Shape>
-                        <Shape x="0" y="10" name="LegBackLimb">
-                            <Rectangle width="16" height="24" cornerRadiusTL="8" cornerRadiusTR="8" cornerRadiusBL="8" cornerRadiusBR="8"/>
-                            <Fill><SolidColor colorValue="FF6B8479"/></Fill>
-                        </Shape>
+                    <Node x="65" y="148" name="KidLegBackYaw" id="2:41">
+                        <Node x="0" y="0" name="KidLegBack" id="2:22">
+                            <Shape x="9.8" y="23.2" name="LegBackToeCap">
+                                <Ellipse width="9.6" height="7.2" name="P"/>
+                                <Fill><SolidColor colorValue="FFF7F1E3"/></Fill>
+                            </Shape>
+                            <Shape x="2" y="27.8" name="LegBackSole">
+                                <Rectangle width="24" height="3.4" cornerRadiusTL="1.7" cornerRadiusTR="1.7" cornerRadiusBL="1.7" cornerRadiusBR="1.7"/>
+                                <Fill><SolidColor colorValue="FFF7F1E3"/></Fill>
+                            </Shape>
+                            <Shape x="0" y="0" name="LegBackFoot">
+                                <PointsPath isClosed="true" name="P">
+                                    <CubicDetachedVertex x="-10" y="18" inRotation="0" inDistance="0" outRotation="-1.571" outDistance="5"/>
+                                    <CubicDetachedVertex x="14" y="20" inRotation="-1.713" inDistance="7.071" outRotation="1.406" outDistance="6.083"/>
+                                    <CubicDetachedVertex x="0" y="29" inRotation="0" inDistance="10" outRotation="3.142" outDistance="7"/>
+                                    <CubicDetachedVertex x="-10" y="18" inRotation="1.571" inDistance="7" outRotation="0" outDistance="0"/>
+                                </PointsPath>
+                                <Fill><SolidColor colorValue="FFD98E68"/></Fill>
+                            </Shape>
+                            <Shape x="0" y="10" name="LegBackLimb">
+                                <Rectangle width="16" height="24" cornerRadiusTL="8" cornerRadiusTR="8" cornerRadiusBL="8" cornerRadiusBR="8"/>
+                                <Fill><SolidColor colorValue="FF6B8479"/></Fill>
+                            </Shape>
+                        </Node>
                     </Node>
 
                     <!-- 7. Soft plush ground shadow (furthest behind) -->
@@ -3351,6 +3407,7 @@
                         <Ellipse width="68" height="17" name="P"/>
                         <Fill><SolidColor colorValue="212C4437"/></Fill>
                     </Shape>
+                    </Node>
                 </Node>
             </Node>
         </Node>
@@ -3358,6 +3415,9 @@
         <Joystick posX="440" posY="72" width="84" height="84" xId="2:201" yId="2:202" name="KidLookJoystick">
             <DataBindContext sourcePathIds="2:500-2:501" propertyKey="299" converterId="0:550"/>
             <DataBindContext sourcePathIds="2:500-2:502" propertyKey="300" converterId="0:550"/>
+        </Joystick>
+        <Joystick posX="440" posY="180" width="84" height="84" xId="2:210" name="KidBodyYawJoystick">
+            <DataBindContext sourcePathIds="2:500-2:506" propertyKey="299" converterId="0:550"/>
         </Joystick>
 
         <!-- Orthogonal two-layer rig: IdleBreathe (scaleX/scaleY only) + PoseLayer (4 mutually exclusive poses with zero clobbering) -->
@@ -3596,6 +3656,130 @@
             </KeyedObject>
         </LinearAnimation>
 
+        <!-- 2.5D Plush Toddler Body Turn Rig (`bodyYaw`: -1 = left 3/4, 0 = round front-facing pass, +1 = right 3/4):
+             Keeps full plump width (0.94..1.0 scaleX — zero paper-flat zero-crossing!), centers features smoothly at 0,
+             tucks the backpack behind the coat, and swaps `KidMirrorGroup.scaleX` seamlessly at the symmetric front pose! -->
+        <LinearAnimation duration="60" name="KidBodyYawX" id="2:210">
+            <!-- Seamless mirror swap right at symmetric front-facing frame 30 (hold -1 on 0..29, +1 on 30..60) -->
+            <KeyedObject objectId="2:19">
+                <KeyedProperty propertyKey="16">
+                    <KeyFrameDouble value="-1" frame="0" interpolationType="hold"/>
+                    <KeyFrameDouble value="1" frame="30" interpolationType="hold"/>
+                </KeyedProperty>
+                <KeyedProperty propertyKey="17">
+                    <KeyFrameDouble value="1" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.97" frame="15" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="1.015" frame="30" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.97" frame="45" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="1" frame="60" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <!-- Head overall shift toward torso centerline at front pose -->
+            <KeyedObject objectId="2:31">
+                <KeyedProperty propertyKey="13">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="linear"/>
+                    <KeyFrameDouble value="-2.5" frame="29" interpolationType="hold"/>
+                    <KeyFrameDouble value="-2.5" frame="30" interpolationType="linear"/>
+                    <KeyFrameDouble value="0" frame="60" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <!--Facial features (eyes, brows, nose, mouth, blush) center symmetrically on Face (x=4) at frame 30!-->
+            <KeyedObject objectId="2:32">
+                <KeyedProperty propertyKey="13">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="linear"/>
+                    <KeyFrameDouble value="-6.8" frame="29" interpolationType="hold"/>
+                    <KeyFrameDouble value="-6.8" frame="30" interpolationType="linear"/>
+                    <KeyFrameDouble value="0" frame="60" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <!-- Hairclip shifts inward slightly during front pass -->
+            <KeyedObject objectId="2:33">
+                <KeyedProperty propertyKey="13">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="linear"/>
+                    <KeyFrameDouble value="14" frame="29" interpolationType="hold"/>
+                    <KeyFrameDouble value="14" frame="30" interpolationType="linear"/>
+                    <KeyFrameDouble value="0" frame="60" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <!-- Back ear tucks inward behind cheek at front pose -->
+            <KeyedObject objectId="2:34">
+                <KeyedProperty propertyKey="13">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="linear"/>
+                    <KeyFrameDouble value="8" frame="29" interpolationType="hold"/>
+                    <KeyFrameDouble value="8" frame="30" interpolationType="linear"/>
+                    <KeyFrameDouble value="0" frame="60" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <!-- Crown hair-puff travels to top center of head during front pass so mirror swap is invisible! -->
+            <KeyedObject objectId="2:35">
+                <KeyedProperty propertyKey="13">
+                    <KeyFrameDouble value="-26" frame="0" interpolationType="linear"/>
+                    <KeyFrameDouble value="7" frame="29" interpolationType="hold"/>
+                    <KeyFrameDouble value="7" frame="30" interpolationType="linear"/>
+                    <KeyFrameDouble value="-26" frame="60" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <!-- Near arm opens out to left side of coat (-23) so both arms frame torso symmetrically at front pose! -->
+            <KeyedObject objectId="2:36">
+                <KeyedProperty propertyKey="13">
+                    <KeyFrameDouble value="-13" frame="0" interpolationType="linear"/>
+                    <KeyFrameDouble value="-22" frame="29" interpolationType="hold"/>
+                    <KeyFrameDouble value="-22" frame="30" interpolationType="linear"/>
+                    <KeyFrameDouble value="-13" frame="60" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <!-- Coat toggles, pocket & stitch center on coat at front pose -->
+            <KeyedObject objectId="2:37">
+                <KeyedProperty propertyKey="13">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="linear"/>
+                    <KeyFrameDouble value="-6.5" frame="29" interpolationType="hold"/>
+                    <KeyFrameDouble value="-6.5" frame="30" interpolationType="linear"/>
+                    <KeyFrameDouble value="0" frame="60" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <!-- Front & back legs align symmetrically under coat hem (69 & 87 around 78) -->
+            <KeyedObject objectId="2:38">
+                <KeyedProperty propertyKey="13">
+                    <KeyFrameDouble value="85" frame="0" interpolationType="linear"/>
+                    <KeyFrameDouble value="86" frame="29" interpolationType="hold"/>
+                    <KeyFrameDouble value="86" frame="30" interpolationType="linear"/>
+                    <KeyFrameDouble value="85" frame="60" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="2:41">
+                <KeyedProperty propertyKey="13">
+                    <KeyFrameDouble value="65" frame="0" interpolationType="linear"/>
+                    <KeyFrameDouble value="69" frame="29" interpolationType="hold"/>
+                    <KeyFrameDouble value="69" frame="30" interpolationType="linear"/>
+                    <KeyFrameDouble value="65" frame="60" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <!-- Far arm balances right side of coat at front pose -->
+            <KeyedObject objectId="2:39">
+                <KeyedProperty propertyKey="13">
+                    <KeyFrameDouble value="95" frame="0" interpolationType="linear"/>
+                    <KeyFrameDouble value="97" frame="29" interpolationType="hold"/>
+                    <KeyFrameDouble value="97" frame="30" interpolationType="linear"/>
+                    <KeyFrameDouble value="95" frame="60" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <!-- Sage plush backpack tucks behind coat body (x=49 -> 74) during front pass and emerges on the other side! -->
+            <KeyedObject objectId="2:40">
+                <KeyedProperty propertyKey="13">
+                    <KeyFrameDouble value="49" frame="0" interpolationType="linear"/>
+                    <KeyFrameDouble value="74" frame="29" interpolationType="hold"/>
+                    <KeyFrameDouble value="74" frame="30" interpolationType="linear"/>
+                    <KeyFrameDouble value="49" frame="60" interpolationType="linear"/>
+                </KeyedProperty>
+                <KeyedProperty propertyKey="16">
+                    <KeyFrameDouble value="1" frame="0" interpolationType="linear"/>
+                    <KeyFrameDouble value="0.72" frame="29" interpolationType="hold"/>
+                    <KeyFrameDouble value="0.72" frame="30" interpolationType="linear"/>
+                    <KeyFrameDouble value="1" frame="60" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
         <!-- Layer 1: Orthogonal breathing scale ONLY (never touches pose channels) -->
         <LinearAnimation loopValue="loop" duration="210" name="KidIdleBreathe" id="2:203">
             <KeyedObject objectId="2:21">
@@ -3618,7 +3802,7 @@
             <KeyedObject objectId="2:22"><KeyedProperty propertyKey="15"><KeyFrameDouble value="0" frame="0"/></KeyedProperty></KeyedObject>
             <KeyedObject objectId="2:23"><KeyedProperty propertyKey="15"><KeyFrameDouble value="0" frame="0"/></KeyedProperty></KeyedObject>
             <KeyedObject objectId="2:24">
-                <KeyedProperty propertyKey="14"><KeyFrameDouble value="118" frame="0"/></KeyedProperty>
+                <KeyedProperty propertyKey="14"><KeyFrameDouble value="0" frame="0"/></KeyedProperty>
                 <KeyedProperty propertyKey="15"><KeyFrameDouble value="0" frame="0"/></KeyedProperty>
             </KeyedObject>
             <KeyedObject objectId="2:25"><KeyedProperty propertyKey="15"><KeyFrameDouble value="0" frame="0"/></KeyedProperty></KeyedObject>
@@ -3659,98 +3843,98 @@
             </KeyedObject>
         </LinearAnimation>
 
-        <!-- Layer 2 Pose 2: Walk (double 48f toddler trot cycle = 96f with arms, legs, hair-puff, backpack bounce & natural blink) -->
-        <LinearAnimation loopValue="loop" duration="96" name="KidWalk" id="2:204">
+        <!-- Layer 2 Pose 2: Walk (brisk 64f double-stride toddler trot = 32f per cycle ~0.53s with lively arms, legs, hair-puff, backpack bounce & natural blink) -->
+        <LinearAnimation loopValue="loop" duration="64" name="KidWalk" id="2:204">
             <KeyedObject objectId="2:21">
                 <KeyedProperty propertyKey="14">
                     <KeyFrameDouble value="468" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="461" frame="12" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="468" frame="24" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="461" frame="36" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="461" frame="8" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="468" frame="16" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="461" frame="24" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="468" frame="32" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="461" frame="40" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
                     <KeyFrameDouble value="468" frame="48" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="461" frame="60" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="468" frame="72" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="461" frame="84" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="468" frame="96" interpolationType="linear"/>
+                    <KeyFrameDouble value="461" frame="56" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="468" frame="64" interpolationType="linear"/>
                 </KeyedProperty>
             </KeyedObject>
             <KeyedObject objectId="2:22">
                 <KeyedProperty propertyKey="15">
-                    <KeyFrameDouble value="0.34" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="-0.34" frame="24" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="0.34" frame="48" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="-0.34" frame="72" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="0.34" frame="96" interpolationType="linear"/>
+                    <KeyFrameDouble value="0.38" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-0.38" frame="16" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.38" frame="32" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-0.38" frame="48" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.38" frame="64" interpolationType="linear"/>
                 </KeyedProperty>
             </KeyedObject>
             <KeyedObject objectId="2:23">
                 <KeyedProperty propertyKey="15">
-                    <KeyFrameDouble value="-0.34" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="0.34" frame="24" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="-0.34" frame="48" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="0.34" frame="72" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="-0.34" frame="96" interpolationType="linear"/>
+                    <KeyFrameDouble value="-0.38" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.38" frame="16" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-0.38" frame="32" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.38" frame="48" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-0.38" frame="64" interpolationType="linear"/>
                 </KeyedProperty>
             </KeyedObject>
             <KeyedObject objectId="2:24">
                 <KeyedProperty propertyKey="14">
-                    <KeyFrameDouble value="118" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="115.5" frame="12" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="118" frame="24" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="115.5" frame="36" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="118" frame="48" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="115.5" frame="60" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="118" frame="72" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="115.5" frame="84" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="118" frame="96" interpolationType="linear"/>
+                    <KeyFrameDouble value="0" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-2.8" frame="8" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0" frame="16" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-2.8" frame="24" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0" frame="32" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-2.8" frame="40" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0" frame="48" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-2.8" frame="56" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0" frame="64" interpolationType="linear"/>
                 </KeyedProperty>
-                <KeyedProperty propertyKey="15"><KeyFrameDouble value="0" frame="0"/></KeyedProperty>
+                <KeyedProperty propertyKey="15"><KeyFrameDouble value="0.03" frame="0"/></KeyedProperty>
             </KeyedObject>
-            <KeyedObject objectId="2:25"><KeyedProperty propertyKey="15"><KeyFrameDouble value="0" frame="0"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="2:25"><KeyedProperty propertyKey="15"><KeyFrameDouble value="0.03" frame="0"/></KeyedProperty></KeyedObject>
             <KeyedObject objectId="2:26">
                 <KeyedProperty propertyKey="15">
-                    <KeyFrameDouble value="0.30" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="-0.26" frame="24" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="0.30" frame="48" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="-0.26" frame="72" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="0.30" frame="96" interpolationType="linear"/>
+                    <KeyFrameDouble value="0.34" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-0.30" frame="16" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.34" frame="32" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-0.30" frame="48" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.34" frame="64" interpolationType="linear"/>
                 </KeyedProperty>
             </KeyedObject>
             <KeyedObject objectId="2:27"><KeyedProperty propertyKey="15"><KeyFrameDouble value="0" frame="0"/></KeyedProperty></KeyedObject>
             <KeyedObject objectId="2:29">
                 <KeyedProperty propertyKey="15">
-                    <KeyFrameDouble value="-0.30" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="0.26" frame="24" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="-0.30" frame="48" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="0.26" frame="72" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="-0.30" frame="96" interpolationType="linear"/>
+                    <KeyFrameDouble value="-0.34" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.30" frame="16" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-0.34" frame="32" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.30" frame="48" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-0.34" frame="64" interpolationType="linear"/>
                 </KeyedProperty>
             </KeyedObject>
             <KeyedObject objectId="2:28">
-                <KeyedProperty propertyKey="13"><KeyFrameDouble value="80" frame="0"/></KeyedProperty>
+                <KeyedProperty propertyKey="13"><KeyFrameDouble value="81" frame="0"/></KeyedProperty>
                 <KeyedProperty propertyKey="15">
-                    <KeyFrameDouble value="-0.02" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="0.038" frame="12" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="-0.02" frame="24" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="0.038" frame="36" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="-0.02" frame="48" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="0.038" frame="60" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="-0.02" frame="72" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="0.038" frame="84" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="-0.02" frame="96" interpolationType="linear"/>
+                    <KeyFrameDouble value="-0.015" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.042" frame="8" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-0.015" frame="16" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.042" frame="24" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-0.015" frame="32" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.042" frame="40" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-0.015" frame="48" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.042" frame="56" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-0.015" frame="64" interpolationType="linear"/>
                 </KeyedProperty>
             </KeyedObject>
             <KeyedObject objectId="2:30">
                 <KeyedProperty propertyKey="15">
-                    <KeyFrameDouble value="-0.08" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="0.14" frame="12" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="-0.08" frame="24" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="0.14" frame="36" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="-0.08" frame="48" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="0.14" frame="60" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="-0.08" frame="72" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="0.14" frame="84" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="-0.08" frame="96" interpolationType="linear"/>
+                    <KeyFrameDouble value="-0.09" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.15" frame="8" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-0.09" frame="16" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.15" frame="24" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-0.09" frame="32" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.15" frame="40" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-0.09" frame="48" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.15" frame="56" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-0.09" frame="64" interpolationType="linear"/>
                 </KeyedProperty>
             </KeyedObject>
             <KeyedObject objectId="2:47"><KeyedProperty propertyKey="14"><KeyFrameDouble value="0" frame="0"/></KeyedProperty></KeyedObject>
@@ -3758,8 +3942,8 @@
             <KeyedObject objectId="2:48">
                 <KeyedProperty propertyKey="296">
                     <KeyFrameId value="2:49" frame="0" interpolationType="hold"/>
-                    <KeyFrameId value="2:50" frame="62" interpolationType="hold"/>
-                    <KeyFrameId value="2:49" frame="68" interpolationType="hold"/>
+                    <KeyFrameId value="2:50" frame="42" interpolationType="hold"/>
+                    <KeyFrameId value="2:49" frame="47" interpolationType="hold"/>
                 </KeyedProperty>
             </KeyedObject>
         </LinearAnimation>
@@ -3778,7 +3962,7 @@
             <KeyedObject objectId="2:22"><KeyedProperty propertyKey="15"><KeyFrameDouble value="0" frame="0"/></KeyedProperty></KeyedObject>
             <KeyedObject objectId="2:23"><KeyedProperty propertyKey="15"><KeyFrameDouble value="0" frame="0"/></KeyedProperty></KeyedObject>
             <KeyedObject objectId="2:24">
-                <KeyedProperty propertyKey="14"><KeyFrameDouble value="118" frame="0"/></KeyedProperty>
+                <KeyedProperty propertyKey="14"><KeyFrameDouble value="0" frame="0"/></KeyedProperty>
                 <KeyedProperty propertyKey="15"><KeyFrameDouble value="0" frame="0"/></KeyedProperty>
             </KeyedObject>
             <KeyedObject objectId="2:25"><KeyedProperty propertyKey="15"><KeyFrameDouble value="0" frame="0"/></KeyedProperty></KeyedObject>
@@ -3839,7 +4023,7 @@
             <KeyedObject objectId="2:22"><KeyedProperty propertyKey="15"><KeyFrameDouble value="0" frame="0"/></KeyedProperty></KeyedObject>
             <KeyedObject objectId="2:23"><KeyedProperty propertyKey="15"><KeyFrameDouble value="0" frame="0"/></KeyedProperty></KeyedObject>
             <KeyedObject objectId="2:24">
-                <KeyedProperty propertyKey="14"><KeyFrameDouble value="118" frame="0"/></KeyedProperty>
+                <KeyedProperty propertyKey="14"><KeyFrameDouble value="0" frame="0"/></KeyedProperty>
                 <KeyedProperty propertyKey="15">
                     <KeyFrameDouble value="0.08" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
                     <KeyFrameDouble value="0.12" frame="45" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
@@ -3894,6 +4078,1547 @@
                     <KeyFrameId value="2:49" frame="0" interpolationType="hold"/>
                     <KeyFrameId value="2:50" frame="54" interpolationType="hold"/>
                     <KeyFrameId value="2:49" frame="60" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+    </Artboard>
+
+    <!-- ==================== ARTBOARD 4: Workstation 智能补给基站 (Plush-Ceramic Service Dock & Calibrated Coupling Hose) ==================== -->
+    <Artboard defaultStateMachineId="3:300" styleId="3:5" viewModelId="3:500" viewModelInstanceId="3:520" width="560" height="360" x="1860" y="0" name="Workstation" id="3:2">
+        <LayoutComponentStyle name="Artboard Style" id="3:5"/>
+
+        <!-- Rive RML draw order is FRONT-to-BACK (first declared child paints ON TOP, last child paints BEHIND) -->
+        <Node x="0" y="0" name="WorkstationRoot" id="3:10">
+
+            <!-- 1. Calibrated Extendable Coupling Hose Assembly (paints in front so magnetic nozzle locks cleanly onto robot water port!) -->
+            <Node x="0" y="0" opacity="0" name="HoseAssembly" id="3:60">
+                <Solo activeComponentId="3:62" name="HoseModelSolo" id="3:61">
+                    <!-- CC1 Hose: couples from Station Port (226, 232) -> CC1 Water Port (464, 240) -->
+                    <Node name="HoseCC1" id="3:62">
+                        <!-- Magnetic Nozzle Collar at CC1 Port (464, 240) -->
+                        <Node x="464" y="240" scaleX="1" scaleY="1" name="NozzleCC1" id="3:64">
+                            <Shape name="NozzleCC1Glow">
+                                <Ellipse width="32" height="32" name="P"/>
+                                <Fill><SolidColor colorValue="447BF5E6"/></Fill>
+                            </Shape>
+                            <Shape x="-8" y="0" name="NozzleCC1Ring">
+                                <Rectangle width="14" height="24" cornerRadiusTL="6" cornerRadiusTR="4" cornerRadiusBL="6" cornerRadiusBR="4"/>
+                                <Fill>
+                                    <LinearGradient startX="0" startY="-12" endX="0" endY="12">
+                                        <GradientStop colorValue="FF5C756B" position="0"/>
+                                        <GradientStop colorValue="FF354941" position="1"/>
+                                    </LinearGradient>
+                                </Fill>
+                                <Stroke thickness="2"><SolidColor colorValue="9024332D"/></Stroke>
+                            </Shape>
+                            <Shape x="0" y="0" name="NozzleCC1Seal">
+                                <Ellipse width="12" height="18" name="P"/>
+                                <Fill><SolidColor colorValue="FF7EF5E6"/></Fill>
+                                <Stroke thickness="2"><SolidColor colorValue="FF2E7E73"/></Stroke>
+                            </Shape>
+                        </Node>
+
+                        <!-- Animated Fluid Stream inside CC1 Hose (Drain amber <- right-to-left | Refill cyan -> left-to-right) -->
+                        <Solo activeComponentId="3:66" name="CC1FluidSolo" id="3:65">
+                            <Node name="CC1DrainStream" id="3:66">
+                                <Shape name="CC1DrainDashShape">
+                                    <PointsPath isClosed="false" name="P">
+                                        <StraightVertex x="226" y="232"/>
+                                        <CubicMirroredVertex x="345" y="272" rotation="0.03" distance="60"/>
+                                        <StraightVertex x="464" y="240"/>
+                                    </PointsPath>
+                                    <Stroke thickness="7.5" cap="round" join="round">
+                                        <SolidColor colorValue="FFE3C596"/>
+                                        <DashPath offset="0" name="CC1DrainDash" id="3:68">
+                                            <Dash length="14" name="On"/>
+                                            <Dash length="16" name="Off"/>
+                                        </DashPath>
+                                        <TrimPath start="0" end="1" name="CC1DrainTrim" id="3:69"/>
+                                    </Stroke>
+                                </Shape>
+                                <Shape name="CC1DrainCore">
+                                    <PointsPath isClosed="false" name="P">
+                                        <StraightVertex x="226" y="232"/>
+                                        <CubicMirroredVertex x="345" y="272" rotation="0.03" distance="60"/>
+                                        <StraightVertex x="464" y="240"/>
+                                    </PointsPath>
+                                    <Stroke thickness="12" cap="round" join="round">
+                                        <SolidColor colorValue="78A88D68"/>
+                                        <TrimPath start="0" end="1" name="CC1DrainCoreTrim" id="3:70"/>
+                                    </Stroke>
+                                </Shape>
+                            </Node>
+                            <Node name="CC1RefillStream" id="3:67">
+                                <Shape name="CC1RefillDashShape">
+                                    <PointsPath isClosed="false" name="P">
+                                        <StraightVertex x="226" y="232"/>
+                                        <CubicMirroredVertex x="345" y="272" rotation="0.03" distance="60"/>
+                                        <StraightVertex x="464" y="240"/>
+                                    </PointsPath>
+                                    <Stroke thickness="7.5" cap="round" join="round">
+                                        <SolidColor colorValue="FFD4FFF9"/>
+                                        <DashPath offset="0" name="CC1RefillDash" id="3:71">
+                                            <Dash length="14" name="On"/>
+                                            <Dash length="16" name="Off"/>
+                                        </DashPath>
+                                        <TrimPath start="0" end="1" name="CC1RefillTrim" id="3:72"/>
+                                    </Stroke>
+                                </Shape>
+                                <Shape name="CC1RefillCore">
+                                    <PointsPath isClosed="false" name="P">
+                                        <StraightVertex x="226" y="232"/>
+                                        <CubicMirroredVertex x="345" y="272" rotation="0.03" distance="60"/>
+                                        <StraightVertex x="464" y="240"/>
+                                    </PointsPath>
+                                    <Stroke thickness="12" cap="round" join="round">
+                                        <SolidColor colorValue="884ED8CB"/>
+                                        <TrimPath start="0" end="1" name="CC1RefillCoreTrim" id="3:73"/>
+                                    </Stroke>
+                                </Shape>
+                            </Node>
+                        </Solo>
+
+                        <!-- Translucent Silicone Outer Hose Jacket (CC1) -->
+                        <Shape name="CC1HoseTube">
+                            <PointsPath isClosed="false" name="P">
+                                <StraightVertex x="226" y="232"/>
+                                <CubicMirroredVertex x="345" y="272" rotation="0.03" distance="60"/>
+                                <StraightVertex x="464" y="240"/>
+                            </PointsPath>
+                            <Stroke thickness="17" cap="round" join="round">
+                                <SolidColor colorValue="5548645A"/>
+                                <TrimPath start="0" end="1" name="CC1TubeOuterTrim" id="3:74"/>
+                            </Stroke>
+                            <Stroke thickness="13" cap="round" join="round">
+                                <SolidColor colorValue="AAEAF5F2"/>
+                                <TrimPath start="0" end="1" name="CC1TubeInnerTrim" id="3:75"/>
+                            </Stroke>
+                        </Shape>
+                    </Node>
+
+                    <!-- MT1 Hose: couples from Station Port (226, 232) -> MT1 Water Port (444, 263) -->
+                    <Node name="HoseMT1" id="3:63">
+                        <!-- Magnetic Nozzle Collar at MT1 Port (444, 263) -->
+                        <Node x="444" y="263" scaleX="1" scaleY="1" name="NozzleMT1" id="3:76">
+                            <Shape name="NozzleMT1Glow">
+                                <Ellipse width="32" height="32" name="P"/>
+                                <Fill><SolidColor colorValue="447BF5E6"/></Fill>
+                            </Shape>
+                            <Shape x="-8" y="0" name="NozzleMT1Ring">
+                                <Rectangle width="14" height="22" cornerRadiusTL="6" cornerRadiusTR="4" cornerRadiusBL="6" cornerRadiusBR="4"/>
+                                <Fill>
+                                    <LinearGradient startX="0" startY="-11" endX="0" endY="11">
+                                        <GradientStop colorValue="FF5C756B" position="0"/>
+                                        <GradientStop colorValue="FF354941" position="1"/>
+                                    </LinearGradient>
+                                </Fill>
+                                <Stroke thickness="2"><SolidColor colorValue="9024332D"/></Stroke>
+                            </Shape>
+                            <Shape x="0" y="0" name="NozzleMT1Seal">
+                                <Ellipse width="11" height="16" name="P"/>
+                                <Fill><SolidColor colorValue="FF7EF5E6"/></Fill>
+                                <Stroke thickness="2"><SolidColor colorValue="FF2E7E73"/></Stroke>
+                            </Shape>
+                        </Node>
+
+                        <!-- Animated Fluid Stream inside MT1 Hose -->
+                        <Solo activeComponentId="3:78" name="MT1FluidSolo" id="3:77">
+                            <Node name="MT1DrainStream" id="3:78">
+                                <Shape name="MT1DrainDashShape">
+                                    <PointsPath isClosed="false" name="P">
+                                        <StraightVertex x="226" y="232"/>
+                                        <CubicMirroredVertex x="335" y="284" rotation="0.12" distance="56"/>
+                                        <StraightVertex x="444" y="263"/>
+                                    </PointsPath>
+                                    <Stroke thickness="7.5" cap="round" join="round">
+                                        <SolidColor colorValue="FFE3C596"/>
+                                        <DashPath offset="0" name="MT1DrainDash" id="3:80">
+                                            <Dash length="14" name="On"/>
+                                            <Dash length="16" name="Off"/>
+                                        </DashPath>
+                                        <TrimPath start="0" end="1" name="MT1DrainTrim" id="3:81"/>
+                                    </Stroke>
+                                </Shape>
+                                <Shape name="MT1DrainCore">
+                                    <PointsPath isClosed="false" name="P">
+                                        <StraightVertex x="226" y="232"/>
+                                        <CubicMirroredVertex x="335" y="284" rotation="0.12" distance="56"/>
+                                        <StraightVertex x="444" y="263"/>
+                                    </PointsPath>
+                                    <Stroke thickness="12" cap="round" join="round">
+                                        <SolidColor colorValue="78A88D68"/>
+                                        <TrimPath start="0" end="1" name="MT1DrainCoreTrim" id="3:82"/>
+                                    </Stroke>
+                                </Shape>
+                            </Node>
+                            <Node name="MT1RefillStream" id="3:79">
+                                <Shape name="MT1RefillDashShape">
+                                    <PointsPath isClosed="false" name="P">
+                                        <StraightVertex x="226" y="232"/>
+                                        <CubicMirroredVertex x="335" y="284" rotation="0.12" distance="56"/>
+                                        <StraightVertex x="444" y="263"/>
+                                    </PointsPath>
+                                    <Stroke thickness="7.5" cap="round" join="round">
+                                        <SolidColor colorValue="FFD4FFF9"/>
+                                        <DashPath offset="0" name="MT1RefillDash" id="3:83">
+                                            <Dash length="14" name="On"/>
+                                            <Dash length="16" name="Off"/>
+                                        </DashPath>
+                                        <TrimPath start="0" end="1" name="MT1RefillTrim" id="3:84"/>
+                                    </Stroke>
+                                </Shape>
+                                <Shape name="MT1RefillCore">
+                                    <PointsPath isClosed="false" name="P">
+                                        <StraightVertex x="226" y="232"/>
+                                        <CubicMirroredVertex x="335" y="284" rotation="0.12" distance="56"/>
+                                        <StraightVertex x="444" y="263"/>
+                                    </PointsPath>
+                                    <Stroke thickness="12" cap="round" join="round">
+                                        <SolidColor colorValue="884ED8CB"/>
+                                        <TrimPath start="0" end="1" name="MT1RefillCoreTrim" id="3:85"/>
+                                    </Stroke>
+                                </Shape>
+                            </Node>
+                        </Solo>
+
+                        <!-- Translucent Silicone Outer Hose Jacket (MT1) -->
+                        <Shape name="MT1HoseTube">
+                            <PointsPath isClosed="false" name="P">
+                                <StraightVertex x="226" y="232"/>
+                                <CubicMirroredVertex x="335" y="284" rotation="0.12" distance="56"/>
+                                <StraightVertex x="444" y="263"/>
+                            </PointsPath>
+                            <Stroke thickness="17" cap="round" join="round">
+                                <SolidColor colorValue="5548645A"/>
+                                <TrimPath start="0" end="1" name="MT1TubeOuterTrim" id="3:86"/>
+                            </Stroke>
+                            <Stroke thickness="13" cap="round" join="round">
+                                <SolidColor colorValue="AAEAF5F2"/>
+                                <TrimPath start="0" end="1" name="MT1TubeInnerTrim" id="3:87"/>
+                            </Stroke>
+                        </Shape>
+                    </Node>
+                </Solo>
+            </Node>
+
+            <!-- 2. Station Tower Front Assembly (breathing root around base x=148, y=318) -->
+            <Node x="148" y="318" name="TowerRoot" id="3:11">
+                <!-- Right-side Magnetic Coupling Port Collar at (76, -86) -> artboard (224, 232) -->
+                <Node x="76" y="-86" name="StationPortHousing" id="3:12">
+                    <Shape x="2" y="0" name="PortSocketLED">
+                        <Ellipse width="10" height="16" name="P"/>
+                        <Fill><SolidColor colorValue="FF6FE8D8"/></Fill>
+                    </Shape>
+                    <Shape x="-1" y="0" name="PortFlange">
+                        <Rectangle width="14" height="28" cornerRadiusTL="4" cornerRadiusTR="7" cornerRadiusBL="4" cornerRadiusBR="7"/>
+                        <Fill>
+                            <LinearGradient startX="0" startY="-14" endX="0" endY="14">
+                                <GradientStop colorValue="FF5C746A" position="0"/>
+                                <GradientStop colorValue="FF364942" position="1"/>
+                            </LinearGradient>
+                        </Fill>
+                        <Stroke thickness="2.2"><SolidColor colorValue="88263630"/></Stroke>
+                    </Shape>
+                </Node>
+
+                <!-- Crown Breathing Accent Light Strip at y=-234 -> artboard (148, 84) -->
+                <Node x="0" y="-234" name="StationCrownStrip" id="3:15">
+                    <Solo activeComponentId="3:16" name="CrownLightSolo" id="3:14">
+                        <Node name="CrownCyan" id="3:16">
+                            <Shape opacity="0.32" name="CrownCyanHalo"><Rectangle width="84" height="20" cornerRadiusTL="10" cornerRadiusTR="10" cornerRadiusBL="10" cornerRadiusBR="10"/><Fill><SolidColor colorValue="FF9EFBF2"/></Fill></Shape>
+                            <Shape name="CrownCyanCore"><Rectangle width="68" height="10" cornerRadiusTL="5" cornerRadiusTR="5" cornerRadiusBL="5" cornerRadiusBR="5"/><Fill><SolidColor colorValue="FF54E2D2"/></Fill><Stroke thickness="1.8"><SolidColor colorValue="FF2C8F84"/></Stroke></Shape>
+                        </Node>
+                        <Node name="CrownMint" id="3:17">
+                            <Shape opacity="0.32" name="CrownMintHalo"><Rectangle width="84" height="20" cornerRadiusTL="10" cornerRadiusTR="10" cornerRadiusBL="10" cornerRadiusBR="10"/><Fill><SolidColor colorValue="FFB7F5B8"/></Fill></Shape>
+                            <Shape name="CrownMintCore"><Rectangle width="68" height="10" cornerRadiusTL="5" cornerRadiusTR="5" cornerRadiusBL="5" cornerRadiusBR="5"/><Fill><SolidColor colorValue="FF6FE07B"/></Fill><Stroke thickness="1.8"><SolidColor colorValue="FF398C43"/></Stroke></Shape>
+                        </Node>
+                        <Node name="CrownSky" id="3:18">
+                            <Shape opacity="0.32" name="CrownSkyHalo"><Rectangle width="84" height="20" cornerRadiusTL="10" cornerRadiusTR="10" cornerRadiusBL="10" cornerRadiusBR="10"/><Fill><SolidColor colorValue="FFAEDFFF"/></Fill></Shape>
+                            <Shape name="CrownSkyCore"><Rectangle width="68" height="10" cornerRadiusTL="5" cornerRadiusTR="5" cornerRadiusBL="5" cornerRadiusBR="5"/><Fill><SolidColor colorValue="FF64B8F6"/></Fill><Stroke thickness="1.8"><SolidColor colorValue="FF2F72A6"/></Stroke></Shape>
+                        </Node>
+                        <Node name="CrownGold" id="3:19">
+                            <Shape opacity="0.32" name="CrownGoldHalo"><Rectangle width="84" height="20" cornerRadiusTL="10" cornerRadiusTR="10" cornerRadiusBL="10" cornerRadiusBR="10"/><Fill><SolidColor colorValue="FFFFE396"/></Fill></Shape>
+                            <Shape name="CrownGoldCore"><Rectangle width="68" height="10" cornerRadiusTL="5" cornerRadiusTR="5" cornerRadiusBL="5" cornerRadiusBR="5"/><Fill><SolidColor colorValue="FFFFC44D"/></Fill><Stroke thickness="1.8"><SolidColor colorValue="FFB57F1E"/></Stroke></Shape>
+                        </Node>
+                        <Node name="CrownChargeEmerald" id="3:20">
+                            <Shape opacity="0.44" name="CrownEmHalo"><Rectangle width="92" height="24" cornerRadiusTL="12" cornerRadiusTR="12" cornerRadiusBL="12" cornerRadiusBR="12"/><Fill><SolidColor colorValue="FF9AF7BE"/></Fill></Shape>
+                            <Shape name="CrownEmCore"><Rectangle width="72" height="11" cornerRadiusTL="5.5" cornerRadiusTR="5.5" cornerRadiusBL="5.5" cornerRadiusBR="5.5"/><Fill><SolidColor colorValue="FF58DF8B"/></Fill><Stroke thickness="1.8"><SolidColor colorValue="FF29824B"/></Stroke></Shape>
+                        </Node>
+                    </Solo>
+                </Node>
+
+                <!-- Top Dark Glass Status Screen at y=-182 -> artboard (148, 136), size 112 x 64 -->
+                <Node x="0" y="-182" name="StationScreenGroup" id="3:21">
+                    <!-- Curved glass top reflection -->
+                    <Shape y="-22" opacity="0.18" name="ScreenGlassGlint">
+                        <Rectangle width="84" height="5" cornerRadiusTL="2.5" cornerRadiusTR="2.5" cornerRadiusBL="2.5" cornerRadiusBR="2.5"/>
+                        <Fill><SolidColor colorValue="FFFFFFFF"/></Fill>
+                    </Shape>
+
+                    <!-- Lightning Bolt Icon on Right Side of Screen -->
+                    <Node x="34" y="0" scaleX="1" scaleY="1" name="ScreenBoltNode" id="3:22">
+                        <Shape opacity="0.32" name="BoltGlow">
+                            <Ellipse width="28" height="34" name="P"/>
+                            <Fill><SolidColor colorValue="FF7EF5B0"/></Fill>
+                        </Shape>
+                        <Shape name="BoltGlyph">
+                            <PointsPath isClosed="true" name="P">
+                                <StraightVertex x="3" y="-16"/>
+                                <StraightVertex x="-9" y="1"/>
+                                <StraightVertex x="-1" y="1"/>
+                                <StraightVertex x="-4" y="16"/>
+                                <StraightVertex x="9" y="-2"/>
+                                <StraightVertex x="1" y="-2"/>
+                            </PointsPath>
+                            <Fill><SolidColor colorValue="FF82F7B2"/></Fill>
+                            <Stroke thickness="1.4" join="round"><SolidColor colorValue="FF2E8A55"/></Stroke>
+                        </Shape>
+                    </Node>
+
+                    <!-- 4 Jelly Battery Bars (active lit overlays keyed by batteryLevel 0..1!) -->
+                    <Node x="-38" y="16" scaleY="1" opacity="1" name="BattBar1Active" id="3:23">
+                        <Shape y="-7" name="Bar1Lit">
+                            <Rectangle width="11" height="14" cornerRadiusTL="3.5" cornerRadiusTR="3.5" cornerRadiusBL="3.5" cornerRadiusBR="3.5"/>
+                            <Fill><LinearGradient startX="0" startY="-7" endX="0" endY="7"><GradientStop colorValue="FF98FBC2" position="0"/><GradientStop colorValue="FF53DC8A" position="1"/></LinearGradient></Fill>
+                        </Shape>
+                    </Node>
+                    <Node x="-22" y="16" scaleY="1" opacity="1" name="BattBar2Active" id="3:24">
+                        <Shape y="-9.5" name="Bar2Lit">
+                            <Rectangle width="11" height="19" cornerRadiusTL="3.5" cornerRadiusTR="3.5" cornerRadiusBL="3.5" cornerRadiusBR="3.5"/>
+                            <Fill><LinearGradient startX="0" startY="-9.5" endX="0" endY="9.5"><GradientStop colorValue="FF98FBC2" position="0"/><GradientStop colorValue="FF53DC8A" position="1"/></LinearGradient></Fill>
+                        </Shape>
+                    </Node>
+                    <Node x="-6" y="16" scaleY="1" opacity="1" name="BattBar3Active" id="3:25">
+                        <Shape y="-12" name="Bar3Lit">
+                            <Rectangle width="11" height="24" cornerRadiusTL="3.5" cornerRadiusTR="3.5" cornerRadiusBL="3.5" cornerRadiusBR="3.5"/>
+                            <Fill><LinearGradient startX="0" startY="-12" endX="0" endY="12"><GradientStop colorValue="FF98FBC2" position="0"/><GradientStop colorValue="FF53DC8A" position="1"/></LinearGradient></Fill>
+                        </Shape>
+                    </Node>
+                    <Node x="10" y="16" scaleY="1" opacity="0.2" name="BattBar4Active" id="3:26">
+                        <Shape y="-14.5" name="Bar4Lit">
+                            <Rectangle width="11" height="29" cornerRadiusTL="3.5" cornerRadiusTR="3.5" cornerRadiusBL="3.5" cornerRadiusBR="3.5"/>
+                            <Fill><LinearGradient startX="0" startY="-14.5" endX="0" endY="14.5"><GradientStop colorValue="FF98FBC2" position="0"/><GradientStop colorValue="FF53DC8A" position="1"/></LinearGradient></Fill>
+                        </Shape>
+                    </Node>
+
+                    <!-- Dim Unlit Battery Slots behind active bars -->
+                    <Shape x="-38" y="9" name="Bar1Slot"><Rectangle width="11" height="14" cornerRadiusTL="3.5" cornerRadiusTR="3.5" cornerRadiusBL="3.5" cornerRadiusBR="3.5"/><Fill><SolidColor colorValue="FF384F48"/></Fill></Shape>
+                    <Shape x="-22" y="6.5" name="Bar2Slot"><Rectangle width="11" height="19" cornerRadiusTL="3.5" cornerRadiusTR="3.5" cornerRadiusBL="3.5" cornerRadiusBR="3.5"/><Fill><SolidColor colorValue="FF384F48"/></Fill></Shape>
+                    <Shape x="-6" y="4" name="Bar3Slot"><Rectangle width="11" height="24" cornerRadiusTL="3.5" cornerRadiusTR="3.5" cornerRadiusBL="3.5" cornerRadiusBR="3.5"/><Fill><SolidColor colorValue="FF384F48"/></Fill></Shape>
+                    <Shape x="10" y="1.5" name="Bar4Slot"><Rectangle width="11" height="29" cornerRadiusTL="3.5" cornerRadiusTR="3.5" cornerRadiusBL="3.5" cornerRadiusBR="3.5"/><Fill><SolidColor colorValue="FF384F48"/></Fill></Shape>
+
+                    <!-- Dark Bezel Screen Frame -->
+                    <Shape name="ScreenBezel">
+                        <Rectangle width="114" height="64" cornerRadiusTL="18" cornerRadiusTR="18" cornerRadiusBL="18" cornerRadiusBR="18"/>
+                        <Fill>
+                            <LinearGradient startX="0" startY="-32" endX="0" endY="32">
+                                <GradientStop colorValue="FF1E302C" position="0"/>
+                                <GradientStop colorValue="FF2C423D" position="1"/>
+                            </LinearGradient>
+                        </Fill>
+                        <Stroke thickness="2.8"><SolidColor colorValue="AA486157"/></Stroke>
+                    </Shape>
+                </Node>
+
+                <!-- Dual Transparent Water Tanks: Left Clean Water (-30, -84) & Right Dirty Tank (+30, -84) -->
+                <!-- Left Clean Water Tank: artboard (118, 234), size 48 x 88 -->
+                <Node x="-30" y="-84" name="CleanTankGroup" id="3:30">
+                    <!-- Glass vertical highlight -->
+                    <Shape x="-14" y="-4" opacity="0.52" name="CleanTankGloss">
+                        <Rectangle width="5" height="64" cornerRadiusTL="2.5" cornerRadiusTR="2.5" cornerRadiusBL="2.5" cornerRadiusBR="2.5"/>
+                        <Fill><SolidColor colorValue="FFFFFFFF"/></Fill>
+                    </Shape>
+                    <!-- Active Refill Bubbles inside Clean Tank -->
+                    <Node x="0" y="0" opacity="0" name="CleanBubblesGroup" id="3:31">
+                        <Node x="-6" y="20" name="CleanBubble1" id="3:32">
+                            <Shape name="CB1"><Ellipse width="7" height="7" name="P"/><Fill><SolidColor colorValue="DDFFFFFF"/></Fill></Shape>
+                        </Node>
+                        <Node x="7" y="28" name="CleanBubble2" id="3:33">
+                            <Shape name="CB2"><Ellipse width="5.5" height="5.5" name="P"/><Fill><SolidColor colorValue="CCFFFFFF"/></Fill></Shape>
+                        </Node>
+                    </Node>
+                    <!-- Clean Water Fill Anchor at bottom y=+39 -->
+                    <Node x="0" y="39" scaleY="0.82" name="CleanFillAnchor" id="3:34">
+                        <Shape x="0" y="-76" name="CleanMeniscus">
+                            <Ellipse width="38" height="7" name="P"/>
+                            <Fill><SolidColor colorValue="EECCFBF6"/></Fill>
+                        </Shape>
+                        <Shape x="0" y="-38" name="CleanWaterFill">
+                            <Rectangle width="40" height="76" cornerRadiusTL="9" cornerRadiusTR="9" cornerRadiusBL="11" cornerRadiusBR="11"/>
+                            <Fill>
+                                <LinearGradient startX="0" startY="-38" endX="0" endY="38">
+                                    <GradientStop colorValue="FF8CF6EC" position="0"/>
+                                    <GradientStop colorValue="FF42C5B9" position="1"/>
+                                </LinearGradient>
+                            </Fill>
+                        </Shape>
+                    </Node>
+                    <!-- Clean Tank Frosted Window Frame -->
+                    <Shape x="0" y="0" name="CleanTankWindow">
+                        <Rectangle width="48" height="88" cornerRadiusTL="14" cornerRadiusTR="14" cornerRadiusBL="14" cornerRadiusBR="14"/>
+                        <Fill><SolidColor colorValue="E6DFF5F3"/></Fill>
+                        <Stroke thickness="2.6"><SolidColor colorValue="AA56877F"/></Stroke>
+                    </Shape>
+                    <!-- Active Glow Ring when refilling -->
+                    <Shape x="0" y="0" opacity="0" name="CleanActiveHalo" id="3:35">
+                        <Rectangle width="54" height="94" cornerRadiusTL="17" cornerRadiusTR="17" cornerRadiusBL="17" cornerRadiusBR="17"/>
+                        <Stroke thickness="3.2"><SolidColor colorValue="CC5EEAD9"/></Stroke>
+                    </Shape>
+                </Node>
+
+                <!-- Right Dirty Sewage Tank: artboard (178, 234), size 48 x 88 -->
+                <Node x="30" y="-84" name="DirtyTankGroup" id="3:40">
+                    <Shape x="-14" y="-4" opacity="0.44" name="DirtyTankGloss">
+                        <Rectangle width="5" height="64" cornerRadiusTL="2.5" cornerRadiusTR="2.5" cornerRadiusBL="2.5" cornerRadiusBR="2.5"/>
+                        <Fill><SolidColor colorValue="FFFFFFFF"/></Fill>
+                    </Shape>
+                    <!-- Active Drain Swirling Motes inside Dirty Tank -->
+                    <Node x="0" y="0" opacity="0" name="DirtyMotesGroup" id="3:41">
+                        <Node x="-7" y="16" name="DirtyMote1" id="3:42">
+                            <Shape name="DM1"><Ellipse width="6.5" height="6.5" name="P"/><Fill><SolidColor colorValue="DD6B5A45"/></Fill></Shape>
+                        </Node>
+                        <Node x="8" y="24" name="DirtyMote2" id="3:43">
+                            <Shape name="DM2"><Ellipse width="5.5" height="5.5" name="P"/><Fill><SolidColor colorValue="CC7A6850"/></Fill></Shape>
+                        </Node>
+                    </Node>
+                    <!-- Dirty Water Fill Anchor at bottom y=+39 -->
+                    <Node x="0" y="39" scaleY="0.28" name="DirtyFillAnchor" id="3:44">
+                        <Shape x="0" y="-76" name="DirtyMeniscus">
+                            <Ellipse width="38" height="7" name="P"/>
+                            <Fill><SolidColor colorValue="DDCFC0A8"/></Fill>
+                        </Shape>
+                        <Shape x="0" y="-38" name="DirtyWaterFill">
+                            <Rectangle width="40" height="76" cornerRadiusTL="9" cornerRadiusTR="9" cornerRadiusBL="11" cornerRadiusBR="11"/>
+                            <Fill>
+                                <LinearGradient startX="0" startY="-38" endX="0" endY="38">
+                                    <GradientStop colorValue="FFB8A487" position="0"/>
+                                    <GradientStop colorValue="FF8C795E" position="1"/>
+                                </LinearGradient>
+                            </Fill>
+                        </Shape>
+                    </Node>
+                    <!-- Dirty Tank Frosted Window Frame -->
+                    <Shape x="0" y="0" name="DirtyTankWindow">
+                        <Rectangle width="48" height="88" cornerRadiusTL="14" cornerRadiusTR="14" cornerRadiusBL="14" cornerRadiusBR="14"/>
+                        <Fill><SolidColor colorValue="E6ECEEE8"/></Fill>
+                        <Stroke thickness="2.6"><SolidColor colorValue="AA738278"/></Stroke>
+                    </Shape>
+                    <!-- Active Glow Ring when draining -->
+                    <Shape x="0" y="0" opacity="0" name="DirtyActiveHalo" id="3:45">
+                        <Rectangle width="54" height="94" cornerRadiusTL="17" cornerRadiusTR="17" cornerRadiusBL="17" cornerRadiusBR="17"/>
+                        <Stroke thickness="3.2"><SolidColor colorValue="FFD4B07B"/></Stroke>
+                    </Shape>
+                </Node>
+
+                <!-- Plush-Ceramic Rounded Station Body Shell (width 152, height 238, centered at y=-119 -> artboard y=80..318) -->
+                <Shape x="0" y="-119" name="StationBodyShell">
+                    <PointsPath isClosed="true" isClockwise="true" name="P">
+                        <CubicMirroredVertex x="0" y="-119" rotation="0" distance="54"/>
+                        <StraightVertex x="74" y="-92" radius="22"/>
+                        <StraightVertex x="78" y="106" radius="18"/>
+                        <StraightVertex x="-78" y="106" radius="18"/>
+                        <StraightVertex x="-74" y="-92" radius="22"/>
+                    </PointsPath>
+                    <Fill>
+                        <RadialGradient startX="-28" startY="-68" endX="86" endY="112">
+                            <GradientStop colorValue="FFFFFFFF" position="0"/>
+                            <GradientStop colorValue="FFF2F7F3" position="0.62"/>
+                            <GradientStop colorValue="FFD8E4DD" position="1"/>
+                        </RadialGradient>
+                    </Fill>
+                    <Fill fillRule="clockwise">
+                        <SolidColor colorValue="2C556E60"/>
+                        <Feather inner="true" strength="16" offsetX="5" offsetY="-8"/>
+                    </Fill>
+                    <Stroke thickness="2.8"><SolidColor colorValue="8C465D52"/></Stroke>
+                </Shape>
+            </Node>
+
+            <!-- 3. Wide Low-Profile Charging Dock Ramp & Right-Side Parking Bay (extends from x=54 to x=456 at y=306..332!) -->
+            <Node x="0" y="0" name="DockPadGroup" id="3:50">
+                <!-- Emerald Charging Pad Glow Aura when docked/charging (centered at robot dock x=348, y=322) -->
+                <Node x="348" y="322" opacity="0" name="ChargePadAura" id="3:51">
+                    <Shape name="PadEmeraldHalo">
+                        <Ellipse width="210" height="36" name="P"/>
+                        <Fill>
+                            <RadialGradient startX="0" startY="0" endX="105" endY="0">
+                                <GradientStop colorValue="9972F2A8" position="0"/>
+                                <GradientStop colorValue="0072F2A8" position="1"/>
+                            </RadialGradient>
+                        </Fill>
+                    </Shape>
+                </Node>
+
+                <!-- Glowing Dual Metallic Charging Contact Strips on the Right Bay (x=348, y=320) -->
+                <Node x="348" y="320" name="ChargeContacts" id="3:52">
+                    <Shape x="-28" y="0" name="ContactStripL">
+                        <Rectangle width="38" height="7" cornerRadiusTL="3.5" cornerRadiusTR="3.5" cornerRadiusBL="3.5" cornerRadiusBR="3.5"/>
+                        <Fill><SolidColor colorValue="FF6FE69D"/></Fill>
+                    </Shape>
+                    <Shape x="28" y="0" name="ContactStripR">
+                        <Rectangle width="38" height="7" cornerRadiusTL="3.5" cornerRadiusTR="3.5" cornerRadiusBL="3.5" cornerRadiusBR="3.5"/>
+                        <Fill><SolidColor colorValue="FF6FE69D"/></Fill>
+                    </Shape>
+                </Node>
+
+                <!-- Beveled Low-Profile Dock Base Platform spanning Tower + Robot Charging Bay -->
+                <Shape name="DockPlatformTop">
+                    <PointsPath isClosed="true" name="P">
+                        <StraightVertex x="66" y="310" radius="8"/>
+                        <StraightVertex x="438" y="310" radius="8"/>
+                        <StraightVertex x="454" y="328" radius="6"/>
+                        <StraightVertex x="52" y="328" radius="6"/>
+                    </PointsPath>
+                    <Fill>
+                        <LinearGradient startX="0" startY="310" endX="0" endY="328">
+                            <GradientStop colorValue="FFE3ECE6" position="0"/>
+                            <GradientStop colorValue="FFC6D6CD" position="1"/>
+                        </LinearGradient>
+                    </Fill>
+                    <Stroke thickness="2.6" join="round"><SolidColor colorValue="94496055"/></Stroke>
+                </Shape>
+
+                <!-- Soft Ambient Floor Shadow under entire Workstation + Charging Pad -->
+                <Shape x="254" y="331" name="StationFloorShadow">
+                    <Ellipse width="424" height="24" name="P"/>
+                    <Fill><SolidColor colorValue="30263C30"/></Fill>
+                </Shape>
+            </Node>
+        </Node>
+
+        <!-- Joysticks for Continuous Levels: Clean/Dirty Tank Levels + Battery Level -->
+        <Joystick posX="480" posY="64" width="72" height="72" xId="3:201" yId="3:202" name="TankLevelJoystick">
+            <DataBindContext sourcePathIds="3:500-3:501" propertyKey="299" converterId="0:551"/>
+            <DataBindContext sourcePathIds="3:500-3:502" propertyKey="300" converterId="0:551"/>
+        </Joystick>
+        <Joystick posX="480" posY="156" width="72" height="72" xId="3:203" name="BatteryJoystick">
+            <DataBindContext sourcePathIds="3:500-3:503" propertyKey="299" converterId="0:551"/>
+        </Joystick>
+
+        <StateMachine name="MainSM" id="3:300">
+            <!-- Layer 1: Gentle Station Breathing -->
+            <StateMachineLayer name="StationBreatheLayer" id="3:301">
+                <AnyState x="400" y="-120"/>
+                <ExitState x="600" y="-120"/>
+                <EntryState x="0" y="0"><StateTransition stateToId="3:311"/></EntryState>
+                <AnimationState x="200" y="0" animationId="3:204" id="3:311"/>
+            </StateMachineLayer>
+
+            <!-- Layer 2: Hose Model Selector (CC1 vs MT1 nozzle calibration) -->
+            <StateMachineLayer name="HoseModelLayer" id="3:302">
+                <AnyState x="400" y="-120"/>
+                <ExitState x="600" y="-120"/>
+                <EntryState x="0" y="0"><StateTransition stateToId="3:321"/></EntryState>
+                <AnimationState x="200" y="0" animationId="3:210" id="3:321">
+                    <StateTransition stateToId="3:322" duration="0" enableEarlyExit="true">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyBoolean><DataBindContext sourcePathIds="3:500-3:506" propertyKey="634"/></BindablePropertyBoolean>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="true"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnimationState>
+                <AnimationState x="420" y="0" animationId="3:211" id="3:322">
+                    <StateTransition stateToId="3:321" duration="0" enableEarlyExit="true">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyBoolean><DataBindContext sourcePathIds="3:500-3:506" propertyKey="634"/></BindablePropertyBoolean>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="false"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnimationState>
+            </StateMachineLayer>
+
+            <!-- Layer 3: Task Mode Layer (0=Idle, 1=Drain, 2=Refill, 3=Charge) -->
+            <StateMachineLayer name="TaskModeLayer" id="3:303">
+                <AnyState x="400" y="-180"/>
+                <ExitState x="600" y="-180"/>
+                <EntryState x="0" y="0"><StateTransition stateToId="3:330"/></EntryState>
+                <!-- 0: Idle -->
+                <AnimationState x="200" y="0" animationId="3:220" id="3:330">
+                    <StateTransition stateToId="3:331" duration="180" enableEarlyExit="true">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator><BindablePropertyNumber><DataBindContext sourcePathIds="3:500-3:505" propertyKey="636"/></BindablePropertyNumber></TransitionPropertyViewModelComparator>
+                            <TransitionValueNumberComparator value="1"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                    <StateTransition stateToId="3:332" duration="180" enableEarlyExit="true">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator><BindablePropertyNumber><DataBindContext sourcePathIds="3:500-3:505" propertyKey="636"/></BindablePropertyNumber></TransitionPropertyViewModelComparator>
+                            <TransitionValueNumberComparator value="2"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                    <StateTransition stateToId="3:333" duration="200" enableEarlyExit="true">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator><BindablePropertyNumber><DataBindContext sourcePathIds="3:500-3:505" propertyKey="636"/></BindablePropertyNumber></TransitionPropertyViewModelComparator>
+                            <TransitionValueNumberComparator value="3"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnimationState>
+                <!-- 1: Drain -->
+                <AnimationState x="460" y="-80" animationId="3:221" id="3:331">
+                    <StateTransition stateToId="3:330" duration="180" enableEarlyExit="true">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator><BindablePropertyNumber><DataBindContext sourcePathIds="3:500-3:505" propertyKey="636"/></BindablePropertyNumber></TransitionPropertyViewModelComparator>
+                            <TransitionValueNumberComparator value="0"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                    <StateTransition stateToId="3:332" duration="140" enableEarlyExit="true">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator><BindablePropertyNumber><DataBindContext sourcePathIds="3:500-3:505" propertyKey="636"/></BindablePropertyNumber></TransitionPropertyViewModelComparator>
+                            <TransitionValueNumberComparator value="2"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                    <StateTransition stateToId="3:333" duration="180" enableEarlyExit="true">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator><BindablePropertyNumber><DataBindContext sourcePathIds="3:500-3:505" propertyKey="636"/></BindablePropertyNumber></TransitionPropertyViewModelComparator>
+                            <TransitionValueNumberComparator value="3"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnimationState>
+                <!-- 2: Refill -->
+                <AnimationState x="460" y="40" animationId="3:222" id="3:332">
+                    <StateTransition stateToId="3:330" duration="180" enableEarlyExit="true">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator><BindablePropertyNumber><DataBindContext sourcePathIds="3:500-3:505" propertyKey="636"/></BindablePropertyNumber></TransitionPropertyViewModelComparator>
+                            <TransitionValueNumberComparator value="0"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                    <StateTransition stateToId="3:331" duration="140" enableEarlyExit="true">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator><BindablePropertyNumber><DataBindContext sourcePathIds="3:500-3:505" propertyKey="636"/></BindablePropertyNumber></TransitionPropertyViewModelComparator>
+                            <TransitionValueNumberComparator value="1"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                    <StateTransition stateToId="3:333" duration="180" enableEarlyExit="true">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator><BindablePropertyNumber><DataBindContext sourcePathIds="3:500-3:505" propertyKey="636"/></BindablePropertyNumber></TransitionPropertyViewModelComparator>
+                            <TransitionValueNumberComparator value="3"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnimationState>
+                <!-- 3: Charge -->
+                <AnimationState x="460" y="160" animationId="3:223" id="3:333">
+                    <StateTransition stateToId="3:330" duration="200" enableEarlyExit="true">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator><BindablePropertyNumber><DataBindContext sourcePathIds="3:500-3:505" propertyKey="636"/></BindablePropertyNumber></TransitionPropertyViewModelComparator>
+                            <TransitionValueNumberComparator value="0"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                    <StateTransition stateToId="3:331" duration="180" enableEarlyExit="true">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator><BindablePropertyNumber><DataBindContext sourcePathIds="3:500-3:505" propertyKey="636"/></BindablePropertyNumber></TransitionPropertyViewModelComparator>
+                            <TransitionValueNumberComparator value="1"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                    <StateTransition stateToId="3:332" duration="180" enableEarlyExit="true">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator><BindablePropertyNumber><DataBindContext sourcePathIds="3:500-3:505" propertyKey="636"/></BindablePropertyNumber></TransitionPropertyViewModelComparator>
+                            <TransitionValueNumberComparator value="2"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnimationState>
+            </StateMachineLayer>
+
+            <!-- Layer 4: Crown Accent Light Layer (follows lightIndex 0..3, or Emerald when taskMode == 3) -->
+            <StateMachineLayer name="CrownLightLayer" id="3:304">
+                <AnyState x="400" y="-180">
+                    <StateTransition stateToId="3:344" duration="120" enableEarlyExit="true">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator><BindablePropertyNumber><DataBindContext sourcePathIds="3:500-3:505" propertyKey="636"/></BindablePropertyNumber></TransitionPropertyViewModelComparator>
+                            <TransitionValueNumberComparator value="3"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnyState>
+                <ExitState x="600" y="-180"/>
+                <EntryState x="0" y="0"><StateTransition stateToId="3:340"/></EntryState>
+                <AnimationState x="200" y="0" animationId="3:230" id="3:340">
+                    <StateTransition stateToId="3:341" duration="100" enableEarlyExit="true"><TransitionViewModelCondition><TransitionPropertyViewModelComparator><BindablePropertyNumber><DataBindContext sourcePathIds="3:500-3:504" propertyKey="636"/></BindablePropertyNumber></TransitionPropertyViewModelComparator><TransitionValueNumberComparator value="1"/></TransitionViewModelCondition></StateTransition>
+                    <StateTransition stateToId="3:342" duration="100" enableEarlyExit="true"><TransitionViewModelCondition><TransitionPropertyViewModelComparator><BindablePropertyNumber><DataBindContext sourcePathIds="3:500-3:504" propertyKey="636"/></BindablePropertyNumber></TransitionPropertyViewModelComparator><TransitionValueNumberComparator value="2"/></TransitionViewModelCondition></StateTransition>
+                    <StateTransition stateToId="3:343" duration="100" enableEarlyExit="true"><TransitionViewModelCondition><TransitionPropertyViewModelComparator><BindablePropertyNumber><DataBindContext sourcePathIds="3:500-3:504" propertyKey="636"/></BindablePropertyNumber></TransitionPropertyViewModelComparator><TransitionValueNumberComparator value="3"/></TransitionViewModelCondition></StateTransition>
+                </AnimationState>
+                <AnimationState x="200" y="60" animationId="3:231" id="3:341">
+                    <StateTransition stateToId="3:340" duration="100" enableEarlyExit="true"><TransitionViewModelCondition><TransitionPropertyViewModelComparator><BindablePropertyNumber><DataBindContext sourcePathIds="3:500-3:504" propertyKey="636"/></BindablePropertyNumber></TransitionPropertyViewModelComparator><TransitionValueNumberComparator value="0"/></TransitionViewModelCondition></StateTransition>
+                    <StateTransition stateToId="3:342" duration="100" enableEarlyExit="true"><TransitionViewModelCondition><TransitionPropertyViewModelComparator><BindablePropertyNumber><DataBindContext sourcePathIds="3:500-3:504" propertyKey="636"/></BindablePropertyNumber></TransitionPropertyViewModelComparator><TransitionValueNumberComparator value="2"/></TransitionViewModelCondition></StateTransition>
+                    <StateTransition stateToId="3:343" duration="100" enableEarlyExit="true"><TransitionViewModelCondition><TransitionPropertyViewModelComparator><BindablePropertyNumber><DataBindContext sourcePathIds="3:500-3:504" propertyKey="636"/></BindablePropertyNumber></TransitionPropertyViewModelComparator><TransitionValueNumberComparator value="3"/></TransitionViewModelCondition></StateTransition>
+                </AnimationState>
+                <AnimationState x="200" y="120" animationId="3:232" id="3:342">
+                    <StateTransition stateToId="3:340" duration="100" enableEarlyExit="true"><TransitionViewModelCondition><TransitionPropertyViewModelComparator><BindablePropertyNumber><DataBindContext sourcePathIds="3:500-3:504" propertyKey="636"/></BindablePropertyNumber></TransitionPropertyViewModelComparator><TransitionValueNumberComparator value="0"/></TransitionViewModelCondition></StateTransition>
+                    <StateTransition stateToId="3:341" duration="100" enableEarlyExit="true"><TransitionViewModelCondition><TransitionPropertyViewModelComparator><BindablePropertyNumber><DataBindContext sourcePathIds="3:500-3:504" propertyKey="636"/></BindablePropertyNumber></TransitionPropertyViewModelComparator><TransitionValueNumberComparator value="1"/></TransitionViewModelCondition></StateTransition>
+                    <StateTransition stateToId="3:343" duration="100" enableEarlyExit="true"><TransitionViewModelCondition><TransitionPropertyViewModelComparator><BindablePropertyNumber><DataBindContext sourcePathIds="3:500-3:504" propertyKey="636"/></BindablePropertyNumber></TransitionPropertyViewModelComparator><TransitionValueNumberComparator value="3"/></TransitionViewModelCondition></StateTransition>
+                </AnimationState>
+                <AnimationState x="200" y="180" animationId="3:233" id="3:343">
+                    <StateTransition stateToId="3:340" duration="100" enableEarlyExit="true"><TransitionViewModelCondition><TransitionPropertyViewModelComparator><BindablePropertyNumber><DataBindContext sourcePathIds="3:500-3:504" propertyKey="636"/></BindablePropertyNumber></TransitionPropertyViewModelComparator><TransitionValueNumberComparator value="0"/></TransitionViewModelCondition></StateTransition>
+                    <StateTransition stateToId="3:341" duration="100" enableEarlyExit="true"><TransitionViewModelCondition><TransitionPropertyViewModelComparator><BindablePropertyNumber><DataBindContext sourcePathIds="3:500-3:504" propertyKey="636"/></BindablePropertyNumber></TransitionPropertyViewModelComparator><TransitionValueNumberComparator value="1"/></TransitionViewModelCondition></StateTransition>
+                    <StateTransition stateToId="3:342" duration="100" enableEarlyExit="true"><TransitionViewModelCondition><TransitionPropertyViewModelComparator><BindablePropertyNumber><DataBindContext sourcePathIds="3:500-3:504" propertyKey="636"/></BindablePropertyNumber></TransitionPropertyViewModelComparator><TransitionValueNumberComparator value="2"/></TransitionViewModelCondition></StateTransition>
+                </AnimationState>
+                <AnimationState x="480" y="90" animationId="3:234" id="3:344">
+                    <StateTransition stateToId="3:340" duration="120" enableEarlyExit="true">
+                        <TransitionViewModelCondition opValue="notEqual"><TransitionPropertyViewModelComparator><BindablePropertyNumber><DataBindContext sourcePathIds="3:500-3:505" propertyKey="636"/></BindablePropertyNumber></TransitionPropertyViewModelComparator><TransitionValueNumberComparator value="3"/></TransitionViewModelCondition>
+                        <TransitionViewModelCondition><TransitionPropertyViewModelComparator><BindablePropertyNumber><DataBindContext sourcePathIds="3:500-3:504" propertyKey="636"/></BindablePropertyNumber></TransitionPropertyViewModelComparator><TransitionValueNumberComparator value="0"/></TransitionViewModelCondition>
+                    </StateTransition>
+                    <StateTransition stateToId="3:341" duration="120" enableEarlyExit="true">
+                        <TransitionViewModelCondition opValue="notEqual"><TransitionPropertyViewModelComparator><BindablePropertyNumber><DataBindContext sourcePathIds="3:500-3:505" propertyKey="636"/></BindablePropertyNumber></TransitionPropertyViewModelComparator><TransitionValueNumberComparator value="3"/></TransitionViewModelCondition>
+                        <TransitionViewModelCondition><TransitionPropertyViewModelComparator><BindablePropertyNumber><DataBindContext sourcePathIds="3:500-3:504" propertyKey="636"/></BindablePropertyNumber></TransitionPropertyViewModelComparator><TransitionValueNumberComparator value="1"/></TransitionViewModelCondition>
+                    </StateTransition>
+                    <StateTransition stateToId="3:342" duration="120" enableEarlyExit="true">
+                        <TransitionViewModelCondition opValue="notEqual"><TransitionPropertyViewModelComparator><BindablePropertyNumber><DataBindContext sourcePathIds="3:500-3:505" propertyKey="636"/></BindablePropertyNumber></TransitionPropertyViewModelComparator><TransitionValueNumberComparator value="3"/></TransitionViewModelCondition>
+                        <TransitionViewModelCondition><TransitionPropertyViewModelComparator><BindablePropertyNumber><DataBindContext sourcePathIds="3:500-3:504" propertyKey="636"/></BindablePropertyNumber></TransitionPropertyViewModelComparator><TransitionValueNumberComparator value="2"/></TransitionViewModelCondition>
+                    </StateTransition>
+                    <StateTransition stateToId="3:343" duration="120" enableEarlyExit="true">
+                        <TransitionViewModelCondition opValue="notEqual"><TransitionPropertyViewModelComparator><BindablePropertyNumber><DataBindContext sourcePathIds="3:500-3:505" propertyKey="636"/></BindablePropertyNumber></TransitionPropertyViewModelComparator><TransitionValueNumberComparator value="3"/></TransitionViewModelCondition>
+                        <TransitionViewModelCondition><TransitionPropertyViewModelComparator><BindablePropertyNumber><DataBindContext sourcePathIds="3:500-3:504" propertyKey="636"/></BindablePropertyNumber></TransitionPropertyViewModelComparator><TransitionValueNumberComparator value="3"/></TransitionViewModelCondition>
+                    </StateTransition>
+                </AnimationState>
+            </StateMachineLayer>
+        </StateMachine>
+
+        <!-- Joystick Animations: Clean Tank (3:201), Dirty Tank (3:202), Battery Bars (3:203) -->
+        <LinearAnimation duration="60" name="CleanLevelAnim" id="3:201">
+            <KeyedObject objectId="3:34">
+                <KeyedProperty propertyKey="17">
+                    <KeyFrameDouble value="0.08" frame="0" interpolationType="linear"/>
+                    <KeyFrameDouble value="0.54" frame="30" interpolationType="linear"/>
+                    <KeyFrameDouble value="1.0" frame="60" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <LinearAnimation duration="60" name="DirtyLevelAnim" id="3:202">
+            <KeyedObject objectId="3:44">
+                <KeyedProperty propertyKey="17">
+                    <KeyFrameDouble value="0.08" frame="0" interpolationType="linear"/>
+                    <KeyFrameDouble value="0.54" frame="30" interpolationType="linear"/>
+                    <KeyFrameDouble value="1.0" frame="60" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <LinearAnimation duration="60" name="BatteryLevelAnim" id="3:203">
+            <KeyedObject objectId="3:23">
+                <KeyedProperty propertyKey="18">
+                    <KeyFrameDouble value="0.15" frame="0" interpolationType="linear"/>
+                    <KeyFrameDouble value="1.0" frame="12" interpolationType="hold"/>
+                </KeyedProperty>
+                <KeyedProperty propertyKey="17">
+                    <KeyFrameDouble value="0.6" frame="0" interpolationType="linear"/>
+                    <KeyFrameDouble value="1.0" frame="12" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="3:24">
+                <KeyedProperty propertyKey="18">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
+                    <KeyFrameDouble value="0" frame="15" interpolationType="linear"/>
+                    <KeyFrameDouble value="1.0" frame="28" interpolationType="hold"/>
+                </KeyedProperty>
+                <KeyedProperty propertyKey="17">
+                    <KeyFrameDouble value="0.4" frame="0" interpolationType="hold"/>
+                    <KeyFrameDouble value="0.4" frame="15" interpolationType="linear"/>
+                    <KeyFrameDouble value="1.0" frame="28" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="3:25">
+                <KeyedProperty propertyKey="18">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
+                    <KeyFrameDouble value="0" frame="30" interpolationType="linear"/>
+                    <KeyFrameDouble value="1.0" frame="44" interpolationType="hold"/>
+                </KeyedProperty>
+                <KeyedProperty propertyKey="17">
+                    <KeyFrameDouble value="0.4" frame="0" interpolationType="hold"/>
+                    <KeyFrameDouble value="0.4" frame="30" interpolationType="linear"/>
+                    <KeyFrameDouble value="1.0" frame="44" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="3:26">
+                <KeyedProperty propertyKey="18">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
+                    <KeyFrameDouble value="0" frame="45" interpolationType="linear"/>
+                    <KeyFrameDouble value="1.0" frame="58" interpolationType="hold"/>
+                </KeyedProperty>
+                <KeyedProperty propertyKey="17">
+                    <KeyFrameDouble value="0.4" frame="0" interpolationType="hold"/>
+                    <KeyFrameDouble value="0.4" frame="45" interpolationType="linear"/>
+                    <KeyFrameDouble value="1.0" frame="58" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <!-- Gentle Station Idle Breathing -->
+        <LinearAnimation loopValue="loop" duration="210" name="StationIdleBreathe" id="3:204">
+            <KeyedObject objectId="3:11">
+                <KeyedProperty propertyKey="17">
+                    <KeyFrameDouble value="1" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="1.008" frame="105" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="1" frame="210" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <!-- Hose Model Selection: CC1 vs MT1 -->
+        <LinearAnimation duration="1" name="SelectHoseCC1" id="3:210">
+            <KeyedObject objectId="3:61"><KeyedProperty propertyKey="296"><KeyFrameId value="3:62" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+        </LinearAnimation>
+        <LinearAnimation duration="1" name="SelectHoseMT1" id="3:211">
+            <KeyedObject objectId="3:61"><KeyedProperty propertyKey="296"><KeyFrameId value="3:63" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+        </LinearAnimation>
+
+        <!-- Task Mode 0: Idle (Hose retracted & hidden, tanks calm, pad standby) -->
+        <LinearAnimation duration="1" name="StationTaskIdle" id="3:220">
+            <KeyedObject objectId="3:60"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="3:64"><KeyedProperty propertyKey="16"><KeyFrameDouble value="0.4" frame="0"/></KeyedProperty><KeyedProperty propertyKey="17"><KeyFrameDouble value="0.4" frame="0"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="3:76"><KeyedProperty propertyKey="16"><KeyFrameDouble value="0.4" frame="0"/></KeyedProperty><KeyedProperty propertyKey="17"><KeyFrameDouble value="0.4" frame="0"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="3:31"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="3:35"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="3:41"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="3:45"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="3:51"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="3:52"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0.45" frame="0"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="3:22"><KeyedProperty propertyKey="16"><KeyFrameDouble value="1" frame="0"/></KeyedProperty><KeyedProperty propertyKey="17"><KeyFrameDouble value="1" frame="0"/></KeyedProperty></KeyedObject>
+        </LinearAnimation>
+
+        <!-- Task Mode 1: Drain (Hose extended, amber fluid dashes flow RIGHT -> LEFT from robot into dirty tank, motes swirl!) -->
+        <LinearAnimation loopValue="loop" duration="48" name="StationTaskDrain" id="3:221">
+            <KeyedObject objectId="3:60"><KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="3:65"><KeyedProperty propertyKey="296"><KeyFrameId value="3:66" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="3:77"><KeyedProperty propertyKey="296"><KeyFrameId value="3:78" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="3:64">
+                <KeyedProperty propertyKey="16"><KeyFrameDouble value="1" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble><KeyFrameDouble value="1.08" frame="24" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble><KeyFrameDouble value="1" frame="48"/></KeyedProperty>
+                <KeyedProperty propertyKey="17"><KeyFrameDouble value="1" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble><KeyFrameDouble value="1.08" frame="24" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble><KeyFrameDouble value="1" frame="48"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="3:76">
+                <KeyedProperty propertyKey="16"><KeyFrameDouble value="1" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble><KeyFrameDouble value="1.08" frame="24" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble><KeyFrameDouble value="1" frame="48"/></KeyedProperty>
+                <KeyedProperty propertyKey="17"><KeyFrameDouble value="1" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble><KeyFrameDouble value="1.08" frame="24" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble><KeyFrameDouble value="1" frame="48"/></KeyedProperty>
+            </KeyedObject>
+            <!-- Dash offset 0 -> +60 moves fluid RIGHT -> LEFT (from Robot at end of path -> Station at start of path)! -->
+            <KeyedObject objectId="3:68">
+                <KeyedProperty propertyKey="690">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="linear"/>
+                    <KeyFrameDouble value="60" frame="48" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="3:80">
+                <KeyedProperty propertyKey="690">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="linear"/>
+                    <KeyFrameDouble value="60" frame="48" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="3:41"><KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="3:42">
+                <KeyedProperty propertyKey="14"><KeyFrameDouble value="24" frame="0" interpolationType="linear"/><KeyFrameDouble value="6" frame="48" interpolationType="linear"/></KeyedProperty>
+                <KeyedProperty propertyKey="13"><KeyFrameDouble value="-8" frame="0" interpolationType="linear"/><KeyFrameDouble value="-3" frame="24" interpolationType="linear"/><KeyFrameDouble value="-8" frame="48" interpolationType="linear"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="3:43">
+                <KeyedProperty propertyKey="14"><KeyFrameDouble value="10" frame="0" interpolationType="linear"/><KeyFrameDouble value="28" frame="48" interpolationType="linear"/></KeyedProperty>
+                <KeyedProperty propertyKey="13"><KeyFrameDouble value="8" frame="0" interpolationType="linear"/><KeyFrameDouble value="3" frame="24" interpolationType="linear"/><KeyFrameDouble value="8" frame="48" interpolationType="linear"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="3:45">
+                <KeyedProperty propertyKey="18"><KeyFrameDouble value="0.45" frame="0" interpolationType="linear"/><KeyFrameDouble value="0.95" frame="24" interpolationType="linear"/><KeyFrameDouble value="0.45" frame="48" interpolationType="linear"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="3:31"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="3:35"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="3:51"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="3:52"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0.45" frame="0"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="3:22"><KeyedProperty propertyKey="16"><KeyFrameDouble value="1" frame="0"/></KeyedProperty><KeyedProperty propertyKey="17"><KeyFrameDouble value="1" frame="0"/></KeyedProperty></KeyedObject>
+        </LinearAnimation>
+
+        <!-- Task Mode 2: Refill (Hose extended, glacier-cyan fluid dashes flow LEFT -> RIGHT from clean tank into robot, bubbles rise!) -->
+        <LinearAnimation loopValue="loop" duration="48" name="StationTaskRefill" id="3:222">
+            <KeyedObject objectId="3:60"><KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="3:65"><KeyedProperty propertyKey="296"><KeyFrameId value="3:67" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="3:77"><KeyedProperty propertyKey="296"><KeyFrameId value="3:79" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="3:64">
+                <KeyedProperty propertyKey="16"><KeyFrameDouble value="1" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble><KeyFrameDouble value="1.08" frame="24" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble><KeyFrameDouble value="1" frame="48"/></KeyedProperty>
+                <KeyedProperty propertyKey="17"><KeyFrameDouble value="1" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble><KeyFrameDouble value="1.08" frame="24" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble><KeyFrameDouble value="1" frame="48"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="3:76">
+                <KeyedProperty propertyKey="16"><KeyFrameDouble value="1" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble><KeyFrameDouble value="1.08" frame="24" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble><KeyFrameDouble value="1" frame="48"/></KeyedProperty>
+                <KeyedProperty propertyKey="17"><KeyFrameDouble value="1" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble><KeyFrameDouble value="1.08" frame="24" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble><KeyFrameDouble value="1" frame="48"/></KeyedProperty>
+            </KeyedObject>
+            <!-- Dash offset +60 -> 0 moves fluid LEFT -> RIGHT (from Station at start of path -> Robot at end of path)! -->
+            <KeyedObject objectId="3:71">
+                <KeyedProperty propertyKey="690">
+                    <KeyFrameDouble value="60" frame="0" interpolationType="linear"/>
+                    <KeyFrameDouble value="0" frame="48" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="3:83">
+                <KeyedProperty propertyKey="690">
+                    <KeyFrameDouble value="60" frame="0" interpolationType="linear"/>
+                    <KeyFrameDouble value="0" frame="48" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="3:31"><KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="3:32">
+                <KeyedProperty propertyKey="14"><KeyFrameDouble value="30" frame="0" interpolationType="linear"/><KeyFrameDouble value="-12" frame="48" interpolationType="linear"/></KeyedProperty>
+                <KeyedProperty propertyKey="18"><KeyFrameDouble value="0.9" frame="0" interpolationType="linear"/><KeyFrameDouble value="0.15" frame="48" interpolationType="linear"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="3:33">
+                <KeyedProperty propertyKey="14"><KeyFrameDouble value="24" frame="0" interpolationType="linear"/><KeyFrameDouble value="-18" frame="48" interpolationType="linear"/></KeyedProperty>
+                <KeyedProperty propertyKey="18"><KeyFrameDouble value="0.2" frame="0" interpolationType="linear"/><KeyFrameDouble value="0.9" frame="24" interpolationType="linear"/><KeyFrameDouble value="0.1" frame="48" interpolationType="linear"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="3:35">
+                <KeyedProperty propertyKey="18"><KeyFrameDouble value="0.45" frame="0" interpolationType="linear"/><KeyFrameDouble value="0.95" frame="24" interpolationType="linear"/><KeyFrameDouble value="0.45" frame="48" interpolationType="linear"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="3:41"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="3:45"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="3:51"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="3:52"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0.45" frame="0"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="3:22"><KeyedProperty propertyKey="16"><KeyFrameDouble value="1" frame="0"/></KeyedProperty><KeyedProperty propertyKey="17"><KeyFrameDouble value="1" frame="0"/></KeyedProperty></KeyedObject>
+        </LinearAnimation>
+
+        <!-- Task Mode 3: Charge / Docked (Hose hidden, emerald dock pad aura breathes, lightning icon pulses!) -->
+        <LinearAnimation loopValue="loop" duration="90" name="StationTaskCharge" id="3:223">
+            <KeyedObject objectId="3:60"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="3:31"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="3:35"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="3:41"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="3:45"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="3:51">
+                <KeyedProperty propertyKey="18">
+                    <KeyFrameDouble value="0.55" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="1.0" frame="45" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.55" frame="90" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="3:52">
+                <KeyedProperty propertyKey="18">
+                    <KeyFrameDouble value="0.75" frame="0" interpolationType="linear"/>
+                    <KeyFrameDouble value="1.0" frame="45" interpolationType="linear"/>
+                    <KeyFrameDouble value="0.75" frame="90" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="3:22">
+                <KeyedProperty propertyKey="16">
+                    <KeyFrameDouble value="1.0" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="1.14" frame="45" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="1.0" frame="90" interpolationType="linear"/>
+                </KeyedProperty>
+                <KeyedProperty propertyKey="17">
+                    <KeyFrameDouble value="1.0" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="1.14" frame="45" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="1.0" frame="90" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <!-- Crown Light Swatch Animations -->
+        <LinearAnimation duration="1" name="CrownCyanAnim" id="3:230">
+            <KeyedObject objectId="3:14"><KeyedProperty propertyKey="296"><KeyFrameId value="3:16" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+        </LinearAnimation>
+        <LinearAnimation duration="1" name="CrownMintAnim" id="3:231">
+            <KeyedObject objectId="3:14"><KeyedProperty propertyKey="296"><KeyFrameId value="3:17" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+        </LinearAnimation>
+        <LinearAnimation duration="1" name="CrownSkyAnim" id="3:232">
+            <KeyedObject objectId="3:14"><KeyedProperty propertyKey="296"><KeyFrameId value="3:18" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+        </LinearAnimation>
+        <LinearAnimation duration="1" name="CrownGoldAnim" id="3:233">
+            <KeyedObject objectId="3:14"><KeyedProperty propertyKey="296"><KeyFrameId value="3:19" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+        </LinearAnimation>
+        <LinearAnimation duration="1" name="CrownChargeAnim" id="3:234">
+            <KeyedObject objectId="3:14"><KeyedProperty propertyKey="296"><KeyFrameId value="3:20" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+        </LinearAnimation>
+    </Artboard>
+
+    <!-- ==================== ARTBOARD 5: MallObstacle 商场立体路障 (Plush Family Shopping Cart & 3D Wet-Floor A-Frame Sign) ==================== -->
+    <Artboard defaultStateMachineId="4:300" styleId="4:5" viewModelId="4:500" viewModelInstanceId="4:520" width="320" height="320" x="2480" y="0" name="MallObstacle" id="4:2">
+        <LayoutComponentStyle name="Artboard Style" id="4:5"/>
+
+        <Solo activeComponentId="4:20" name="ObstacleKindSolo" id="4:10">
+
+            <!-- ==================== KIND 1: Plush Family Mall Shopping Cart (`isSign == false`) ==================== -->
+            <Node x="0" y="0" name="ShoppingCartGroup" id="4:20">
+                <!-- Rive RML draw order is FRONT-to-BACK (first declared child paints ON TOP, last child paints BEHIND) -->
+                <Node x="160" y="274" scaleX="1" scaleY="1" rotation="0" name="CartBodyPivot" id="4:21">
+
+                    <!-- 1. Front Chrome Basket Rim & Wire Lattice (paints IN FRONT of groceries so items sit inside the basket!) -->
+                    <Node x="0" y="0" name="CartBasketFront" id="4:22">
+                        <!-- Coral child-bumper corner cap on front nose of basket (x=86, y=-132) -->
+                        <Shape x="86" y="-132" name="FrontNoseCap">
+                            <Rectangle width="14" height="14" cornerRadiusTL="7" cornerRadiusTR="7" cornerRadiusBL="7" cornerRadiusBR="7"/>
+                            <Fill><SolidColor colorValue="FFF47F74"/></Fill>
+                            <Stroke thickness="2"><SolidColor colorValue="AA8C3D35"/></Stroke>
+                        </Shape>
+
+                        <!-- Specular gloss along top chrome rim -->
+                        <Shape name="TopRimGloss">
+                            <PointsPath isClosed="false" name="P">
+                                <StraightVertex x="-64" y="-146"/>
+                                <StraightVertex x="84" y="-133"/>
+                            </PointsPath>
+                            <Stroke thickness="2.4" cap="round"><SolidColor colorValue="CCFFFFFF"/></Stroke>
+                        </Shape>
+
+                        <!-- Front wire lattice ribs (vertical & horizontal rounded chrome bars) -->
+                        <Shape name="BasketWireGrid">
+                            <PointsPath isClosed="false" name="P">
+                                <StraightVertex x="-42" y="-144"/>
+                                <StraightVertex x="-32" y="-66"/>
+                            </PointsPath>
+                            <PointsPath isClosed="false" name="P2">
+                                <StraightVertex x="-10" y="-141"/>
+                                <StraightVertex x="-4" y="-66"/>
+                            </PointsPath>
+                            <PointsPath isClosed="false" name="P3">
+                                <StraightVertex x="22" y="-138"/>
+                                <StraightVertex x="24" y="-66"/>
+                            </PointsPath>
+                            <PointsPath isClosed="false" name="P4">
+                                <StraightVertex x="54" y="-135"/>
+                                <StraightVertex x="50" y="-66"/>
+                            </PointsPath>
+                            <PointsPath isClosed="false" name="P5">
+                                <StraightVertex x="-64" y="-116"/>
+                                <StraightVertex x="82" y="-108"/>
+                            </PointsPath>
+                            <PointsPath isClosed="false" name="P6">
+                                <StraightVertex x="-58" y="-90"/>
+                                <StraightVertex x="76" y="-86"/>
+                            </PointsPath>
+                            <Stroke thickness="3.4" cap="round"><SolidColor colorValue="CC647F77"/></Stroke>
+                        </Shape>
+
+                        <!-- Outer rounded metallic basket cage outline -->
+                        <Shape name="BasketFrontOutline">
+                            <PointsPath isClosed="true" name="P">
+                                <StraightVertex x="-70" y="-148" radius="10"/>
+                                <StraightVertex x="88" y="-133" radius="12"/>
+                                <StraightVertex x="72" y="-64" radius="14"/>
+                                <StraightVertex x="-54" y="-64" radius="14"/>
+                            </PointsPath>
+                            <Fill><SolidColor colorValue="22FFFFFF"/></Fill>
+                            <Stroke thickness="5.6" cap="round" join="round">
+                                <LinearGradient startX="-70" startY="-148" endX="88" endY="-64">
+                                    <GradientStop colorValue="FF7D9990" position="0"/>
+                                    <GradientStop colorValue="FF4A635B" position="1"/>
+                                </LinearGradient>
+                            </Stroke>
+                        </Shape>
+
+                        <!-- Warm Coral-Red Ergonomic Push Handle & Child Seat Flap on Left Rear -->
+                        <Node x="-84" y="-164" name="CartPushHandle">
+                            <Shape x="-8" y="-4" name="HandleGloss">
+                                <Ellipse width="12" height="7" name="P"/>
+                                <Fill><SolidColor colorValue="BBFFD2CC"/></Fill>
+                            </Shape>
+                            <Shape x="-4" y="0" name="HandleGrip">
+                                <Rectangle width="28" height="16" cornerRadiusTL="8" cornerRadiusTR="8" cornerRadiusBL="8" cornerRadiusBR="8"/>
+                                <Fill>
+                                    <LinearGradient startX="0" startY="-8" endX="0" endY="8">
+                                        <GradientStop colorValue="FFFF9288" position="0"/>
+                                        <GradientStop colorValue="FFE65B50" position="1"/>
+                                    </LinearGradient>
+                                </Fill>
+                                <Stroke thickness="2.4"><SolidColor colorValue="AA85322B"/></Stroke>
+                            </Shape>
+                            <Shape name="HandleStem">
+                                <PointsPath isClosed="false" name="P">
+                                    <StraightVertex x="0" y="4"/>
+                                    <StraightVertex x="16" y="20"/>
+                                    <StraightVertex x="28" y="100"/>
+                                </PointsPath>
+                                <Stroke thickness="6.2" cap="round" join="round"><SolidColor colorValue="FF4F6960"/></Stroke>
+                            </Shape>
+                        </Node>
+                    </Node>
+
+                    <!-- 2. Cozy Storybook Groceries Inside the Basket! -->
+                    <Node x="0" y="-108" name="CartGroceries" id="4:25">
+                        <!-- (a) Glossy Red Apple with Green Leaf on Front-Right (+48, -18) -->
+                        <Node x="48" y="-18" name="CartApple" id="4:26">
+                            <Shape x="-6" y="-6" name="AppleGloss">
+                                <Ellipse width="9" height="6" name="P"/>
+                                <Fill><SolidColor colorValue="CCFFD4CE"/></Fill>
+                            </Shape>
+                            <Shape x="5" y="-17" rotation="-0.35" name="AppleLeaf">
+                                <Ellipse width="13" height="7" name="P"/>
+                                <Fill><SolidColor colorValue="FF7BC66E"/></Fill>
+                                <Stroke thickness="1.6"><SolidColor colorValue="FF447A3B"/></Stroke>
+                            </Shape>
+                            <Shape name="AppleBody">
+                                <Ellipse width="32" height="30" name="P"/>
+                                <Fill>
+                                    <RadialGradient startX="-6" startY="-6" endX="16" endY="16">
+                                        <GradientStop colorValue="FFFF8B82" position="0"/>
+                                        <GradientStop colorValue="FFEB4F44" position="0.68"/>
+                                        <GradientStop colorValue="FFC23127" position="1"/>
+                                    </RadialGradient>
+                                </Fill>
+                                <Stroke thickness="2.2"><SolidColor colorValue="997A231D"/></Stroke>
+                            </Shape>
+                        </Node>
+
+                        <!-- (b) Sky-Blue & Cream Fresh Milk Carton in Middle (+14, -28) -->
+                        <Node x="14" y="-28" rotation="0.06" name="CartMilkBox" id="4:27">
+                            <Shape y="4" name="MilkStripe">
+                                <Rectangle width="30" height="16" cornerRadiusTL="3" cornerRadiusTR="3" cornerRadiusBL="3" cornerRadiusBR="3"/>
+                                <Fill><SolidColor colorValue="FF6DC4F2"/></Fill>
+                            </Shape>
+                            <Shape y="-22" name="MilkGableTop">
+                                <PointsPath isClosed="true" name="P">
+                                    <StraightVertex x="-16" y="6"/>
+                                    <StraightVertex x="0" y="-7" radius="3"/>
+                                    <StraightVertex x="16" y="6"/>
+                                </PointsPath>
+                                <Fill><SolidColor colorValue="FF58B2E4"/></Fill>
+                                <Stroke thickness="2.2" join="round"><SolidColor colorValue="9931688A"/></Stroke>
+                            </Shape>
+                            <Shape name="MilkBody">
+                                <Rectangle width="32" height="44" cornerRadiusTL="5" cornerRadiusTR="5" cornerRadiusBL="6" cornerRadiusBR="6"/>
+                                <Fill>
+                                    <LinearGradient startX="-16" startY="-22" endX="16" endY="22">
+                                        <GradientStop colorValue="FFFFFFFF" position="0"/>
+                                        <GradientStop colorValue="FFEAF5FA" position="1"/>
+                                    </LinearGradient>
+                                </Fill>
+                                <Stroke thickness="2.2"><SolidColor colorValue="993A6B88"/></Stroke>
+                            </Shape>
+                        </Node>
+
+                        <!-- (c) Adorable Cream Plush Bunny Peeking Out of Left Side (-26, -34) with Wiggling Ears! -->
+                        <Node x="-26" y="-32" rotation="-0.08" name="CartPlushBunny" id="4:28">
+                            <!-- Cute face details -->
+                            <Shape x="-7" y="-4" name="BunnyEyeL"><Ellipse width="4.8" height="5.2" name="P"/><Fill><SolidColor colorValue="FF3A2E2A"/></Fill></Shape>
+                            <Shape x="7" y="-4" name="BunnyEyeR"><Ellipse width="4.8" height="5.2" name="P"/><Fill><SolidColor colorValue="FF3A2E2A"/></Fill></Shape>
+                            <Shape x="-11" y="2" name="BunnyCheekL"><Ellipse width="7" height="4.5" name="P"/><Fill><SolidColor colorValue="99F79894"/></Fill></Shape>
+                            <Shape x="11" y="2" name="BunnyCheekR"><Ellipse width="7" height="4.5" name="P"/><Fill><SolidColor colorValue="99F79894"/></Fill></Shape>
+                            <Shape x="0" y="1" name="BunnyNose"><Ellipse width="5" height="3.6" name="P"/><Fill><SolidColor colorValue="FFE87E78"/></Fill></Shape>
+
+                            <!-- Head -->
+                            <Shape name="BunnyHead">
+                                <Ellipse width="38" height="34" name="P"/>
+                                <Fill>
+                                    <RadialGradient startX="-6" startY="-8" endX="18" endY="18">
+                                        <GradientStop colorValue="FFFFFDF8" position="0"/>
+                                        <GradientStop colorValue="FFF7ECDC" position="0.7"/>
+                                        <GradientStop colorValue="FFE5D4BE" position="1"/>
+                                    </RadialGradient>
+                                </Fill>
+                                <Stroke thickness="2.2"><SolidColor colorValue="997C6752"/></Stroke>
+                            </Shape>
+
+                            <!-- Wiggling Bunny Ears (behind head) -->
+                            <Node x="-9" y="-14" rotation="-0.18" name="BunnyEarL" id="4:29">
+                                <Shape y="-11" name="EarInnerL"><Ellipse width="6" height="15" name="P"/><Fill><SolidColor colorValue="FFF7B2AE"/></Fill></Shape>
+                                <Shape y="-11" name="EarOuterL"><Ellipse width="12" height="24" name="P"/><Fill><SolidColor colorValue="FFF9EFE0"/></Fill><Stroke thickness="2"><SolidColor colorValue="997C6752"/></Stroke></Shape>
+                            </Node>
+                            <Node x="9" y="-14" rotation="0.22" name="BunnyEarR" id="4:30">
+                                <Shape y="-11" name="EarInnerR"><Ellipse width="6" height="15" name="P"/><Fill><SolidColor colorValue="FFF7B2AE"/></Fill></Shape>
+                                <Shape y="-11" name="EarOuterR"><Ellipse width="12" height="24" name="P"/><Fill><SolidColor colorValue="FFF9EFE0"/></Fill><Stroke thickness="2"><SolidColor colorValue="997C6752"/></Stroke></Shape>
+                            </Node>
+                        </Node>
+
+                        <!-- (d) Golden French Baguette & Kraft Paper Bag in Back (+34, -42) -->
+                        <Node x="38" y="-38" rotation="0.26" name="CartBaguette" id="4:31">
+                            <Shape y="-14" name="BaguetteSlashes">
+                                <PointsPath isClosed="false" name="P">
+                                    <StraightVertex x="-5" y="-8"/>
+                                    <StraightVertex x="4" y="-4"/>
+                                </PointsPath>
+                                <PointsPath isClosed="false" name="P2">
+                                    <StraightVertex x="-5" y="0"/>
+                                    <StraightVertex x="4" y="4"/>
+                                </PointsPath>
+                                <Stroke thickness="2.2" cap="round"><SolidColor colorValue="CCFFF0C2"/></Stroke>
+                            </Shape>
+                            <Shape y="-12" name="BaguetteLoaf">
+                                <Rectangle width="20" height="36" cornerRadiusTL="10" cornerRadiusTR="10" cornerRadiusBL="8" cornerRadiusBR="8"/>
+                                <Fill>
+                                    <LinearGradient startX="-10" startY="-18" endX="10" endY="18">
+                                        <GradientStop colorValue="FFFAD375" position="0"/>
+                                        <GradientStop colorValue="FFDFA03B" position="1"/>
+                                    </LinearGradient>
+                                </Fill>
+                                <Stroke thickness="2.2"><SolidColor colorValue="AA7E5519"/></Stroke>
+                            </Shape>
+                            <Shape y="8" name="KraftBag">
+                                <Rectangle width="28" height="28" cornerRadiusTL="4" cornerRadiusTR="4" cornerRadiusBL="6" cornerRadiusBR="6"/>
+                                <Fill><SolidColor colorValue="FFE2BC8E"/></Fill>
+                                <Stroke thickness="2"><SolidColor colorValue="997D5E3B"/></Stroke>
+                            </Shape>
+                        </Node>
+                    </Node>
+
+                    <!-- 3. Basket Interior Frosted Backing (behind groceries) -->
+                    <Shape name="BasketBackWall">
+                        <PointsPath isClosed="true" name="P">
+                            <StraightVertex x="-68" y="-146" radius="10"/>
+                            <StraightVertex x="86" y="-131" radius="10"/>
+                            <StraightVertex x="70" y="-64" radius="12"/>
+                            <StraightVertex x="-52" y="-64" radius="12"/>
+                        </PointsPath>
+                        <Fill>
+                            <LinearGradient startX="0" startY="-146" endX="0" endY="-64">
+                                <GradientStop colorValue="CCEDF6F3" position="0"/>
+                                <GradientStop colorValue="DDD2E4DD" position="1"/>
+                            </LinearGradient>
+                        </Fill>
+                    </Shape>
+
+                    <!-- 4. Lower Undercarriage Frame & 4 Swivel Caster Wheels -->
+                    <Node x="0" y="0" name="CartUndercarriage">
+                        <!-- Front & Rear Swivel Casters (near wheels in front of far wheels) -->
+                        <Node x="-42" y="-14" rotation="0" name="CartWheelRearNear" id="4:34">
+                            <Shape name="Hub1"><Ellipse width="10" height="10" name="P"/><Fill><SolidColor colorValue="FFD6E4DE"/></Fill></Shape>
+                            <Shape name="Spoke1"><Rectangle width="18" height="3.5" cornerRadiusTL="1.5" cornerRadiusTR="1.5" cornerRadiusBL="1.5" cornerRadiusBR="1.5"/><Fill><SolidColor colorValue="FF8FA69D"/></Fill></Shape>
+                            <Shape name="Tire1"><Ellipse width="28" height="28" name="P"/><Fill><SolidColor colorValue="FF33443E"/></Fill><Stroke thickness="2.2"><SolidColor colorValue="FF1E2B27"/></Stroke></Shape>
+                        </Node>
+                        <Node x="56" y="-14" rotation="0" name="CartWheelFrontNear" id="4:35">
+                            <Shape name="Hub2"><Ellipse width="10" height="10" name="P"/><Fill><SolidColor colorValue="FFD6E4DE"/></Fill></Shape>
+                            <Shape name="Spoke2"><Rectangle width="18" height="3.5" cornerRadiusTL="1.5" cornerRadiusTR="1.5" cornerRadiusBL="1.5" cornerRadiusBR="1.5"/><Fill><SolidColor colorValue="FF8FA69D"/></Fill></Shape>
+                            <Shape name="Tire2"><Ellipse width="28" height="28" name="P"/><Fill><SolidColor colorValue="FF33443E"/></Fill><Stroke thickness="2.2"><SolidColor colorValue="FF1E2B27"/></Stroke></Shape>
+                        </Node>
+
+                        <!-- Tubular Lower Base Tray -->
+                        <Shape name="LowerChassisTube">
+                            <PointsPath isClosed="false" name="P">
+                                <StraightVertex x="-52" y="-64"/>
+                                <StraightVertex x="-46" y="-28" radius="10"/>
+                                <StraightVertex x="64" y="-28"/>
+                            </PointsPath>
+                            <Stroke thickness="6.5" cap="round" join="round"><SolidColor colorValue="FF526C63"/></Stroke>
+                        </Shape>
+
+                        <!-- Far-side depth caster wheels peeking slightly behind -->
+                        <Shape x="-26" y="-18" name="CartWheelRearFar">
+                            <Ellipse width="23" height="23" name="P"/>
+                            <Fill><SolidColor colorValue="FF475C54"/></Fill>
+                        </Shape>
+                        <Shape x="70" y="-18" name="CartWheelFrontFar">
+                            <Ellipse width="23" height="23" name="P"/>
+                            <Fill><SolidColor colorValue="FF475C54"/></Fill>
+                        </Shape>
+                    </Node>
+                </Node>
+
+                <!-- Soft 2.5D Ground Contact Shadow under Shopping Cart -->
+                <Shape x="166" y="278" name="CartGroundShadow" id="4:38">
+                    <Ellipse width="176" height="28" name="P"/>
+                    <Fill><SolidColor colorValue="34263C30"/></Fill>
+                </Shape>
+            </Node>
+
+            <!-- ==================== KIND 2: 3D Storybook Wet-Floor Folding A-Frame Sign (`isSign == true`) ==================== -->
+            <Node x="0" y="0" name="WetFloorSignGroup" id="4:40">
+                <Node x="160" y="276" scaleX="1" scaleY="1" rotation="0" name="SignBodyPivot" id="4:41">
+
+                    <!-- 1. Cute Pictogram Medallion on Front Yellow Board (Water Puddle + Exclamation Badge, ZERO text!) -->
+                    <Node x="-4" y="-98" name="SignEmblemGroup" id="4:42">
+                        <!-- Sparkling water droplet icon nicely tucked at upper-right of medallion -->
+                        <Shape x="14" y="-12" scaleX="0.88" scaleY="0.88" name="SignWaterDrop">
+                            <PointsPath isClosed="true" name="P">
+                                <StraightVertex x="0" y="-11"/>
+                                <CubicMirroredVertex x="8" y="3" rotation="1.57" distance="5"/>
+                                <CubicMirroredVertex x="0" y="10" rotation="3.14" distance="5"/>
+                                <CubicMirroredVertex x="-8" y="3" rotation="-1.57" distance="5"/>
+                            </PointsPath>
+                            <Fill><SolidColor colorValue="FF59C4EA"/></Fill>
+                            <Stroke thickness="1.8" join="round"><SolidColor colorValue="FF2A7390"/></Stroke>
+                        </Shape>
+
+                        <!-- Bold Dark-Brown Exclamation Mark shifted slightly left inside Cream Medallion -->
+                        <Shape x="-8" y="-7" name="ExclamBar">
+                            <Rectangle width="7.5" height="22" cornerRadiusTL="3.75" cornerRadiusTR="3.75" cornerRadiusBL="3.75" cornerRadiusBR="3.75"/>
+                            <Fill><SolidColor colorValue="FF5E4212"/></Fill>
+                        </Shape>
+                        <Shape x="-8" y="12" name="ExclamDot">
+                            <Ellipse width="8" height="8" name="P"/>
+                            <Fill><SolidColor colorValue="FF5E4212"/></Fill>
+                        </Shape>
+
+                        <!-- Little blue puddle ripple at bottom of medallion -->
+                        <Shape x="-2" y="28" name="SignPuddleRipple">
+                            <Ellipse width="46" height="11" name="P"/>
+                            <Fill><SolidColor colorValue="FF6FD2F2"/></Fill>
+                            <Stroke thickness="1.8"><SolidColor colorValue="FF3383A1"/></Stroke>
+                        </Shape>
+
+                        <!-- Cream Circular Badge Backing -->
+                        <Shape x="-4" y="-1" name="MedallionCircle">
+                            <Ellipse width="62" height="62" name="P"/>
+                            <Fill><SolidColor colorValue="FFFFFBEF"/></Fill>
+                            <Stroke thickness="3.2"><SolidColor colorValue="FF8C681E"/></Stroke>
+                        </Shape>
+                    </Node>
+
+                    <!-- 2. Top Handle Cutout Slot & Specular Bevel Highlight -->
+                    <Shape x="-4" y="-172" name="SignHandleCutout">
+                        <Rectangle width="34" height="11" cornerRadiusTL="5.5" cornerRadiusTR="5.5" cornerRadiusBL="5.5" cornerRadiusBR="5.5"/>
+                        <Fill><SolidColor colorValue="FFD9EDE4"/></Fill>
+                        <Stroke thickness="2.4"><SolidColor colorValue="FF8C681E"/></Stroke>
+                    </Shape>
+                    <Shape x="-24" y="-102" rotation="0.16" opacity="0.42" name="SignEdgeGloss">
+                        <Rectangle width="7" height="124" cornerRadiusTL="3.5" cornerRadiusTR="3.5" cornerRadiusBL="3.5" cornerRadiusBR="3.5"/>
+                        <Fill><SolidColor colorValue="FFFFFFFF"/></Fill>
+                    </Shape>
+
+                    <!-- 3. Dark Non-Slip Rubber Foot Pads at Bottom Corners -->
+                    <Shape x="-52" y="-4" name="SignFootL">
+                        <Rectangle width="22" height="10" cornerRadiusTL="4" cornerRadiusTR="4" cornerRadiusBL="5" cornerRadiusBR="5"/>
+                        <Fill><SolidColor colorValue="FF4A5B53"/></Fill>
+                    </Shape>
+                    <Shape x="44" y="-4" name="SignFootR">
+                        <Rectangle width="22" height="10" cornerRadiusTL="4" cornerRadiusTR="4" cornerRadiusBL="5" cornerRadiusBR="5"/>
+                        <Fill><SolidColor colorValue="FF4A5B53"/></Fill>
+                    </Shape>
+
+                    <!-- 4. Front 3D Molded Lemon-Gold A-Frame Panel (with plush inner feather bevel) -->
+                    <Shape name="SignFrontPanel">
+                        <PointsPath isClosed="true" isClockwise="true" name="P">
+                            <StraightVertex x="-28" y="-190" radius="14"/>
+                            <StraightVertex x="20" y="-190" radius="14"/>
+                            <StraightVertex x="54" y="-4" radius="12"/>
+                            <StraightVertex x="-62" y="-4" radius="12"/>
+                        </PointsPath>
+                        <Fill>
+                            <RadialGradient startX="-24" startY="-156" endX="54" endY="0">
+                                <GradientStop colorValue="FFFFEE88" position="0"/>
+                                <GradientStop colorValue="FFFCD449" position="0.62"/>
+                                <GradientStop colorValue="FFE6B425" position="1"/>
+                            </RadialGradient>
+                        </Fill>
+                        <Fill fillRule="clockwise">
+                            <SolidColor colorValue="339C6E10"/>
+                            <Feather inner="true" strength="14" offsetX="4" offsetY="-8"/>
+                        </Fill>
+                        <Stroke thickness="3.4" join="round"><SolidColor colorValue="BB7D5B18"/></Stroke>
+                    </Shape>
+
+                    <!-- 5. Side Folding Hinged Strut & Back A-Frame Leg (3D Depth!) -->
+                    <Shape name="SignHingeBar">
+                        <PointsPath isClosed="false" name="P">
+                            <StraightVertex x="34" y="-92"/>
+                            <StraightVertex x="64" y="-86"/>
+                        </PointsPath>
+                        <Stroke thickness="5" cap="round"><SolidColor colorValue="FF9A7422"/></Stroke>
+                    </Shape>
+                    <Shape name="SignBackPanel">
+                        <PointsPath isClosed="true" name="P">
+                            <StraightVertex x="8" y="-186" radius="12"/>
+                            <StraightVertex x="30" y="-182" radius="12"/>
+                            <StraightVertex x="78" y="-16" radius="10"/>
+                            <StraightVertex x="46" y="-10" radius="10"/>
+                        </PointsPath>
+                        <Fill>
+                            <LinearGradient startX="18" startY="-184" endX="72" endY="-12">
+                                <GradientStop colorValue="FFE2B22C" position="0"/>
+                                <GradientStop colorValue="FFC49119" position="1"/>
+                            </LinearGradient>
+                        </Fill>
+                        <Stroke thickness="3" join="round"><SolidColor colorValue="BB755415"/></Stroke>
+                    </Shape>
+                </Node>
+
+                <!-- Soft 2.5D Ground Contact Shadow under A-Frame Sign -->
+                <Shape x="166" y="279" name="SignGroundShadow" id="4:48">
+                    <Ellipse width="148" height="24" name="P"/>
+                    <Fill><SolidColor colorValue="34263C30"/></Fill>
+                </Shape>
+            </Node>
+        </Solo>
+
+        <StateMachine name="MainSM" id="4:300">
+            <!-- Layer 1: Kind Selector (Shopping Cart vs Wet-Floor Sign) -->
+            <StateMachineLayer name="KindLayer" id="4:301">
+                <AnyState x="400" y="-120"/>
+                <ExitState x="600" y="-120"/>
+                <EntryState x="0" y="0"><StateTransition stateToId="4:311"/></EntryState>
+                <AnimationState x="200" y="0" animationId="4:201" id="4:311">
+                    <StateTransition stateToId="4:312" duration="0" enableEarlyExit="true">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator><BindablePropertyBoolean><DataBindContext sourcePathIds="4:500-4:501" propertyKey="634"/></BindablePropertyBoolean></TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="true"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnimationState>
+                <AnimationState x="420" y="0" animationId="4:202" id="4:312">
+                    <StateTransition stateToId="4:311" duration="0" enableEarlyExit="true">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator><BindablePropertyBoolean><DataBindContext sourcePathIds="4:500-4:501" propertyKey="634"/></BindablePropertyBoolean></TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="false"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnimationState>
+            </StateMachineLayer>
+
+            <!-- Layer 2: Motion State (Idle gentle breathe vs Yielding reactive wobble vs Dragging rolling/lift!) -->
+            <StateMachineLayer name="MotionLayer" id="4:302">
+                <AnyState x="400" y="-160"/>
+                <ExitState x="600" y="-160"/>
+                <EntryState x="0" y="0"><StateTransition stateToId="4:320"/></EntryState>
+                <!-- Idle -->
+                <AnimationState x="200" y="0" animationId="4:210" id="4:320">
+                    <StateTransition stateToId="4:322" duration="120" enableEarlyExit="true">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator><BindablePropertyBoolean><DataBindContext sourcePathIds="4:500-4:503" propertyKey="634"/></BindablePropertyBoolean></TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="true"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                    <StateTransition stateToId="4:321" duration="140" enableEarlyExit="true">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator><BindablePropertyBoolean><DataBindContext sourcePathIds="4:500-4:502" propertyKey="634"/></BindablePropertyBoolean></TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="true"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnimationState>
+                <!-- Yielding (robot braked/alerted right next to obstacle -> bunny ears perk & sign sways!) -->
+                <AnimationState x="440" y="-60" animationId="4:211" id="4:321">
+                    <StateTransition stateToId="4:322" duration="100" enableEarlyExit="true">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator><BindablePropertyBoolean><DataBindContext sourcePathIds="4:500-4:503" propertyKey="634"/></BindablePropertyBoolean></TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="true"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                    <StateTransition stateToId="4:320" duration="180" enableEarlyExit="true">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator><BindablePropertyBoolean><DataBindContext sourcePathIds="4:500-4:502" propertyKey="634"/></BindablePropertyBoolean></TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="false"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnimationState>
+                <!-- Dragging (wheels spin, cart/sign lifts slightly with playful tilt!) -->
+                <AnimationState x="440" y="80" animationId="4:212" id="4:322">
+                    <StateTransition stateToId="4:321" duration="140" enableEarlyExit="true">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator><BindablePropertyBoolean><DataBindContext sourcePathIds="4:500-4:503" propertyKey="634"/></BindablePropertyBoolean></TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="false"/>
+                        </TransitionViewModelCondition>
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator><BindablePropertyBoolean><DataBindContext sourcePathIds="4:500-4:502" propertyKey="634"/></BindablePropertyBoolean></TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="true"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                    <StateTransition stateToId="4:320" duration="140" enableEarlyExit="true">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator><BindablePropertyBoolean><DataBindContext sourcePathIds="4:500-4:503" propertyKey="634"/></BindablePropertyBoolean></TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="false"/>
+                        </TransitionViewModelCondition>
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator><BindablePropertyBoolean><DataBindContext sourcePathIds="4:500-4:502" propertyKey="634"/></BindablePropertyBoolean></TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="false"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnimationState>
+            </StateMachineLayer>
+        </StateMachine>
+
+        <!-- Kind Selection Animations -->
+        <LinearAnimation duration="1" name="SelectCartAnim" id="4:201">
+            <KeyedObject objectId="4:10"><KeyedProperty propertyKey="296"><KeyFrameId value="4:20" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+        </LinearAnimation>
+        <LinearAnimation duration="1" name="SelectSignAnim" id="4:202">
+            <KeyedObject objectId="4:10"><KeyedProperty propertyKey="296"><KeyFrameId value="4:40" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+        </LinearAnimation>
+
+        <!-- Motion 0: Cozy Alive Idle (plush bunny ear micro-twitch & soft breath) -->
+        <LinearAnimation loopValue="loop" duration="180" name="ObstacleIdle" id="4:210">
+            <KeyedObject objectId="4:21">
+                <KeyedProperty propertyKey="14"><KeyFrameDouble value="274" frame="0"/></KeyedProperty>
+                <KeyedProperty propertyKey="15"><KeyFrameDouble value="0" frame="0"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="4:28">
+                <KeyedProperty propertyKey="14">
+                    <KeyFrameDouble value="-32" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-34.5" frame="90" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-32" frame="180" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="4:29">
+                <KeyedProperty propertyKey="15">
+                    <KeyFrameDouble value="-0.18" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-0.28" frame="90" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-0.18" frame="180" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="4:30">
+                <KeyedProperty propertyKey="15">
+                    <KeyFrameDouble value="0.22" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.32" frame="90" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.22" frame="180" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="4:41">
+                <KeyedProperty propertyKey="14"><KeyFrameDouble value="276" frame="0"/></KeyedProperty>
+                <KeyedProperty propertyKey="15"><KeyFrameDouble value="0" frame="0"/></KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <!-- Motion 1: Yielding Reactive Call-and-Response (bunny perks up & wiggles ears; A-frame sign does a polite pendulum sway!) -->
+        <LinearAnimation loopValue="loop" duration="72" name="ObstacleYielding" id="4:211">
+            <KeyedObject objectId="4:21">
+                <KeyedProperty propertyKey="14"><KeyFrameDouble value="274" frame="0"/></KeyedProperty>
+                <KeyedProperty propertyKey="15">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-0.025" frame="18" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.02" frame="54" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0" frame="72" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="4:28">
+                <KeyedProperty propertyKey="14">
+                    <KeyFrameDouble value="-32" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-38" frame="36" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-32" frame="72" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="4:29">
+                <KeyedProperty propertyKey="15">
+                    <KeyFrameDouble value="-0.12" frame="0" interpolationType="linear"/>
+                    <KeyFrameDouble value="-0.42" frame="18" interpolationType="linear"/>
+                    <KeyFrameDouble value="-0.1" frame="36" interpolationType="linear"/>
+                    <KeyFrameDouble value="-0.38" frame="54" interpolationType="linear"/>
+                    <KeyFrameDouble value="-0.12" frame="72" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="4:30">
+                <KeyedProperty propertyKey="15">
+                    <KeyFrameDouble value="0.18" frame="0" interpolationType="linear"/>
+                    <KeyFrameDouble value="0.46" frame="18" interpolationType="linear"/>
+                    <KeyFrameDouble value="0.14" frame="36" interpolationType="linear"/>
+                    <KeyFrameDouble value="0.42" frame="54" interpolationType="linear"/>
+                    <KeyFrameDouble value="0.18" frame="72" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="4:41">
+                <KeyedProperty propertyKey="14"><KeyFrameDouble value="276" frame="0"/></KeyedProperty>
+                <KeyedProperty propertyKey="15">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-0.048" frame="18" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.042" frame="54" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0" frame="72" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <!-- Motion 2: Dragging / Rolling (casters spin, cart & sign lift slightly off floor with lively bounce!) -->
+        <LinearAnimation loopValue="loop" duration="36" name="ObstacleDragging" id="4:212">
+            <KeyedObject objectId="4:21">
+                <KeyedProperty propertyKey="14">
+                    <KeyFrameDouble value="266" frame="0" interpolationType="linear"/>
+                    <KeyFrameDouble value="263" frame="18" interpolationType="linear"/>
+                    <KeyFrameDouble value="266" frame="36" interpolationType="linear"/>
+                </KeyedProperty>
+                <KeyedProperty propertyKey="15"><KeyFrameDouble value="-0.035" frame="0"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="4:34">
+                <KeyedProperty propertyKey="15">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="linear"/>
+                    <KeyFrameDouble value="6.2831855" frame="36" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="4:35">
+                <KeyedProperty propertyKey="15">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="linear"/>
+                    <KeyFrameDouble value="6.2831855" frame="36" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="4:41">
+                <KeyedProperty propertyKey="14"><KeyFrameDouble value="265" frame="0"/></KeyedProperty>
+                <KeyedProperty propertyKey="15">
+                    <KeyFrameDouble value="-0.05" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.05" frame="18" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-0.05" frame="36" interpolationType="linear"/>
                 </KeyedProperty>
             </KeyedObject>
         </LinearAnimation>

@@ -194,7 +194,8 @@ function RobotRiveCanvas({
     setNum('lookY', Math.max(-1, Math.min(1, lookY)));
     setNum('lookYaw', Math.max(-1, Math.min(1, lookYaw)));
     setNum('waterLevel', Math.max(0, Math.min(1, waterLevel)));
-    if (active && ready) {
+    // Only force an immediate drawFrame when parked/inactive; while active, Rive's native rAF loop drives smooth 60fps playback without tearing.
+    if (!active && ready) {
       rive?.drawFrame();
     }
   }, [

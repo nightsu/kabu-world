@@ -18,6 +18,8 @@ const KID_LAYOUT = new Layout({
 interface KidRiveActorProps {
   pose: KidPose;
   facing?: 1 | -1;
+  /** Continuous 2.5D body yaw (`-1` = left 3/4, `0` = front-facing pass, `+1` = right 3/4). */
+  bodyYaw?: number;
   lookX?: number;
   lookY?: number;
   className?: string;
@@ -28,6 +30,7 @@ interface KidRiveActorProps {
 function KidRiveCanvas({
   buffer,
   pose,
+  bodyYaw = 1,
   lookX = 0,
   lookY = 0,
   fallback,
@@ -101,12 +104,10 @@ function KidRiveCanvas({
     setBool('isWalking', pose === 'walk');
     setBool('isWaving', pose === 'wave');
     setBool('isPeeking', pose === 'peek');
+    setNum('bodyYaw', Math.max(-1, Math.min(1, bodyYaw)));
     setNum('lookX', Math.max(-1, Math.min(1, lookX)));
     setNum('lookY', Math.max(-1, Math.min(1, lookY)));
-    if (ready) {
-      rive?.drawFrame();
-    }
-  }, [vm, rive, ready, failed, pose, lookX, lookY]);
+  }, [vm, failed, pose, bodyYaw, lookX, lookY]);
 
   if (failed) return <>{fallback ?? null}</>;
 
@@ -118,12 +119,13 @@ function KidRiveCanvas({
 }
 
 /**
- * Rive plush toddler: breathing, natural blink, eye-tracking, walk stride, wave and peek.
+ * Rive plush toddler: breathing, natural blink, eye-tracking, 2.5D plush body yaw turn, walk stride, wave and peek.
  * Falls back to the inline SVG kid only when Rive is unavailable or fails.
  */
 export function KidRiveActor(props: KidRiveActorProps) {
   const [buffer, setBuffer] = useState<ArrayBuffer | null>(null);
   const [bufferFailed, setBufferFailed] = useState(false);
+  const resolvedBodyYaw = props.bodyYaw ?? (props.facing === -1 ? -1 : 1);
 
   useEffect(() => {
     if (!kidRiveUrl) return;
@@ -145,13 +147,11 @@ export function KidRiveActor(props: KidRiveActorProps) {
   if (!buffer) return null;
 
   return (
-    <div
-      className={`robot-rive-host ${props.className ?? ''}`}
-      style={props.facing === -1 ? { transform: 'scaleX(-1)' } : undefined}
-    >
+    <div className={`robot-rive-host ${props.className ?? ''}`}>
       <KidRiveCanvas
         buffer={buffer}
         pose={props.pose}
+        bodyYaw={resolvedBodyYaw}
         lookX={props.lookX}
         lookY={props.lookY}
         fallback={props.fallback}

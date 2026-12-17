@@ -5,6 +5,7 @@ import { maintenanceTaskNames } from './content';
 import type { MaintenanceTask, RobotState } from './model';
 import { PuduRobotArt, WorkstationArt, WorkstationRoomBackdrop } from './RobotArtwork';
 import { RobotRiveActor } from './RobotRiveActor';
+import { WorkstationRiveActor } from './WorkstationRiveActor';
 
 interface MaintenanceStageProps {
   state: RobotState;
@@ -72,6 +73,14 @@ function TaskArt({ task }: { task: MaintenanceTask }) {
   );
 }
 
+function lerp(a: number, b: number, t: number): number {
+  return a + (b - a) * t;
+}
+
+function easeInOutCubic(t: number): number {
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+}
+
 export function MaintenanceStage({ state, message, onDoTask, onOpenPhoto }: MaintenanceStageProps) {
   const reduced = Boolean(useReducedMotion());
   const drained = state.maintenanceDone.includes('drain');
@@ -79,86 +88,176 @@ export function MaintenanceStage({ state, message, onDoTask, onOpenPhoto }: Main
   const charged = state.maintenanceDone.includes('charge');
 
   const [activeTask, setActiveTask] = useState<MaintenanceTask | null>(null);
-  const [batteryBars, setBatteryBars] = useState<number>(charged ? 4 : 1);
-  const [robotWater, setRobotWater] = useState<number>(refilled ? 0.96 : drained ? 0.12 : 0.48);
-  const [stationClean, setStationClean] = useState<number>(refilled ? 0.38 : 0.88);
-  const [stationDirty, setStationDirty] = useState<number>(drained ? 0.82 : 0.22);
+  const [batteryLevel, setBatteryLevel] = useState<number>(charged ? 1.0 : 0.25);
+  const [robotWater, setRobotWater] = useState<number>(refilled ? 0.96 : drained ? 0.14 : 0.48);
+  const [stationClean, setStationClean] = useState<number>(refilled ? 0.42 : 0.9);
+  const [stationDirty, setStationDirty] = useState<number>(drained ? 0.84 : 0.2);
   const [docked, setDocked] = useState<boolean>(charged);
-  const taskTimers = useRef<number[]>([]);
 
-  function clearTaskTimers() {
+  const taskTimers = useRef<number[]>([]);
+  const rafRef = useRef<number | null>(null);
+
+  function clearTaskHandles() {
     for (const id of taskTimers.current) window.clearTimeout(id);
     taskTimers.current = [];
+    if (rafRef.current !== null) {
+      window.cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
   }
 
-  useEffect(() => clearTaskTimers, []);
+  useEffect(() => clearTaskHandles, []);
+
+  function animateLevels(
+    durationMs: number,
+    onUpdate: (easedT: number) => void,
+    onDone?: () => void,
+  ) {
+    if (reduced || durationMs <= 0) {
+      onUpdate(1);
+      onDone?.();
+      return;
+    }
+    const start = performance.now();
+    const tick = (now: number) => {
+      const rawT = Math.min(1, (now - start) / durationMs);
+      onUpdate(easeInOutCubic(rawT));
+      if (rawT < 1) {
+        rafRef.current = window.requestAnimationFrame(tick);
+      } else {
+        rafRef.current = null;
+        onDone?.();
+      }
+    };
+    rafRef.current = window.requestAnimationFrame(tick);
+  }
 
   function runInteractiveTask(task: MaintenanceTask) {
-    clearTaskTimers();
+    clearTaskHandles();
     setActiveTask(task);
     onDoTask(task);
 
-    const stepMs = reduced ? 80 : 420;
     if (task === 'drain') {
+      const wasDocked = docked;
       setDocked(false);
-      setRobotWater(0.75);
-      setStationDirty(0.24);
-      taskTimers.current = [
-        window.setTimeout(() => {
-          setRobotWater(0.42);
-          setStationDirty(0.55);
-        }, stepMs),
-        window.setTimeout(() => {
-          setRobotWater(0.12);
-          setStationDirty(0.86);
-        }, stepMs * 2),
-        window.setTimeout(() => {
-          setActiveTask(null);
-        }, stepMs * 4),
-      ];
+      const startDelay = wasDocked && !reduced ? 380 : 0;
+      const runDrain = () => {
+        animateLevels(
+          1350,
+          (t) => {
+            setRobotWater(lerp(0.76, 0.14, t));
+            setStationDirty(lerp(0.22, 0.86, t));
+          },
+          () => {
+            taskTimers.current.push(
+              window.setTimeout(() => setActiveTask(null), reduced ? 60 : 280),
+            );
+          },
+        );
+      };
+      if (startDelay > 0) {
+        setRobotWater(0.76);
+        setStationDirty(0.22);
+        taskTimers.current.push(window.setTimeout(runDrain, startDelay));
+      } else {
+        runDrain();
+      }
       return;
     }
 
     if (task === 'refill') {
+      const wasDocked = docked;
       setDocked(false);
-      setRobotWater(0.2);
-      setStationClean(0.92);
-      taskTimers.current = [
-        window.setTimeout(() => {
-          setRobotWater(0.58);
-          setStationClean(0.64);
-        }, stepMs),
-        window.setTimeout(() => {
-          setRobotWater(0.96);
-          setStationClean(0.38);
-        }, stepMs * 2),
-        window.setTimeout(() => {
-          setActiveTask(null);
-        }, stepMs * 4),
-      ];
+      const startDelay = wasDocked && !reduced ? 380 : 0;
+      const runRefill = () => {
+        animateLevels(
+          1350,
+          (t) => {
+            setRobotWater(lerp(0.16, 0.96, t));
+            setStationClean(lerp(0.92, 0.4, t));
+          },
+          () => {
+            taskTimers.current.push(
+              window.setTimeout(() => setActiveTask(null), reduced ? 60 : 280),
+            );
+          },
+        );
+      };
+      if (startDelay > 0) {
+        setRobotWater(0.16);
+        setStationClean(0.92);
+        taskTimers.current.push(window.setTimeout(runRefill, startDelay));
+      } else {
+        runRefill();
+      }
       return;
     }
 
-    // Charge: if already docked, step forward first then reverse smoothly back onto pads!
+    // Charge: if already docked, step forward first then reverse smoothly onto the right-hand charging bay!
     if (docked) {
       setDocked(false);
-      setBatteryBars(2);
-      taskTimers.current = [
-        window.setTimeout(() => setDocked(true), reduced ? 60 : 320),
-        window.setTimeout(() => setBatteryBars(3), stepMs * 2),
-        window.setTimeout(() => setBatteryBars(4), stepMs * 3),
-        window.setTimeout(() => setActiveTask(null), stepMs * 4),
-      ];
+      setBatteryLevel(0.32);
+      const redockDelay = reduced ? 40 : 320;
+      taskTimers.current.push(
+        window.setTimeout(() => {
+          setDocked(true);
+          animateLevels(
+            1250,
+            (t) => setBatteryLevel(lerp(0.32, 1.0, t)),
+            () => {
+              taskTimers.current.push(
+                window.setTimeout(() => setActiveTask(null), reduced ? 60 : 240),
+              );
+            },
+          );
+        }, redockDelay),
+      );
     } else {
       setDocked(true);
-      setBatteryBars(2);
-      taskTimers.current = [
-        window.setTimeout(() => setBatteryBars(3), stepMs * 1.5),
-        window.setTimeout(() => setBatteryBars(4), stepMs * 3),
-        window.setTimeout(() => setActiveTask(null), stepMs * 4),
-      ];
+      animateLevels(
+        1350,
+        (t) => setBatteryLevel(lerp(0.28, 1.0, t)),
+        () => {
+          taskTimers.current.push(window.setTimeout(() => setActiveTask(null), reduced ? 60 : 240));
+        },
+      );
     }
   }
+
+  const isCoupled = !docked && (activeTask === 'drain' || activeTask === 'refill');
+  const batteryBars = Math.max(1, Math.min(4, Math.round(batteryLevel * 4)));
+  const stationFallback = (
+    <WorkstationArt
+      wideStage
+      model={state.model}
+      charging={docked || activeTask === 'charge'}
+      activeTask={isCoupled ? activeTask : activeTask === 'charge' ? 'charge' : null}
+      cleanTankLevel={stationClean}
+      dirtyTankLevel={stationDirty}
+      batteryBars={batteryBars}
+      lightIndex={state.lightIndex}
+    />
+  );
+
+  const robotFallback = (
+    <PuduRobotArt
+      model={state.model}
+      expression={
+        activeTask === 'refill' || activeTask === 'drain'
+          ? 'happy'
+          : docked
+            ? 'sleep'
+            : refilled
+              ? 'happy'
+              : 'working'
+      }
+      waterLevel={robotWater}
+      lightIndex={state.lightIndex}
+      brushAngle={0}
+      paused={true}
+      facing={-1}
+    />
+  );
 
   return (
     <div className="robot-scene robot-scene-phase-3" aria-label="回工作站维护与合影">
@@ -171,16 +270,24 @@ export function MaintenanceStage({ state, message, onDoTask, onOpenPhoto }: Main
       </p>
 
       <div className="workstation-hero maintenance-hero">
-        <div className={`workstation-dock-wrap ${docked ? 'is-charging' : ''}`}>
-          <WorkstationArt
-            charging={docked || activeTask === 'charge'}
-            activeTask={activeTask}
-            cleanTankLevel={stationClean}
-            dirtyTankLevel={stationDirty}
-            batteryBars={batteryBars}
-            lightIndex={state.lightIndex}
-          />
-          {/* Direct interactive hotspots right on the station tanks & screen */}
+        <div
+          className={`workstation-dock-wrap ${docked ? 'is-charging' : ''} ${isCoupled ? 'is-coupled' : ''}`}
+        >
+          {reduced ? (
+            stationFallback
+          ) : (
+            <WorkstationRiveActor
+              model={state.model}
+              charging={docked || activeTask === 'charge'}
+              activeTask={isCoupled ? activeTask : activeTask === 'charge' ? 'charge' : null}
+              cleanTankLevel={stationClean}
+              dirtyTankLevel={stationDirty}
+              batteryLevel={batteryLevel}
+              lightIndex={state.lightIndex}
+              fallback={stationFallback}
+            />
+          )}
+          {/* Direct interactive hotspots calibrated to the 560x360 Rive Workstation tower */}
           <button
             type="button"
             className="station-hit-charge"
@@ -201,87 +308,30 @@ export function MaintenanceStage({ state, message, onDoTask, onOpenPhoto }: Main
           />
         </div>
 
-        {/* Animated fluid/dust transfer hose between station and robot */}
-        {(activeTask === 'drain' || activeTask === 'refill') && (
-          <svg
-            className={`maintenance-flow-hose flow-${activeTask}`}
-            viewBox="0 0 180 120"
-            aria-hidden="true"
-          >
-            <path
-              d={activeTask === 'drain' ? 'M140 82 Q75 112 24 68' : 'M16 68 Q75 112 138 78'}
-              fill="none"
-              stroke={activeTask === 'drain' ? '#9e8969' : '#65d6cc'}
-              strokeWidth="9"
-              strokeLinecap="round"
-              opacity="0.45"
-            />
-            <path
-              className="maintenance-flow-stream"
-              d={activeTask === 'drain' ? 'M140 82 Q75 112 24 68' : 'M16 68 Q75 112 138 78'}
-              fill="none"
-              stroke={activeTask === 'drain' ? '#cbb289' : '#b7fbf4'}
-              strokeWidth="4.5"
-              strokeDasharray="10 12"
-              strokeLinecap="round"
-            />
-          </svg>
-        )}
-
-        {/* Robot visibly rolls smoothly back into the charging dock when 'charge' is tapped! */}
+        {/* Robot shares the exact 760x360 unified stage coordinate frame with WorkstationRiveActor */}
         <motion.div
           className={`workstation-robot-parked model-${state.model} ${docked ? 'is-docked' : ''}`}
           data-docked={docked ? 'true' : 'false'}
           initial={false}
           animate={{
-            x: docked ? '-72%' : '14%',
+            left: docked ? '31.8%' : '53.0%',
           }}
-          transition={reduced ? { duration: 0.08 } : { duration: 0.95, ease: [0.25, 0.1, 0.25, 1] }}
+          transition={reduced ? { duration: 0.08 } : { duration: 0.82, ease: [0.25, 0.1, 0.25, 1] }}
         >
           {reduced ? (
-            <PuduRobotArt
-              model={state.model}
-              expression={
-                activeTask === 'refill' || activeTask === 'drain'
-                  ? 'happy'
-                  : docked
-                    ? 'sleep'
-                    : refilled
-                      ? 'happy'
-                      : 'working'
-              }
-              waterLevel={robotWater}
-              lightIndex={state.lightIndex}
-              brushAngle={activeTask === 'drain' ? 140 : 0}
-            />
+            robotFallback
           ) : (
             <RobotRiveActor
               model={state.model}
-              paused={activeTask !== 'drain'}
+              paused={true}
               estopPressed={false}
               alert={false}
               sleeping={docked && !activeTask}
-              winking={activeTask === 'refill'}
+              winking={activeTask === 'refill' || activeTask === 'drain'}
               lightIndex={state.lightIndex}
-              lookYaw={docked ? 0 : -0.32}
+              lookYaw={docked ? 0 : isCoupled ? -0.85 : -0.45}
               waterLevel={robotWater}
-              fallback={
-                <PuduRobotArt
-                  model={state.model}
-                  expression={
-                    activeTask === 'refill' || activeTask === 'drain'
-                      ? 'happy'
-                      : docked
-                        ? 'sleep'
-                        : refilled
-                          ? 'happy'
-                          : 'working'
-                  }
-                  waterLevel={robotWater}
-                  lightIndex={state.lightIndex}
-                  brushAngle={activeTask === 'drain' ? 140 : 0}
-                />
-              }
+              fallback={robotFallback}
             />
           )}
           {docked && (

@@ -1264,17 +1264,17 @@ export function WorkstationRoomBackdrop({ className = '' }: { className?: string
         </linearGradient>
       </defs>
 
-      {/* Cozy wall & wainscoting */}
-      <rect width="1200" height="316" fill="url(#ws-wall-grad)" />
-      <rect y="220" width="1200" height="96" fill="#f7f2e5" />
-      <line x1="0" y1="220" x2="1200" y2="220" stroke="#d5cab4" strokeWidth="4" />
+      {/* Cozy wall & wainscoting (baseboard at y=282 so the sunlit tiled floor generously grounds the service bay!) */}
+      <rect width="1200" height="284" fill="url(#ws-wall-grad)" />
+      <rect y="196" width="1200" height="88" fill="#f7f2e5" />
+      <line x1="0" y1="196" x2="1200" y2="196" stroke="#d5cab4" strokeWidth="4" />
       {[80, 220, 360, 1020, 1140].map((x) => (
         <rect
           key={x}
           x={x}
-          y="234"
+          y="210"
           width="96"
-          height="68"
+          height="60"
           rx="6"
           fill="#fbf7ec"
           stroke="#e2d7c2"
@@ -1285,25 +1285,25 @@ export function WorkstationRoomBackdrop({ className = '' }: { className?: string
       {/* Tall Sunny Arched Window showing sky & mall courtyard greenery */}
       <g>
         <path
-          d="M780 236 V112 C780 56 840 24 910 24 C980 24 1040 56 1040 112 V236 Z"
+          d="M780 212 V104 C780 52 840 22 910 22 C980 22 1040 52 1040 104 V212 Z"
           fill="#d7eef7"
           stroke="#b8ab92"
           strokeWidth="6"
         />
-        <circle cx="972" cy="86" r="24" fill="#fff2ad" />
-        <circle cx="972" cy="86" r="36" fill="#fff2ad" opacity="0.26" />
-        <ellipse cx="860" cy="212" rx="70" ry="28" fill="#a8d19b" />
-        <circle cx="842" cy="184" r="26" fill="#89be7f" />
-        <circle cx="910" cy="192" r="22" fill="#9bc98f" />
-        <line x1="910" y1="24" x2="910" y2="236" stroke="#b8ab92" strokeWidth="4" />
-        <line x1="780" y1="138" x2="1040" y2="138" stroke="#b8ab92" strokeWidth="4" />
+        <circle cx="972" cy="80" r="24" fill="#fff2ad" />
+        <circle cx="972" cy="80" r="36" fill="#fff2ad" opacity="0.26" />
+        <ellipse cx="860" cy="190" rx="70" ry="26" fill="#a8d19b" />
+        <circle cx="842" cy="164" r="25" fill="#89be7f" />
+        <circle cx="910" cy="172" r="21" fill="#9bc98f" />
+        <line x1="910" y1="22" x2="910" y2="212" stroke="#b8ab92" strokeWidth="4" />
+        <line x1="780" y1="128" x2="1040" y2="128" stroke="#b8ab92" strokeWidth="4" />
       </g>
 
       {/* Left Cozy Wall Shelf & Pegboard */}
       <g>
         <rect
           x="110"
-          y="96"
+          y="88"
           width="176"
           height="16"
           rx="6"
@@ -1313,7 +1313,7 @@ export function WorkstationRoomBackdrop({ className = '' }: { className?: string
         />
         <rect
           x="132"
-          y="64"
+          y="56"
           width="32"
           height="32"
           rx="8"
@@ -1323,7 +1323,7 @@ export function WorkstationRoomBackdrop({ className = '' }: { className?: string
         />
         <rect
           x="176"
-          y="72"
+          y="64"
           width="26"
           height="24"
           rx="6"
@@ -1331,17 +1331,22 @@ export function WorkstationRoomBackdrop({ className = '' }: { className?: string
           stroke="#a88435"
           strokeWidth="2"
         />
-        <circle cx="242" cy="78" r="18" fill="#98c491" stroke="#577d53" strokeWidth="2" />
-        <path d="M226 86 H258 L254 96 H230 Z" fill="#d9a87e" />
+        <circle cx="242" cy="70" r="18" fill="#98c491" stroke="#577d53" strokeWidth="2" />
+        <path d="M226 78 H258 L254 88 H230 Z" fill="#d9a87e" />
       </g>
 
-      {/* Tiled floor & soft sunbeam */}
-      <rect y="314" width="1200" height="206" fill="url(#ws-floor-grad)" />
-      <line x1="0" y1="315" x2="1200" y2="315" stroke="#b3c9bd" strokeWidth="3.5" />
-      <polygon points="780,140 1040,140 820,480 420,480" fill="url(#ws-sunbeam-grad)" />
+      {/* Tiled floor & soft sunbeam with subtle perspective tile seams */}
+      <rect y="282" width="1200" height="238" fill="url(#ws-floor-grad)" />
+      <line x1="0" y1="283" x2="1200" y2="283" stroke="#b3c9bd" strokeWidth="3.5" />
+      <line x1="0" y1="356" x2="1200" y2="356" stroke="#bfd3c7" strokeWidth="1.8" opacity="0.55" />
+      <line x1="0" y1="438" x2="1200" y2="438" stroke="#b8cec1" strokeWidth="2" opacity="0.55" />
+      <line x1="360" y1="283" x2="230" y2="520" stroke="#bdd1c5" strokeWidth="1.8" opacity="0.5" />
+      <line x1="600" y1="283" x2="600" y2="520" stroke="#bdd1c5" strokeWidth="1.8" opacity="0.5" />
+      <line x1="840" y1="283" x2="970" y2="520" stroke="#bdd1c5" strokeWidth="1.8" opacity="0.5" />
+      <polygon points="780,128 1040,128 820,490 420,490" fill="url(#ws-sunbeam-grad)" />
 
       {/* Warm Potted Plant beside Workstation */}
-      <g transform="translate(220 264)">
+      <g transform="translate(196 232)">
         <path d="M-22 36 H22 L16 74 H-16 Z" fill="#dda87e" stroke="#8a6042" strokeWidth="2.4" />
         <circle cx="0" cy="4" r="32" fill="#8ec087" stroke="#4f784a" strokeWidth="2.2" />
         <circle cx="-22" cy="18" r="20" fill="#a5d19d" stroke="#4f784a" strokeWidth="2" />
@@ -1675,6 +1680,8 @@ export function WorkstationArt({
   dirtyTankLevel = 0.25,
   batteryBars = charging ? 4 : 2,
   lightIndex = 0,
+  model = 'cc1',
+  wideStage = false,
   className = '',
 }: {
   charging?: boolean;
@@ -1683,9 +1690,191 @@ export function WorkstationArt({
   dirtyTankLevel?: number;
   batteryBars?: number;
   lightIndex?: LightIndex;
+  model?: RobotModel;
+  /** When true, renders the full 560x360 calibrated stage dock + coupling hose matching the Rive `Workstation` artboard. */
+  wideStage?: boolean;
   className?: string;
 }) {
   const palette = ROBOT_LIGHT_SWATCHES[lightIndex] ?? ROBOT_LIGHT_SWATCHES[0]!;
+  if (wideStage) {
+    const cleanH = Math.max(6, Math.min(76, Math.round(76 * cleanTankLevel)));
+    const dirtyH = Math.max(6, Math.min(76, Math.round(76 * dirtyTankLevel)));
+    const hosePath = model === 'mt1' ? 'M226 232 Q335 290 444 263' : 'M226 232 Q345 278 464 240';
+    const nozzleX = model === 'mt1' ? 444 : 464;
+    const nozzleY = model === 'mt1' ? 263 : 240;
+    const showHose = activeTask === 'drain' || activeTask === 'refill';
+    return (
+      <svg className={className} viewBox="0 0 560 360" fill="none" aria-hidden="true">
+        <defs>
+          <radialGradient id="ws-shell-ceramic" cx="35%" cy="26%" r="74%">
+            <stop offset="0%" stopColor="#ffffff" />
+            <stop offset="62%" stopColor="#f2f7f3" />
+            <stop offset="100%" stopColor="#d8e4dd" />
+          </radialGradient>
+          <linearGradient id="ws-dock-plat" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#e3ece6" />
+            <stop offset="100%" stopColor="#c6d6cd" />
+          </linearGradient>
+        </defs>
+        <ellipse cx="254" cy="331" rx="212" ry="12" fill="#263c302e" />
+        <path
+          d="M66 310 H438 L454 328 H52 Z"
+          fill="url(#ws-dock-plat)"
+          stroke="#49605599"
+          strokeWidth="2.6"
+          strokeLinejoin="round"
+        />
+        {charging && <ellipse cx="348" cy="322" rx="98" ry="16" fill="#72f2a855" />}
+        <rect
+          x="301"
+          y="316.5"
+          width="38"
+          height="7"
+          rx="3.5"
+          fill={charging ? '#6fe69d' : '#9ab2a6'}
+        />
+        <rect
+          x="357"
+          y="316.5"
+          width="38"
+          height="7"
+          rx="3.5"
+          fill={charging ? '#6fe69d' : '#9ab2a6'}
+        />
+
+        {/* Plush-Ceramic Station Tower centered at x=148 */}
+        <rect
+          x="72"
+          y="80"
+          width="152"
+          height="238"
+          rx="32"
+          fill="url(#ws-shell-ceramic)"
+          stroke="#465d528c"
+          strokeWidth="2.8"
+        />
+        <rect
+          x="114"
+          y="79"
+          width="68"
+          height="10"
+          rx="5"
+          fill={charging ? '#58df8b' : palette.hex}
+          stroke="#2c5e5488"
+          strokeWidth="1.6"
+        />
+        <rect
+          x="218"
+          y="218"
+          width="14"
+          height="28"
+          rx="5"
+          fill="#475d54"
+          stroke="#26363088"
+          strokeWidth="2"
+        />
+
+        {/* Top Dark Glass Screen */}
+        <rect
+          x="91"
+          y="104"
+          width="114"
+          height="64"
+          rx="18"
+          fill="#243834"
+          stroke={charging ? '#67e097' : '#486157aa'}
+          strokeWidth="2.6"
+        />
+        {[0, 1, 2, 3].map((idx) => {
+          const h = 14 + idx * 5;
+          return (
+            <rect
+              key={idx}
+              x={104.5 + idx * 16}
+              y={152 - h}
+              width="11"
+              height={h}
+              rx="3.5"
+              fill={idx < batteryBars ? '#74eba0' : '#384f48'}
+            />
+          );
+        })}
+        <path
+          d="M185 120 L173 137 H181 L178 152 L191 134 H183 Z"
+          fill="#82f7b2"
+          stroke="#2e8a55"
+          strokeWidth="1.2"
+          strokeLinejoin="round"
+        />
+
+        {/* Left Clean Water Tank */}
+        <rect
+          x="94"
+          y="190"
+          width="48"
+          height="88"
+          rx="14"
+          fill="#dff5f3"
+          stroke={activeTask === 'refill' ? '#49cfbf' : '#56877faa'}
+          strokeWidth="2.6"
+        />
+        <rect x="98" y={273 - cleanH} width="40" height={cleanH} rx="10" fill="#5cd9cd" />
+        <ellipse
+          cx="118"
+          cy={273 - cleanH}
+          rx="18"
+          ry="3.2"
+          fill="#cbfbf6"
+          opacity={cleanTankLevel > 0.08 ? 0.85 : 0}
+        />
+
+        {/* Right Dirty Sewage Tank */}
+        <rect
+          x="154"
+          y="190"
+          width="48"
+          height="88"
+          rx="14"
+          fill="#eceee8"
+          stroke={activeTask === 'drain' ? '#c59e68' : '#738278aa'}
+          strokeWidth="2.6"
+        />
+        <rect x="158" y={273 - dirtyH} width="40" height={dirtyH} rx="10" fill="#9d8b70" />
+
+        {/* Calibrated Coupling Hose */}
+        {showHose && (
+          <g>
+            <path d={hosePath} stroke="#48645a66" strokeWidth="17" strokeLinecap="round" />
+            <path d={hosePath} stroke="#eaf5f2bb" strokeWidth="13" strokeLinecap="round" />
+            <path
+              d={hosePath}
+              stroke={activeTask === 'drain' ? '#a88d68cc' : '#4ed8cbcc'}
+              strokeWidth="10"
+              strokeLinecap="round"
+            />
+            <path
+              d={hosePath}
+              stroke={activeTask === 'drain' ? '#e3c596' : '#d4fff9'}
+              strokeWidth="6.5"
+              strokeDasharray="14 16"
+              strokeLinecap="round"
+            />
+            <rect x={nozzleX - 15} y={nozzleY - 11} width="14" height="22" rx="5" fill="#465d54" />
+            <ellipse
+              cx={nozzleX}
+              cy={nozzleY}
+              rx="6"
+              ry="9"
+              fill="#7ef5e6"
+              stroke="#2e7e73"
+              strokeWidth="2"
+            />
+          </g>
+        )}
+      </svg>
+    );
+  }
+
   const cleanH = Math.max(4, Math.min(44, Math.round(44 * cleanTankLevel)));
   const dirtyH = Math.max(4, Math.min(44, Math.round(44 * dirtyTankLevel)));
   return (
@@ -1802,54 +1991,181 @@ export function ObstacleArt({
       return <KidCharacterArt pose="wave" facing={facing} className={className} />;
     case 'cart':
       return (
-        <svg className={className} viewBox="0 0 110 110" fill="none" aria-hidden="true">
-          <ellipse cx="55" cy="96" rx="34" ry="8" fill="#32463a22" />
-          <circle cx="46" cy="44" r="11" fill="#f2847d" stroke="#75413e" strokeWidth="2.2" />
-          <rect
-            x="57"
-            y="34"
-            width="16"
-            height="22"
-            rx="4"
-            fill="#f6d170"
-            stroke="#7c6334"
-            strokeWidth="2.2"
-          />
+        <svg className={className} viewBox="0 0 120 120" fill="none" aria-hidden="true">
+          <ellipse cx="62" cy="105" rx="44" ry="8.5" fill="#263c302e" />
+          {/* Far depth wheels */}
+          <circle cx="48" cy="96" r="7.5" fill="#475c54" />
+          <circle cx="88" cy="96" r="7.5" fill="#475c54" />
+          {/* Cozy groceries inside basket: plush bunny, milk carton, baguette & red apple */}
+          <g>
+            {/* Baguette & kraft bag */}
+            <rect
+              x="72"
+              y="32"
+              width="12"
+              height="24"
+              rx="6"
+              transform="rotate(14 78 44)"
+              fill="#f6cb67"
+              stroke="#7e5519"
+              strokeWidth="1.8"
+            />
+            {/* Cream Plush Bunny with pink inner ears */}
+            <ellipse
+              cx="44"
+              cy="32"
+              rx="3.8"
+              ry="9"
+              transform="rotate(-10 44 32)"
+              fill="#f9efe0"
+              stroke="#7c6752"
+              strokeWidth="1.7"
+            />
+            <ellipse
+              cx="53"
+              cy="32"
+              rx="3.8"
+              ry="9"
+              transform="rotate(12 53 32)"
+              fill="#f9efe0"
+              stroke="#7c6752"
+              strokeWidth="1.7"
+            />
+            <ellipse
+              cx="48.5"
+              cy="44"
+              rx="12"
+              ry="10.5"
+              fill="#fbf3e6"
+              stroke="#7c6752"
+              strokeWidth="1.8"
+            />
+            <circle cx="45" cy="43" r="1.6" fill="#3a2e2a" />
+            <circle cx="52" cy="43" r="1.6" fill="#3a2e2a" />
+            {/* Sky-blue Milk Carton */}
+            <rect
+              x="58"
+              y="39"
+              width="15"
+              height="22"
+              rx="3"
+              fill="#f2f9fc"
+              stroke="#3a6b88"
+              strokeWidth="1.8"
+            />
+            <path d="M58 42 L65.5 35 L73 42 Z" fill="#58b2e4" stroke="#3a6b88" strokeWidth="1.6" />
+            <rect x="60" y="48" width="11" height="7" rx="1.5" fill="#6dc4f2" />
+            {/* Glossy Red Apple */}
+            <circle cx="80" cy="52" r="9.5" fill="#ee554a" stroke="#7a231d" strokeWidth="1.8" />
+            <ellipse cx="77.5" cy="49" rx="2.8" ry="1.8" fill="#ffd4ce" />
+          </g>
+          {/* Handle stem & coral grip */}
           <path
-            d="M22 30 H33 L42 74 H86 L94 42 H35"
-            stroke="#506b65"
-            strokeWidth="4.5"
+            d="M24 31 L31 39 L37 78"
+            stroke="#4f6960"
+            strokeWidth="4.2"
             strokeLinecap="round"
             strokeLinejoin="round"
-            fill="#d9ece899"
           />
-          <line x1="48" y1="42" x2="50" y2="74" stroke="#506b65" strokeWidth="2.2" />
-          <line x1="65" y1="42" x2="65" y2="74" stroke="#506b65" strokeWidth="2.2" />
-          <circle cx="46" cy="87" r="7" fill="#3f524a" />
-          <circle cx="80" cy="87" r="7" fill="#3f524a" />
+          <rect
+            x="15"
+            y="26"
+            width="16"
+            height="9"
+            rx="4.5"
+            fill="#f27267"
+            stroke="#85322b"
+            strokeWidth="1.8"
+          />
+          {/* Chrome wire basket with front lattice */}
+          <path
+            d="M31 41 L98 47 L91 77 L38 77 Z"
+            fill="#e4f2ee66"
+            stroke="#536e65"
+            strokeWidth="3.6"
+            strokeLinejoin="round"
+          />
+          <line x1="47" y1="43" x2="50" y2="76" stroke="#647f77" strokeWidth="2" />
+          <line x1="63" y1="44" x2="64" y2="76" stroke="#647f77" strokeWidth="2" />
+          <line x1="79" y1="46" x2="78" y2="76" stroke="#647f77" strokeWidth="2" />
+          <line x1="34" y1="56" x2="95" y2="59" stroke="#647f77" strokeWidth="2" />
+          <circle cx="97" cy="47" r="4.2" fill="#f47f74" stroke="#8c3d35" strokeWidth="1.5" />
+          {/* Lower tray & swivel caster wheels */}
+          <path
+            d="M39 77 L42 91 H87"
+            stroke="#526c63"
+            strokeWidth="4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <circle cx="43" cy="98" r="8.5" fill="#33443e" stroke="#1e2b27" strokeWidth="1.8" />
+          <circle cx="43" cy="98" r="3.2" fill="#d6e4de" />
+          <circle cx="82" cy="98" r="8.5" fill="#33443e" stroke="#1e2b27" strokeWidth="1.8" />
+          <circle cx="82" cy="98" r="3.2" fill="#d6e4de" />
         </svg>
       );
     case 'sign':
       return (
-        <svg className={className} viewBox="0 0 110 110" fill="none" aria-hidden="true">
-          <ellipse cx="55" cy="98" rx="30" ry="7" fill="#32463a22" />
+        <svg className={className} viewBox="0 0 120 120" fill="none" aria-hidden="true">
+          <ellipse cx="62" cy="105" rx="38" ry="7.5" fill="#263c302e" />
+          {/* 3D Back A-Frame Support Leg & Hinge */}
           <path
-            d="M32 92 L46 24 H64 L78 92 Z"
-            fill="#fbd151"
-            stroke="#826324"
+            d="M62 24 L72 26 L92 97 L78 99 Z"
+            fill="#d8a724"
+            stroke="#755415"
+            strokeWidth="2.4"
+            strokeLinejoin="round"
+          />
+          <line
+            x1="68"
+            y1="62"
+            x2="84"
+            y2="65"
+            stroke="#9a7422"
+            strokeWidth="3.2"
+            strokeLinecap="round"
+          />
+          {/* Molded Lemon-Gold Front Panel */}
+          <path
+            d="M45 22 H67 L82 100 H32 Z"
+            fill="#fcd449"
+            stroke="#7d5b18"
             strokeWidth="3"
             strokeLinejoin="round"
           />
-          <path
-            d="M78 92 L87 86 L68 24 L64 24"
-            fill="#e0b238"
-            stroke="#826324"
-            strokeWidth="2.6"
-            strokeLinejoin="round"
+          {/* Top Handle Cutout */}
+          <rect
+            x="49"
+            y="28"
+            width="14"
+            height="5"
+            rx="2.5"
+            fill="#d9ede4"
+            stroke="#8c681e"
+            strokeWidth="1.6"
           />
-          <circle cx="55" cy="54" r="13" fill="#fff8de" stroke="#826324" strokeWidth="2.2" />
-          <path d="M55 46 V55" stroke="#826324" strokeWidth="3.2" strokeLinecap="round" />
-          <circle cx="55" cy="61" r="2" fill="#826324" />
+          {/* Non-slip rubber feet */}
+          <rect x="31" y="98" width="11" height="5" rx="2.5" fill="#4a5b53" />
+          <rect x="72" y="98" width="11" height="5" rx="2.5" fill="#4a5b53" />
+          {/* Cream Pictogram Medallion: Exclamation + Water Droplet + Puddle */}
+          <circle cx="57" cy="63" r="19" fill="#fffbef" stroke="#8c681e" strokeWidth="2.2" />
+          <ellipse
+            cx="57"
+            cy="73"
+            rx="13"
+            ry="3.4"
+            fill="#6fd2f2"
+            stroke="#3383a1"
+            strokeWidth="1.2"
+          />
+          <path d="M54 51 V62" stroke="#5e4212" strokeWidth="3.6" strokeLinecap="round" />
+          <circle cx="54" cy="67.5" r="2.2" fill="#5e4212" />
+          <path
+            d="M64 51 C64 51 60 56 60 58.5 C60 60.8 61.8 62.5 64 62.5 C66.2 62.5 68 60.8 68 58.5 C68 56 64 51 64 51 Z"
+            fill="#59c4ea"
+            stroke="#2a7390"
+            strokeWidth="1.2"
+          />
         </svg>
       );
   }

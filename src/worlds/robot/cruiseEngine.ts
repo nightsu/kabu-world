@@ -10,9 +10,9 @@ export const FLOOR_BOUNDS = {
   maxY: 468,
 } as const;
 
-const BACK_LANE_Y = 312;
-const MID_LANE_Y = 396;
-const FRONT_LANE_Y = 456;
+const BACK_LANE_Y = 324;
+const MID_LANE_Y = 392;
+const FRONT_LANE_Y = 446;
 
 export const PATROL_WAYPOINTS: readonly { x: number; y: number }[] = [
   { x: 950, y: BACK_LANE_Y },
@@ -25,22 +25,22 @@ export type PatrolRoute = 'lanes' | 'circle' | 'wave' | 'thrill';
 
 const circle = Array.from({ length: 60 }, (_, index) => {
   const angle = (2 * Math.PI * index) / 60;
-  return { x: 600 + 310 * Math.cos(angle), y: 382 + 68 * Math.sin(angle) };
+  return { x: 600 + 310 * Math.cos(angle), y: 385 + 56 * Math.sin(angle) };
 });
 const wave = Array.from({ length: 41 }, (_, index) => {
   const t = index / 40;
-  return { x: 240 + 720 * t, y: 382 + 62 * Math.sin(2 * Math.PI * t) };
+  return { x: 240 + 720 * t, y: 385 + 52 * Math.sin(2 * Math.PI * t) };
 });
 /**
- * "Safe Thrill" (安全的刺激感) Foreground Looming Pass:
- * Sweeps from the distant skylight atrium forward toward the toddler's 95cm eye-level camera,
- * swelling dramatically in the close-pass foreground lane (y ~ 458) before curving smoothly away!
+ * "Safe Thrill" (安全的刺激感) Foreground Close-Pass:
+ * Sweeps from the sunlit upper atrium forward toward the toddler's 95cm eye-level camera,
+ * gliding naturally through the close-pass foreground lane (y ~ 448) without fisheye distortion.
  */
 const thrill = Array.from({ length: 64 }, (_, index) => {
   const angle = (2 * Math.PI * index) / 64;
   return {
     x: 600 + 340 * Math.cos(angle),
-    y: 384 - 82 * Math.cos(angle) + 76 * Math.sin(angle),
+    y: 386 - 62 * Math.cos(angle) + 60 * Math.sin(angle),
   };
 }).map((pt) => ({
   x: Math.max(FLOOR_BOUNDS.minX, Math.min(FLOOR_BOUNDS.maxX, pt.x)),
@@ -125,9 +125,23 @@ export interface ArenaObstacle {
   clearTimer: number;
 }
 
+export interface KidCompanionState {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  facing: 1 | -1;
+  /** Continuous 2.5D body yaw (`-1` = left 3/4, `0` = round front-facing pass, `+1` = right 3/4). */
+  bodyYaw: number;
+  walking: boolean;
+  /** Seconds spent in the current walk/idle state for debounce hysteresis. */
+  gaitHoldTimer: number;
+}
+
 export interface ArenaState {
   route: PatrolRoute;
   robot: RobotActorState;
+  kidCompanion: KidCompanionState;
   obstacles: ArenaObstacle[];
   dustSpots: FloorDustSpot[];
   sweptCount: number;
@@ -145,6 +159,8 @@ export interface KidFollowerPose {
   x: number;
   y: number;
   facing: 1 | -1;
+  /** Continuous 2.5D body yaw (`-1..+1`) for smooth non-flat plush turning. */
+  bodyYaw: number;
   scale: number;
   peeking: boolean;
   walking: boolean;
@@ -154,14 +170,61 @@ export const SHEEN_MAX_AGE = 5.2;
 
 const BASE_SPEED = 62;
 const LANE_CHANGE_SPEED = 32;
-const WARNING_DX = 198;
-const BRAKE_DX = 124;
-const LANE_BAND_Y = 48;
+const WARNING_DIST = 268;
+const BRAKE_DIST = 194;
 const BRAKE_HOLD_SEC = 1.9;
-const DETOUR_MAX_SEC = 3.2;
+const DETOUR_MAX_SEC = 3.6;
 const TRAIL_SPACING = 8;
 const SHEEN_SPACING = 14;
 const MAX_TRAIL_POINTS = 100;
+
+/**
+ * 2.5D elliptical ground-footprint exclusion envelope (in `1200x520` arena units) between the
+ * commercial sweeper chassis and an obstacle so their rendered sprites NEVER visually overlap!
+ */
+export function getObstacleClearanceEnvelope(
+  kind: ObstacleKind,
+  avgY: number,
+): { rx: number; ry: number } {
+  const scale = getDepthScale(avgY);
+  const baseRx = kind === 'cart' ? 168 : kind === 'sign' ? 148 : 146;
+  const baseRy = kind === 'cart' ? 62 : kind === 'sign' ? 56 : 52;
+  return {
+    rx: baseRx * scale,
+    ry: baseRy * scale,
+  };
+}
+
+function resolveRobotObstacleSeparation(
+  robot: RobotActorState,
+  obstacles: readonly ArenaObstacle[],
+): { pushedBy: ArenaObstacle | null } {
+  let pushedBy: ArenaObstacle | null = null;
+  for (const obs of obstacles) {
+    if (obs.status === 'clearing') continue;
+    const avgY = (robot.y + obs.y) * 0.5;
+    const { rx, ry } = getObstacleClearanceEnvelope(obs.kind, avgY);
+    let relX = robot.x - obs.x;
+    let relY = robot.y - obs.y;
+    let norm = Math.hypot(relX / rx, relY / ry);
+    if (norm < 1) {
+      if (norm < 0.001) {
+        relX = -Math.cos(robot.heading) * rx;
+        relY = -Math.sin(robot.heading) * ry;
+        norm = 1;
+      } else {
+        const pushScale = 1.015 / norm;
+        relX *= pushScale;
+        relY *= pushScale;
+      }
+      const clamped = clampFloorPoint(obs.x + relX, obs.y + relY);
+      robot.x = clamped.x;
+      robot.y = clamped.y;
+      pushedBy = obs;
+    }
+  }
+  return { pushedBy };
+}
 
 export function clampFloorPoint(x: number, y: number): { x: number; y: number } {
   return {
@@ -171,21 +234,22 @@ export function clampFloorPoint(x: number, y: number): { x: number; y: number } 
 }
 
 /**
- * 95cm toddler eye-level 2.5D depth scaling:
- * Farther back near shopfronts/elevator (`minY`) scales down to `0.68`, while cruising forward
- * into the close-pass foreground lane (`maxY`) swells dramatically to `1.52` (~2.24x depth looming!).
+ * Storybook medium-telephoto 2.5D depth scaling aligned with the mall floor tiles (`y=225` horizon):
+ * Farther back near shopfronts/elevator (`minY`) renders at a sturdy `0.82`, mid-atrium (`MID_LANE_Y`)
+ * sits near `1.01`, and the foreground close-pass lane (`maxY`) warms up to `1.16` (~1.41x span)
+ * without wide-angle fisheye size jumps.
  */
 export function getDepthScale(y: number): number {
   const t = Math.max(
     0,
     Math.min(1, (y - FLOOR_BOUNDS.minY) / (FLOOR_BOUNDS.maxY - FLOOR_BOUNDS.minY)),
   );
-  return 0.68 + Math.pow(t, 1.08) * 0.84;
+  return 0.82 + t * 0.34;
 }
 
-/** Returns `0..1` proximity factor when the robot looms into the close-pass foreground zone. */
+/** Returns `0..1` proximity factor when the robot glides into the close-pass foreground zone. */
 export function getForegroundLoomFactor(y: number): number {
-  return Math.max(0, Math.min(1, (y - 418) / (FLOOR_BOUNDS.maxY - 418)));
+  return Math.max(0, Math.min(1, (y - 412) / (FLOOR_BOUNDS.maxY - 412)));
 }
 
 function dist(ax: number, ay: number, bx: number, by: number): number {
@@ -218,6 +282,7 @@ export function createInitialArena(): ArenaState {
     swept: false,
     sweepAge: 0,
   }));
+  const initialKidSpot = clampFloorPoint(start.x - 136, start.y + 8);
   return {
     route: 'lanes',
     robot: {
@@ -238,6 +303,16 @@ export function createInitialArena(): ArenaState {
       trail,
       cleanSheen: [{ x: start.x, y: start.y, age: 0 }],
     },
+    kidCompanion: {
+      x: initialKidSpot.x,
+      y: initialKidSpot.y,
+      vx: 0,
+      vy: 0,
+      facing: 1,
+      bodyYaw: 1,
+      walking: false,
+      gaitHoldTimer: 0,
+    },
     obstacles: [],
     dustSpots,
     sweptCount: 0,
@@ -245,10 +320,33 @@ export function createInitialArena(): ArenaState {
   };
 }
 
-/** Summons the robot forward into a thrilling foreground close-pass toward the toddler's screen! */
+/** Places the autonomous toddler companion smoothly into the trailing comfort slot behind the robot. */
+export function syncKidCompanionBehindRobot(arena: ArenaState): ArenaState {
+  const { robot } = arena;
+  const spot = clampFloorPoint(
+    robot.x - Math.cos(robot.heading) * 136,
+    robot.y - Math.sin(robot.heading) * 32 + 8,
+  );
+  const facing: 1 | -1 = robot.x >= spot.x ? 1 : -1;
+  return {
+    ...arena,
+    kidCompanion: {
+      x: spot.x,
+      y: spot.y,
+      vx: 0,
+      vy: 0,
+      facing,
+      bodyYaw: facing,
+      walking: false,
+      gaitHoldTimer: 0,
+    },
+  };
+}
+
+/** Summons the robot forward into a close-pass foreground lane toward the toddler's screen! */
 export function triggerForegroundThrillPass(arena: ArenaState): ArenaState {
   const switched = selectPatrolRoute(arena, 'thrill');
-  const closeSpot = clampFloorPoint(600, FLOOR_BOUNDS.maxY - 6);
+  const closeSpot = clampFloorPoint(600, FRONT_LANE_Y + 8);
   return {
     ...switched,
     robot: {
@@ -261,12 +359,21 @@ export function triggerForegroundThrillPass(arena: ArenaState): ArenaState {
 }
 
 export function spawnObstacleAhead(arena: ArenaState, kind: ObstacleKind): ArenaState {
-  const aheadX = arena.robot.x + arena.robot.facing * 190;
-  const spot = clampFloorPoint(aheadX, arena.robot.y);
-  const tooClose = Math.abs(spot.x - arena.robot.x) < 115;
-  const finalSpot = tooClose
-    ? clampFloorPoint(arena.robot.x - arena.robot.facing * 190, arena.robot.y)
-    : spot;
+  const dirX =
+    Math.abs(Math.cos(arena.robot.heading)) > 0.25
+      ? Math.sign(Math.cos(arena.robot.heading))
+      : arena.robot.facing;
+  const preferredDist = 256;
+  const minSafeSpawnDist = 206;
+  const aheadCandidate = clampFloorPoint(arena.robot.x + dirX * preferredDist, arena.robot.y);
+  const aheadDist = Math.hypot(aheadCandidate.x - arena.robot.x, aheadCandidate.y - arena.robot.y);
+
+  // If the robot is near a wall facing outward, place the obstacle in the open floor across from it
+  // with generous 236px runway so it turns cleanly and approaches head-on without instant overlap!
+  const finalSpot =
+    aheadDist >= minSafeSpawnDist
+      ? aheadCandidate
+      : clampFloorPoint(arena.robot.x - dirX * preferredDist, arena.robot.y);
 
   const kept = arena.obstacles.filter((o) => (kind === 'kid' ? o.kind !== 'kid' : true)).slice(-3);
 
@@ -404,21 +511,38 @@ export function moveObstacle(
     };
   });
   if (!found) return arena;
+  const foundObs = obstacles.find((o) => o.id === obstacleId && o.status !== 'clearing');
+  let nextRobot = { ...arena.robot };
+  if (foundObs) {
+    const { pushedBy } = resolveRobotObstacleSeparation(nextRobot, [foundObs]);
+    if (pushedBy && nextRobot.mode !== 'paused') {
+      nextRobot = {
+        ...nextRobot,
+        mode: 'braking',
+        modeTimer: 0,
+        speed: 0,
+        activeObstacleId: obstacleId,
+      };
+      const idx = obstacles.findIndex((o) => o.id === obstacleId);
+      if (idx >= 0) {
+        obstacles[idx] = { ...obstacles[idx]!, status: 'yielding' };
+      }
+    }
+  }
   const stillBlocking =
-    arena.robot.activeObstacleId === obstacleId
-      ? findForwardObstacle(arena.robot, obstacles)
-      : null;
-  const nextRobot =
-    arena.robot.activeObstacleId === obstacleId &&
+    nextRobot.activeObstacleId === obstacleId ? findForwardObstacle(nextRobot, obstacles) : null;
+  if (
+    nextRobot.activeObstacleId === obstacleId &&
     !stillBlocking &&
-    (arena.robot.mode === 'braking' || arena.robot.mode === 'warning')
-      ? {
-          ...arena.robot,
-          mode: 'cruising' as const,
-          modeTimer: 0,
-          activeObstacleId: null,
-        }
-      : arena.robot;
+    (nextRobot.mode === 'braking' || nextRobot.mode === 'warning')
+  ) {
+    nextRobot = {
+      ...nextRobot,
+      mode: 'cruising',
+      modeTimer: 0,
+      activeObstacleId: null,
+    };
+  }
   return {
     ...arena,
     obstacles,
@@ -456,32 +580,79 @@ export function dismissObstacle(
   };
 }
 
+/**
+ * Heading-cone + 2.5D elliptical proximity detector:
+ * Works along ANY travel direction (`lanes`, `circle`, `wave`, `thrill`, diagonal lane changes)
+ * and optionally ignores the single `ignoreObstacleId` currently being detoured around while
+ * staying 100% alert to all other obstacles!
+ */
 function findForwardObstacle(
   robot: RobotActorState,
   obstacles: readonly ArenaObstacle[],
-): { obstacle: ArenaObstacle; dx: number } | null {
-  let nearest: { obstacle: ArenaObstacle; dx: number } | null = null;
+  ignoreObstacleId: number | null = null,
+): { obstacle: ArenaObstacle; distMetric: number; shouldBrake: boolean } | null {
+  const hx = Math.cos(robot.heading);
+  const hy = Math.sin(robot.heading);
+  let nearest: { obstacle: ArenaObstacle; distMetric: number; shouldBrake: boolean } | null = null;
+
   for (const obs of obstacles) {
-    if (obs.status === 'clearing') continue;
-    const dy = Math.abs(obs.y - robot.y);
-    if (dy > LANE_BAND_Y) continue;
-    const signedDx = (obs.x - robot.x) * robot.facing;
-    if (signedDx < -18 || signedDx > WARNING_DX) continue;
-    const absDx = Math.max(0, signedDx);
-    if (!nearest || absDx < nearest.dx) {
-      nearest = { obstacle: obs, dx: absDx };
+    if (obs.status === 'clearing' || obs.id === ignoreObstacleId) continue;
+    const vx = obs.x - robot.x;
+    const vy = obs.y - robot.y;
+    const avgY = (robot.y + obs.y) * 0.5;
+    const { rx, ry } = getObstacleClearanceEnvelope(obs.kind, avgY);
+
+    // Normalized elliptical distance (`<= 1.14` means right at the safe bumper stop cushion!)
+    const ellipNorm = Math.hypot(vx / rx, vy / ry);
+
+    // Forward & lateral projection in perspective-adjusted space (vertical axis weighted 2.1x for 2.5D floor foreshortening)
+    const forwardProj = vx * hx + vy * 2.1 * hy;
+    const lateralProj = Math.abs(-vx * hy * 0.65 + vy * 1.45 * hx);
+    const metricDist = Math.hypot(vx, vy * 2.1);
+
+    const inWarningCone = forwardProj > -14 && forwardProj <= WARNING_DIST && lateralProj <= 78;
+    const inBrakeZone =
+      ellipNorm <= 1.15 || (forwardProj > -10 && metricDist <= BRAKE_DIST && lateralProj <= 64);
+
+    if (!inWarningCone && !inBrakeZone) continue;
+
+    if (!nearest || metricDist < nearest.distMetric) {
+      nearest = {
+        obstacle: obs,
+        distMetric: metricDist,
+        shouldBrake: inBrakeZone,
+      };
     }
   }
   return nearest;
 }
 
-function steerToward(robot: RobotActorState, goal: { x: number; y: number }, dt: number) {
+function chooseClearDetourLaneY(obsY: number, currentRobotY: number): number {
+  const spaceAbove = obsY - FLOOR_BOUNDS.minY;
+  const spaceBelow = FLOOR_BOUNDS.maxY - obsY;
+  // Pick the side with the widest vertical corridor so the robot curves cleanly around the obstacle!
+  if (spaceBelow >= spaceAbove + 14) {
+    return Math.min(FLOOR_BOUNDS.maxY - 6, Math.max(FRONT_LANE_Y, obsY + 66));
+  }
+  if (spaceAbove >= spaceBelow + 14) {
+    return Math.max(FLOOR_BOUNDS.minY + 6, Math.min(BACK_LANE_Y, obsY - 66));
+  }
+  return currentRobotY > (BACK_LANE_Y + FRONT_LANE_Y) / 2 ? BACK_LANE_Y : FRONT_LANE_Y;
+}
+
+function steerToward(
+  robot: RobotActorState,
+  goal: { x: number; y: number },
+  dt: number,
+  turnRateScale = 1,
+) {
   const desired = Math.atan2(goal.y - robot.y, goal.x - robot.x);
   const delta = desired - robot.heading;
   const turn = Math.atan2(Math.sin(delta), Math.cos(delta));
-  const limit = (Math.PI / 2) * dt;
+  const limit = (Math.PI / 2) * turnRateScale * dt;
   robot.heading += Math.max(-limit, Math.min(limit, turn));
-  robot.speed *= Math.max(0, Math.cos(turn));
+  const cosTurn = Math.max(0, Math.cos(turn));
+  robot.speed *= turnRateScale > 1.2 ? cosTurn * cosTurn : cosTurn;
   const dx = Math.cos(robot.heading);
   const dy = Math.sin(robot.heading);
   if (Math.abs(dx) > 0.12) robot.facing = dx >= 0 ? 1 : -1;
@@ -524,10 +695,12 @@ export function stepArena(
 
   if (robot.mode === 'paused') {
     robot.speed = 0;
+    const pausedKid = stepKidCompanion(arena.kidCompanion, robot, dt);
     return {
       arena: {
         ...arena,
         robot,
+        kidCompanion: pausedKid,
         obstacles,
       },
       events,
@@ -543,16 +716,73 @@ export function stepArena(
     robot.activeObstacleId = null;
   }
 
-  const detected = robot.mode === 'detouring' ? null : findForwardObstacle(robot, obstacles);
+  // Even during detouring, keep scanning for ANY OTHER obstacle (or if the user dragged the active obstacle back in front!)
+  const detected = findForwardObstacle(
+    robot,
+    obstacles,
+    robot.mode === 'detouring' ? robot.activeObstacleId : null,
+  );
 
-  if (robot.mode === 'braking') {
+  // Also check if the user dragged the currently detoured obstacle directly into the detour path!
+  const activeDetourObs =
+    robot.mode === 'detouring' && robot.activeObstacleId !== null
+      ? obstacles.find((o) => o.id === robot.activeObstacleId && o.status !== 'clearing')
+      : undefined;
+  const detourBlockedByDraggedActive =
+    activeDetourObs !== undefined &&
+    robot.detourTarget !== null &&
+    Math.abs(activeDetourObs.y - robot.detourTarget.y) < 34 &&
+    Math.hypot(activeDetourObs.x - robot.x, (activeDetourObs.y - robot.y) * 2.1) <= BRAKE_DIST;
+
+  if (
+    robot.mode === 'detouring' &&
+    ((detected && detected.shouldBrake) || detourBlockedByDraggedActive)
+  ) {
+    const blocker = detected?.obstacle ?? activeDetourObs!;
+    robot.mode = 'braking';
+    robot.modeTimer = 0;
+    robot.speed = 0;
+    robot.detourTarget = null;
+    robot.activeObstacleId = blocker.id;
+    obstacles = obstacles.map((o) =>
+      o.id === blocker.id ? { ...o, status: 'yielding' as const } : o,
+    );
+    events.push({
+      type: 'brake',
+      obstacleId: blocker.id,
+      kind: blocker.kind,
+    });
+  } else if (robot.mode === 'braking') {
     robot.speed = 0;
     robot.modeTimer += dt;
+    // Polite commercial-robot cushion: if stopped slightly close to the obstacle, ease back ~14px smoothly!
+    const blockingObs = obstacles.find(
+      (o) => o.id === robot.activeObstacleId && o.status !== 'clearing',
+    );
+    if (blockingObs) {
+      const avgY = (robot.y + blockingObs.y) * 0.5;
+      const { rx, ry } = getObstacleClearanceEnvelope(blockingObs.kind, avgY);
+      const cushionRx = rx * 1.1;
+      const cushionRy = ry * 1.1;
+      const relX = robot.x - blockingObs.x;
+      const relY = robot.y - blockingObs.y;
+      const norm = Math.hypot(relX / cushionRx, relY / cushionRy);
+      if (norm < 1 && norm > 0.01) {
+        const backStep = Math.min(1, dt * 4.5) * (1 - norm);
+        const backed = clampFloorPoint(robot.x + relX * backStep, robot.y + relY * backStep * 0.5);
+        robot.x = backed.x;
+        robot.y = backed.y;
+      }
+    }
     // Gently turn slightly toward the viewer/obstacle while yielding
     robot.yaw += (robot.facing * 0.35 - robot.yaw) * Math.min(1, dt * 4);
     if (robot.modeTimer >= BRAKE_HOLD_SEC) {
-      const otherLaneY = robot.y > (BACK_LANE_Y + FRONT_LANE_Y) / 2 ? BACK_LANE_Y : FRONT_LANE_Y;
-      const detourPoint = clampFloorPoint(robot.x + robot.facing * 220, otherLaneY);
+      const refY = blockingObs ? blockingObs.y : robot.y;
+      const refX = blockingObs ? blockingObs.x : robot.x + robot.facing * 140;
+      const clearLaneY = chooseClearDetourLaneY(refY, robot.y);
+      // Aim past the obstacle along the open lane so the robot pivots into the clear corridor FIRST!
+      const detourX = clampFloorPoint(refX + robot.facing * 135, clearLaneY).x;
+      const detourPoint = clampFloorPoint(detourX, clearLaneY);
       robot.mode = 'detouring';
       robot.modeTimer = 0;
       robot.detourTarget = detourPoint;
@@ -562,16 +792,21 @@ export function stepArena(
   } else if (robot.mode === 'detouring') {
     robot.modeTimer += dt;
     const target = robot.detourTarget ?? clampFloorPoint(robot.x + robot.facing * 180, BACK_LANE_Y);
-    robot.speed = BASE_SPEED * 0.92;
-    steerToward(robot, target, dt);
-    if (dist(robot.x, robot.y, target.x, target.y) < 22 || robot.modeTimer >= DETOUR_MAX_SEC) {
+    // Lateral clearance waypoint: first curve out into the clear lane Y before passing the obstacle's X!
+    const lateralClearanceGoal =
+      activeDetourObs && Math.abs(robot.y - target.y) > 26
+        ? clampFloorPoint(robot.x + robot.facing * 48, target.y)
+        : target;
+    robot.speed = detected ? BASE_SPEED * 0.52 : BASE_SPEED * 0.92;
+    steerToward(robot, lateralClearanceGoal, dt, 1.85);
+    if (dist(robot.x, robot.y, target.x, target.y) < 24 || robot.modeTimer >= DETOUR_MAX_SEC) {
       robot.mode = 'cruising';
       robot.modeTimer = 0;
       robot.detourTarget = null;
       robot.activeObstacleId = null;
     }
   } else {
-    if (detected && detected.dx <= BRAKE_DX) {
+    if (detected && detected.shouldBrake) {
       robot.mode = 'braking';
       robot.modeTimer = 0;
       robot.speed = 0;
@@ -626,6 +861,9 @@ export function stepArena(
       steerToward(robot, goal, dt);
     }
   }
+
+  // Final hard elliptical collision barrier: guarantees 0 sprite overlap in every cruise/detour/turn state!
+  resolveRobotObstacleSeparation(robot, obstacles);
 
   if (robot.mode !== 'braking') {
     robot.brushAngle = (robot.brushAngle + 280 * dt) % 360;
@@ -684,10 +922,13 @@ export function stepArena(
     nextEntityId += 1;
   }
 
+  const kidCompanion = stepKidCompanion(arena.kidCompanion, robot, dt);
+
   return {
     arena: {
       ...arena,
       robot,
+      kidCompanion,
       obstacles,
       dustSpots,
       sweptCount,
@@ -697,45 +938,163 @@ export function stepArena(
   };
 }
 
-export function computeKidFollowerPose(
+function stepKidCompanion(
+  prev: KidCompanionState,
   robot: RobotActorState,
+  dt: number,
+): KidCompanionState {
+  const dirX = Math.cos(robot.heading);
+  const dirY = Math.sin(robot.heading);
+  // Target comfort pocket behind the robot's stern with subtle depth offset (+8px)
+  const rawGoalX = robot.x - dirX * 136;
+  const rawGoalY = Math.max(robot.y - 40, Math.min(robot.y + 40, robot.y - dirY * 36 + 8));
+  const goal = clampFloorPoint(rawGoalX, rawGoalY);
+
+  const relX = prev.x - robot.x;
+  const relY = prev.y - robot.y;
+  const distToRobot = Math.hypot(relX, relY);
+  // Elliptical personal-space bubble so the toddler NEVER clips into the wide sweeper body during U-turns
+  const bubbleRx = 114;
+  const bubbleRy = 38;
+  const normDist = Math.hypot(relX / bubbleRx, relY / bubbleRy);
+
+  // Detect when the robot has turned toward the toddler ("approaching pass"):
+  // toddler pauses or steps gently aside to watch it roll past instead of marching into its bumper!
+  const dotAhead = relX * dirX + relY * dirY;
+  const robotApproachingKid = robot.speed > 8 && dotAhead > 18 && distToRobot < 168;
+
+  let desiredVx = 0;
+  let desiredVy = 0;
+
+  if (robotApproachingKid) {
+    desiredVx = 0;
+    // Gently step vertically clear of the robot's oncoming sweep path if standing right in its lane
+    if (Math.abs(relY) < 26) {
+      const sideSign = relY >= 0 ? 1 : -1;
+      const safeY = clampFloorPoint(prev.x, robot.y + sideSign * 32).y;
+      desiredVy = (safeY - prev.y) * 2.4;
+    }
+  } else {
+    const errX = goal.x - prev.x;
+    const errY = goal.y - prev.y;
+    const errDist = Math.hypot(errX, errY);
+    // Deadzone hysteresis: settle comfortably when close (`< 14px`) when robot is stopped, or `< 5px` while cruising
+    const stopRadius = robot.speed > 6 ? 5 : 14;
+    if (errDist > stopRadius) {
+      const springGain = 2.65;
+      desiredVx = errX * springGain;
+      desiredVy = errY * springGain;
+    }
+  }
+
+  // Soft personal-space repulsion if robot turns into the toddler's bubble
+  if (normDist < 1 && normDist > 0.001) {
+    const pushStrength = (1 - normDist) * 115;
+    desiredVx += (relX / bubbleRx) * pushStrength;
+    desiredVy += (relY / bubbleRy) * pushStrength * 0.65;
+  }
+
+  // Cap toddler trot speed naturally (`76 px/s`, slightly quicker than robot's `62 px/s` so kid can catch up smoothly)
+  const maxKidSpeed = 76;
+  const desiredSpeed = Math.hypot(desiredVx, desiredVy);
+  if (desiredSpeed > maxKidSpeed) {
+    const scale = maxKidSpeed / desiredSpeed;
+    desiredVx *= scale;
+    desiredVy *= scale;
+  }
+
+  const blend = 1 - Math.exp(-7.5 * dt);
+  const vx = prev.vx + (desiredVx - prev.vx) * blend;
+  const vy = prev.vy + (desiredVy - prev.vy) * blend;
+
+  const nextPos = clampFloorPoint(prev.x + vx * dt, prev.y + vy * dt);
+  const actualVx = (nextPos.x - prev.x) / dt;
+  const actualVy = (nextPos.y - prev.y) / dt;
+  const speed = Math.hypot(actualVx, actualVy);
+
+  // Hysteresis + 140ms hold timer prevents rapid walk <-> idle animation flicker on corners
+  let gaitHoldTimer = prev.gaitHoldTimer + dt;
+  let walking = prev.walking;
+  if (walking) {
+    if (speed < 7.5 && gaitHoldTimer >= 0.14) {
+      walking = false;
+      gaitHoldTimer = 0;
+    }
+  } else if (speed > 13.5 && gaitHoldTimer >= 0.1) {
+    walking = true;
+    gaitHoldTimer = 0;
+  }
+
+  // Always align facing with horizontal travel as soon as moving (`|vx| > 3.5`) so the toddler
+  // never takes a backward step when starting a diagonal turn, or face the robot when standing.
+  let facing = prev.facing;
+  if (Math.abs(actualVx) > 3.5) {
+    facing = actualVx >= 0 ? 1 : -1;
+  } else if (speed < 9 && Math.abs(robot.x - nextPos.x) > 14) {
+    facing = robot.x >= nextPos.x ? 1 : -1;
+  }
+
+  // Smooth 2.5D plush body yaw (`-1..+1`): pivots through a round front-facing pose (`0`)
+  // instead of ever collapsing width like a flat cardboard cutout!
+  const targetYaw =
+    walking && Math.abs(actualVy) > Math.abs(actualVx) * 1.15 && actualVy > 8
+      ? facing * 0.45
+      : facing;
+  const yawStep = Math.min(1, dt * 8.5);
+  const bodyYaw = Math.max(-1, Math.min(1, prev.bodyYaw + (targetYaw - prev.bodyYaw) * yawStep));
+
+  return {
+    x: nextPos.x,
+    y: nextPos.y,
+    vx: actualVx,
+    vy: actualVy,
+    facing,
+    bodyYaw,
+    walking,
+    gaitHoldTimer,
+  };
+}
+
+export function computeKidFollowerPose(
+  robotOrArena: RobotActorState | ArenaState,
   kidFollowing: boolean,
 ): KidFollowerPose | null {
   if (!kidFollowing) return null;
+  if ('kidCompanion' in robotOrArena) {
+    const { robot, kidCompanion } = robotOrArena;
+    const peeking = robot.mode === 'braking' || robot.mode === 'warning';
+    const resolvedFacing: 1 | -1 = peeking
+      ? Math.abs(robot.x - kidCompanion.x) > 10
+        ? robot.x >= kidCompanion.x
+          ? 1
+          : -1
+        : robot.facing
+      : kidCompanion.facing;
+    return {
+      x: kidCompanion.x,
+      y: kidCompanion.y,
+      facing: resolvedFacing,
+      bodyYaw: peeking ? resolvedFacing : kidCompanion.bodyYaw,
+      scale: getDepthScale(kidCompanion.y),
+      peeking,
+      walking: kidCompanion.walking && !peeking,
+    };
+  }
+
+  // Legacy fallback if called with bare RobotActorState
+  const robot = robotOrArena;
   const peeking = robot.mode === 'braking' || robot.mode === 'warning';
   const walking = robot.speed > 8 && !peeking;
-
-  let remaining = 148;
-  let px = robot.x;
-  let py = robot.y;
-  let resolved = false;
-
-  for (let i = robot.trail.length - 1; i > 0; i--) {
-    const cur = robot.trail[i]!;
-    const prev = robot.trail[i - 1]!;
-    const segLen = dist(cur.x, cur.y, prev.x, prev.y);
-    if (segLen >= remaining && segLen > 0.001) {
-      const t = remaining / segLen;
-      px = cur.x + (prev.x - cur.x) * t;
-      py = cur.y + (prev.y - cur.y) * t;
-      resolved = true;
-      break;
-    }
-    remaining -= segLen;
-    px = prev.x;
-    py = prev.y;
-  }
-
-  if (!resolved) {
-    px = robot.x - robot.facing * remaining;
-    py = robot.y;
-  }
-
-  const clamped = clampFloorPoint(px, py);
+  const clamped = clampFloorPoint(
+    robot.x - Math.cos(robot.heading) * 136,
+    robot.y - Math.sin(robot.heading) * 32 + 8,
+  );
+  const facing: 1 | -1 = robot.x >= clamped.x ? 1 : -1;
   return {
     x: clamped.x,
     y: clamped.y,
-    facing: robot.x >= clamped.x ? 1 : -1,
+    facing,
+    bodyYaw: facing,
     scale: getDepthScale(clamped.y),
     peeking,
     walking,

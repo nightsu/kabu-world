@@ -15,6 +15,7 @@ import {
   removeKidObstacles,
   spawnObstacleAhead,
   selectPatrolRoute,
+  syncKidCompanionBehindRobot,
   triggerForegroundThrillPass,
   type DustSpotKind,
   type PatrolRoute,
@@ -37,6 +38,7 @@ import {
   type RobotExpression,
 } from './RobotArtwork';
 import { KidRiveActor } from './KidRiveActor';
+import { ObstacleRiveActor } from './ObstacleRiveActor';
 import { RobotRiveActor } from './RobotRiveActor';
 
 const routeCards = {
@@ -117,6 +119,7 @@ export function AtriumStage({
   const [preview, setPreview] = useState('');
   const [elevatorCueVisible, setElevatorCueVisible] = useState(false);
   const [pointerArena, setPointerArena] = useState<{ x: number; y: number } | null>(null);
+  const [draggingObstacleId, setDraggingObstacleId] = useState<number | null>(null);
   const [shopPuff, setShopPuff] = useState<{
     id: number;
     side: 'left' | 'right';
@@ -225,8 +228,8 @@ export function AtriumStage({
   }, [reduced]);
 
   const kidPose = useMemo(
-    () => computeKidFollowerPose(arena.robot, state.kidFollowing),
-    [arena.robot, state.kidFollowing],
+    () => computeKidFollowerPose(arena, state.kidFollowing),
+    [arena, state.kidFollowing],
   );
 
   const activeExpr: RobotExpression = manualExpr
@@ -291,7 +294,7 @@ export function AtriumStage({
   }
 
   function moveKidBehind() {
-    setArena((prev) => removeKidObstacles(prev));
+    setArena((prev) => syncKidCompanionBehindRobot(removeKidObstacles(prev)));
     if (!state.kidFollowing) onToggleKidFollow();
   }
 
@@ -351,7 +354,7 @@ export function AtriumStage({
       setArena((prev) => removeKidObstacles(prev));
       onSetKidFollow(false);
     } else {
-      setArena((prev) => removeKidObstacles(prev));
+      setArena((prev) => syncKidCompanionBehindRobot(removeKidObstacles(prev)));
       onToggleKidFollow();
     }
   }
@@ -408,6 +411,7 @@ export function AtriumStage({
       const dy = cy - startY;
       if (!dragging && Math.hypot(dx, dy) > 10) {
         dragging = true;
+        setDraggingObstacleId(id);
         suppressObstacleClickRef.current[id] = true;
         suppressFloorClickRef.current = true;
       }
@@ -439,6 +443,7 @@ export function AtriumStage({
         obstacleDragCleanupRef.current = null;
       }
       if (dragging) {
+        setDraggingObstacleId((curr) => (curr === id ? null : curr));
         window.setTimeout(() => {
           delete suppressObstacleClickRef.current[id];
           suppressFloorClickRef.current = false;
@@ -473,7 +478,7 @@ export function AtriumStage({
       return;
     }
     if (kind === 'kid') {
-      setArena((prev) => removeKidObstacles(prev));
+      setArena((prev) => syncKidCompanionBehindRobot(removeKidObstacles(prev)));
       onSetKidFollow(true);
       onObstacleCleared('kid');
       return;
@@ -587,7 +592,10 @@ export function AtriumStage({
             {sheenPoints.slice(1).map((pt, idx) => {
               const prev = sheenPoints[idx]!;
               const life = Math.max(0, 1 - pt.age / SHEEN_MAX_AGE);
-              const opacity = Number((life * life * 0.44).toFixed(3));
+              const midY = (prev.y + pt.y) * 0.5;
+              const sheenDepth = getDepthScale(midY);
+              const sheenBoost = 1 + getForegroundLoomFactor(midY) * 0.14;
+              const opacity = Number((life * life * 0.42 * sheenBoost).toFixed(3));
               if (opacity <= 0.01) return null;
               return (
                 <line
@@ -597,7 +605,7 @@ export function AtriumStage({
                   x2={pt.x}
                   y2={pt.y}
                   stroke="#ffffff"
-                  strokeWidth="38"
+                  strokeWidth={(36 * sheenDepth).toFixed(1)}
                   strokeLinecap="round"
                   strokeOpacity={opacity}
                 />
@@ -617,7 +625,7 @@ export function AtriumStage({
                 left: `${(spot.x / ARENA_WIDTH) * 100}%`,
                 top: `${(spot.y / ARENA_HEIGHT) * 100}%`,
                 zIndex: Math.max(1, Math.round(spot.y) - 2),
-                transform: `translate(-50%, -60%) scale(${spotScale.toFixed(2)})`,
+                transform: `translate(-50%, -60%) scale(${spotScale.toFixed(4)})`,
               }}
               aria-hidden="true"
             >
@@ -657,7 +665,7 @@ export function AtriumStage({
                   left: `${(kidPose.x / ARENA_WIDTH) * 100}%`,
                   top: `${(kidPose.y / ARENA_HEIGHT) * 100}%`,
                   zIndex: Math.round(kidPose.y),
-                  transform: `translate(-50%, -88%) scale(${kidPose.scale.toFixed(2)})`,
+                  transform: `translate(-50%, -88%) scale(${kidPose.scale.toFixed(4)})`,
                 }}
                 aria-label="点小朋友跑到小普前面"
                 data-kid-follower="true"
@@ -673,6 +681,7 @@ export function AtriumStage({
                   <KidRiveActor
                     pose={followerPose}
                     facing={kidPose.facing}
+                    bodyYaw={kidPose.bodyYaw}
                     lookX={followerLook.lookX}
                     lookY={followerLook.lookY}
                     fallback={followerFallback}
@@ -682,7 +691,7 @@ export function AtriumStage({
             );
           })()}
 
-        {/* Active Obstacles (kid standing ahead / cart / sign) */}
+        {/* Active Obstacles (kid standing ahead / plush family cart / 3D wet-floor sign) */}
         {arena.obstacles.map((obs) => {
           const obsScale = getDepthScale(obs.y);
           const obsFacing: 1 | -1 = obs.x >= arena.robot.x ? -1 : 1;
@@ -691,16 +700,21 @@ export function AtriumStage({
             obs.kind === 'kid' && !reduced
               ? computeKidLook(obs.x, obs.y, arena.robot.x, arena.robot.y, obsFacing, pointerArena)
               : null;
+          const isDraggingThis = draggingObstacleId === obs.id;
+          const isYieldingThis =
+            obs.status === 'yielding' ||
+            (arena.robot.activeObstacleId === obs.id &&
+              (arena.robot.mode === 'warning' || arena.robot.mode === 'braking'));
           return (
             <button
               key={obs.id}
               type="button"
-              className={`arena-obstacle arena-obstacle-${obs.kind} ${obs.status}`}
+              className={`arena-obstacle arena-obstacle-${obs.kind} ${obs.status} ${isDraggingThis ? 'is-dragging' : ''}`}
               style={{
                 left: `${(obs.x / ARENA_WIDTH) * 100}%`,
                 top: `${(obs.y / ARENA_HEIGHT) * 100}%`,
                 zIndex: Math.round(obs.y),
-                transform: `translate(-50%, -86%) scale(${obsScale.toFixed(2)})`,
+                transform: `translate(-50%, -86%) scale(${obsScale.toFixed(4)})`,
               }}
               aria-label={`请${obstacleNames[obs.kind]}让路`}
               onPointerDown={(e) => handleObstaclePointerDown(obs.id, obs.kind, e)}
@@ -712,6 +726,13 @@ export function AtriumStage({
                   facing={obsFacing}
                   lookX={obsKidLook.lookX}
                   lookY={obsKidLook.lookY}
+                  fallback={obsFallback}
+                />
+              ) : obs.kind !== 'kid' && !reduced ? (
+                <ObstacleRiveActor
+                  kind={obs.kind}
+                  yielding={isYieldingThis}
+                  dragging={isDraggingThis}
                   fallback={obsFallback}
                 />
               ) : (
@@ -728,7 +749,7 @@ export function AtriumStage({
             left: `${(arena.robot.x / ARENA_WIDTH) * 100}%`,
             top: `${(arena.robot.y / ARENA_HEIGHT) * 100}%`,
             zIndex: Math.round(arena.robot.y) + 1,
-            transform: `translate(-50%, -88%) scale(${robotScale.toFixed(2)})${brakePitchTransform}`,
+            transform: `translate(-50%, -88%) scale(${robotScale.toFixed(4)})${brakePitchTransform}`,
           }}
           data-robot-mode={arena.robot.mode}
           data-estop-pressed={arena.robot.estopPressed ? 'true' : 'false'}
