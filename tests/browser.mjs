@@ -261,15 +261,11 @@ try {
       'Tapping owl companion in Phase 2 invites all meadow friends to stand up and dance',
     );
     for (const animal of ['rabbit', 'bear', 'squirrel']) {
-      const box = await page.locator(`.animal-${animal}`).boundingBox();
-      await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.45);
-      await page.mouse.down();
-      await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.45 + 32, { steps: 5 });
-      await page.mouse.up();
+      await page.locator(`[data-sit-zone-for="${animal}"]`).click();
       assert.equal(
         await page.locator(`.animal-${animal}`).getAttribute('data-standing'),
         'false',
-        `Swipe-down sits ${animal} cozily back down`,
+        `Tapping below ${animal} feet sits ${animal} cozily back down`,
       );
     }
     await page.getByRole('button', { name: '小兔', exact: true }).click();
@@ -1105,8 +1101,21 @@ try {
     /碰到|借过|肚子/,
     'Walking into a friend triggers playful bump dialogue from the bumped friend',
   );
+  // After the playful bump wiggle settles, adjacent standing friends clasp hands automatically!
+  await live.waitForTimeout(650);
+  assert.equal(
+    await live.locator('.animal-rabbit').getAttribute('data-holding-right'),
+    'true',
+    'Standing Rabbit clasps right hand with Bear after settling close beside Bear',
+  );
+  assert.equal(
+    await live.locator('.animal-bear').getAttribute('data-holding-left'),
+    'true',
+    'Standing Bear clasps left hand with Rabbit after settling close beside Rabbit',
+  );
+  await live.screenshot({ path: join(output, 'holding-hands-live-1280.png') });
 
-  // Verify sustained vertical drag moves Rabbit smoothly along Y (2.5D meadow depth)
+  // Verify sustained vertical drag naturally releases hands and moves Rabbit smoothly along Y (2.5D meadow depth)
   const rabbitBeforeVert = await live.locator('.animal-rabbit').boundingBox();
   await live.mouse.move(
     rabbitBeforeVert.x + rabbitBeforeVert.width * 0.5,
@@ -1119,6 +1128,16 @@ try {
     { steps: 10 },
   );
   await live.mouse.up();
+  assert.equal(
+    await live.locator('.animal-rabbit').getAttribute('data-holding-right'),
+    'false',
+    'Pulling Rabbit away naturally lets go of Bear hand',
+  );
+  assert.equal(
+    await live.locator('.animal-bear').getAttribute('data-holding-left'),
+    'false',
+    'Bear releases hand cleanly when Rabbit pulls away',
+  );
   const rabbitAfterVert = await live.locator('.animal-rabbit').boundingBox();
   assert.ok(
     rabbitBeforeVert.y - rabbitAfterVert.y > 18,
@@ -1126,23 +1145,16 @@ try {
   );
   await live.screenshot({ path: join(output, 'standing-live-1280.png') });
 
-  // Swipe down on Bear to test sitting cozily back down, while leaving Rabbit proudly standing for the souvenir photo!
-  const standingBearBox = await live.locator('.animal-bear').boundingBox();
-  await live.mouse.move(
-    standingBearBox.x + standingBearBox.width * 0.5,
-    standingBearBox.y + standingBearBox.height * 0.45,
-  );
-  await live.mouse.down();
-  await live.mouse.move(
-    standingBearBox.x + standingBearBox.width * 0.5,
-    standingBearBox.y + standingBearBox.height * 0.45 + 38,
-    { steps: 6 },
-  );
-  await live.mouse.up();
+  // Tap the blank ground zone beneath Bear's feet (beside the served strawberry) to sit Bear cozily back down!
+  const bearSitZone = live.locator('[data-sit-zone-for="bear"]');
+  const sitZoneBox = await bearSitZone.boundingBox();
+  await bearSitZone.click({
+    position: { x: sitZoneBox.width * 0.22, y: sitZoneBox.height * 0.55 },
+  });
   assert.equal(
     await live.locator('.animal-bear').getAttribute('data-standing'),
     'false',
-    'Downward swipe sits Bear cozily back down',
+    'Tapping the ground below Bear feet sits Bear cozily back down',
   );
   await live.waitForTimeout(300);
 

@@ -18,10 +18,13 @@ import {
   getAnimalDepthScale,
   getAnimalDepthZIndex,
   getAnimalOffset,
+  getHandHoldFlags,
   resolveAnimalMove,
+  resolveHandHoldOnRelease,
   type AnimalCollider,
   type AnimalOffset,
   type AnimalOffsets,
+  type HandLink,
 } from '../game/picnicPhysics';
 import { useAmbientLife } from '../hooks/useAmbientLife';
 import type { AircraftKind, FlybyDirection, SfxKind } from '../lib/SoundEffects';
@@ -68,9 +71,10 @@ const GAIT_DURATION_MS: Record<Animal, number> = {
   bear: 1120,
   squirrel: 820,
 };
-const VERTICAL_SWIPE_MAX_MS = 240;
-const VERTICAL_SWIPE_MAX_PX = 58;
+const SWIPE_UP_MAX_PX = 58;
 const BUMP_COOLDOWN_MS = 2400;
+const HOLD_AFTER_BUMP_DELAY_MS = 420;
+const SETTLE_TRANSITION_MS = 260;
 
 function PeekBush({ animal, leaving }: { animal: Animal; leaving: boolean }) {
   return (
@@ -129,6 +133,7 @@ interface Props {
   daisies?: Partial<Record<Animal, boolean>>;
   standingAnimals?: Partial<Record<Animal, boolean>>;
   animalOffsets?: AnimalOffsets;
+  handLinks?: readonly HandLink[];
   mouthProximities?: Partial<Record<Animal, number>>;
   hidden?: boolean;
   state: PicnicState;
@@ -153,9 +158,15 @@ interface Props {
   onFlybyTap?: () => void;
   onAction: (action: PicnicAction) => void;
   onAnimal: (animal: Animal, zone: TouchZone) => void;
-  onPostureChange?: (animal: Animal, standing: boolean, source: 'swipe' | 'walk') => void;
+  onPostureChange?: (
+    animal: Animal,
+    standing: boolean,
+    source: 'swipe' | 'walk' | 'sit-tap',
+  ) => void;
   onAnimalOffsetChange?: (animal: Animal, offset: AnimalOffset) => void;
   onAnimalBump?: (mover: Animal, bumped: Animal) => void;
+  onBreakHands?: (animal: Animal) => void;
+  onHandLinksChange?: (links: HandLink[], joinedLinks: HandLink[]) => void;
   onDiscover: (item: Discovery) => void;
   onBasketTap?: () => void;
   onFood?: (food: Food) => void;
@@ -176,6 +187,7 @@ export function PicnicScene({
   daisies,
   standingAnimals = {},
   animalOffsets = {},
+  handLinks = [],
   mouthProximities = {},
   hidden = false,
   state,
@@ -203,6 +215,8 @@ export function PicnicScene({
   onPostureChange,
   onAnimalOffsetChange,
   onAnimalBump,
+  onBreakHands,
+  onHandLinksChange,
   onDiscover,
   onBasketTap,
   onFood,
@@ -212,7 +226,9 @@ export function PicnicScene({
   const [companionPlays, setCompanionPlays] = useState<Record<string, number>>({});
   const [lastAction, setLastAction] = useState<Record<string, 'greet' | 'eat'>>({});
   const [walkingAnimals, setWalkingAnimals] = useState<Partial<Record<Animal, boolean>>>({});
+  const [settlingAnimals, setSettlingAnimals] = useState<Partial<Record<Animal, boolean>>>({});
   const [bumpedAnimals, setBumpedAnimals] = useState<Partial<Record<Animal, number>>>({});
+  const [sitRipples, setSitRipples] = useState<Partial<Record<Animal, number>>>({});
   const [danceWalking, setDanceWalking] = useState(false);
   const [cardFriendIndex, setCardFriendIndex] = useState(0);
   const [basketBounce, setBasketBounce] = useState(0);
@@ -237,11 +253,19 @@ export function PicnicScene({
   const suppressAnimalTimerRef = useRef<Partial<Record<Animal, number>>>({});
   const bumpedTimerRef = useRef<Partial<Record<Animal, number>>>({});
   const lastBumpTimeRef = useRef<Partial<Record<Animal, number>>>({});
+  const pendingHoldTimerRef = useRef<Partial<Record<Animal, number>>>({});
+  const settleTimerRef = useRef<Partial<Record<Animal, number>>>({});
+  const sitRippleTimerRef = useRef<Partial<Record<Animal, number>>>({});
   const danceTimerRef = useRef<number>(0);
   const standingRef = useRef(standingAnimals);
   standingRef.current = standingAnimals;
   const offsetsRef = useRef(animalOffsets);
   offsetsRef.current = animalOffsets;
+  const handLinksRef = useRef(handLinks);
+  handLinksRef.current = handLinks;
+  const walkingRef = useRef(walkingAnimals);
+  walkingRef.current = walkingAnimals;
+  const handFlagsMap = getHandHoldFlags(handLinks);
   const reduced = Boolean(useReducedMotion());
   const displayPhase = state.phase === 3 && !hidden ? 2 : state.phase;
   const animalsVisible = !hidden && state.phase >= 2;
@@ -374,6 +398,15 @@ export function PicnicScene({
         if (timer) window.clearTimeout(timer);
       }
       for (const timer of Object.values(bumpedTimerRef.current)) {
+        if (timer) window.clearTimeout(timer);
+      }
+      for (const timer of Object.values(pendingHoldTimerRef.current)) {
+        if (timer) window.clearTimeout(timer);
+      }
+      for (const timer of Object.values(settleTimerRef.current)) {
+        if (timer) window.clearTimeout(timer);
+      }
+      for (const timer of Object.values(sitRippleTimerRef.current)) {
         if (timer) window.clearTimeout(timer);
       }
     },
@@ -763,21 +796,33 @@ export function PicnicScene({
         const isStanding = arrivalState === 'arriving' || Boolean(standingAnimals[animal]);
         const isWalking =
           arrivalState === 'arriving' || Boolean(walkingAnimals[animal]) || danceWalking;
+        const isSettling = Boolean(settlingAnimals[animal]);
+        const handFlags = handFlagsMap[animal] ?? { left: false, right: false };
+        const showSitZone =
+          state.phase === 2 &&
+          !state.selected &&
+          !basketOpen &&
+          !draggedFood &&
+          !draggedDaisy &&
+          captureStage === 'idle' &&
+          arrivalState === 'seated' &&
+          Boolean(standingAnimals[animal]) &&
+          !isWalking;
         const offset = getAnimalOffset(animalOffsets, animal);
         const depthScale = getAnimalDepthScale(offset.y);
         const depthZ = getAnimalDepthZIndex(offset.y);
         const isBumped = Boolean(bumpedAnimals[animal]);
-        const proximity = mouthProximities[animal] ?? 0;
         const walkStyle = {
           ...(offset.x !== 0 ? { '--walk-x': `${offset.x.toFixed(2)}%` } : {}),
           ...(offset.y !== 0 ? { '--walk-y': `${offset.y.toFixed(2)}cqh` } : {}),
           ...(depthScale !== 1 ? { '--depth-scale': String(depthScale) } : {}),
           zIndex: depthZ,
         } as CSSProperties;
+        const proximity = mouthProximities[animal] ?? 0;
         return (
           <div
             key={animal}
-            className={`animal-slot animal-slot-${animal} ${!animalsVisible ? 'animal-parked' : ''}`}
+            className={`animal-slot animal-slot-${animal} ${isSettling ? 'animal-settling' : ''} ${!animalsVisible ? 'animal-parked' : ''}`}
             style={walkStyle}
           >
             <motion.button
@@ -788,6 +833,8 @@ export function PicnicScene({
               data-standing={isStanding ? 'true' : 'false'}
               data-walking={isWalking ? 'true' : 'false'}
               data-bumped={isBumped ? 'true' : 'false'}
+              data-holding-left={handFlags.left ? 'true' : 'false'}
+              data-holding-right={handFlags.right ? 'true' : 'false'}
               aria-label={animalNames[animal]}
               aria-hidden={!animalsVisible || undefined}
               tabIndex={!animalsVisible ? -1 : undefined}
@@ -801,14 +848,17 @@ export function PicnicScene({
                 const sceneHeight = sceneRect?.height || window.innerHeight || 520;
                 const colliders = measureColliders();
                 const activeContacts = new Set<Animal>();
-                let gestureMode: 'none' | 'vertical-pending' | 'walk' = 'none';
-                let verticalPendingStart = 0;
-                let verticalHoldTimer = 0;
-                let lastPointerX = startX;
+                let gestureMode: 'none' | 'swipe-up-pending' | 'walk' = 'none';
+                let bumpedThisDrag = false;
                 let lastPointerY = startY;
                 let lastStepX = startX;
                 let lastStepY = startY;
                 let finished = false;
+
+                if (pendingHoldTimerRef.current[animal]) {
+                  window.clearTimeout(pendingHoldTimerRef.current[animal]);
+                  pendingHoldTimerRef.current[animal] = 0;
+                }
 
                 const suppressNextClick = () => {
                   suppressAnimalClickRef.current[animal] = true;
@@ -819,6 +869,22 @@ export function PicnicScene({
                     suppressAnimalClickRef.current[animal] = false;
                     suppressAnimalTimerRef.current[animal] = 0;
                   }, 400);
+                };
+
+                const triggerSettleTransition = () => {
+                  if (settleTimerRef.current[animal]) {
+                    window.clearTimeout(settleTimerRef.current[animal]);
+                  }
+                  setSettlingAnimals((prev) => ({ ...prev, [animal]: true }));
+                  settleTimerRef.current[animal] = window.setTimeout(() => {
+                    settleTimerRef.current[animal] = 0;
+                    setSettlingAnimals((prev) => {
+                      if (!prev[animal]) return prev;
+                      const next = { ...prev };
+                      delete next[animal];
+                      return next;
+                    });
+                  }, SETTLE_TRANSITION_MS);
                 };
 
                 const applyWalkStep = (cx: number, cy: number) => {
@@ -850,6 +916,7 @@ export function PicnicScene({
                       now - (lastBumpTimeRef.current[target] ?? 0) >= BUMP_COOLDOWN_MS
                     ) {
                       activeContacts.add(target);
+                      bumpedThisDrag = true;
                       lastBumpTimeRef.current[target] = now;
                       triggerBumpVisual(target);
                       onAnimalBump?.(animal, target);
@@ -864,12 +931,10 @@ export function PicnicScene({
                 };
 
                 const enterWalkMode = (cx: number, cy: number) => {
-                  if (verticalHoldTimer) {
-                    window.clearTimeout(verticalHoldTimer);
-                    verticalHoldTimer = 0;
-                  }
                   gestureMode = 'walk';
                   suppressNextClick();
+                  // Pulling away naturally lets go of any held hand immediately.
+                  onBreakHands?.(animal);
                   if (arrivalsRef.current[animal] === 'peeking') {
                     summonAllPeeking(120);
                   }
@@ -880,36 +945,58 @@ export function PicnicScene({
                   applyWalkStep(cx, cy);
                 };
 
+                const commitHandHoldEvaluation = () => {
+                  if (!standingRef.current[animal] || walkingRef.current[animal]) return;
+                  const result = resolveHandHoldOnRelease(
+                    animal,
+                    offsetsRef.current,
+                    standingRef.current,
+                    measureColliders(),
+                    handLinksRef.current,
+                  );
+                  if (result.snapped) {
+                    triggerSettleTransition();
+                    offsetsRef.current = { ...offsetsRef.current, [animal]: result.offset };
+                    onAnimalOffsetChange?.(animal, result.offset);
+                  }
+                  if (
+                    result.joinedLinks.length > 0 ||
+                    result.links.length !== handLinksRef.current.length
+                  ) {
+                    onHandLinksChange?.(result.links, result.joinedLinks);
+                  }
+                };
+
                 const updateGesture = (cx: number, cy: number) => {
                   if (finished) return;
-                  lastPointerX = cx;
                   lastPointerY = cy;
                   const dx = cx - startX;
                   const dy = cy - startY;
 
                   if (gestureMode === 'none') {
-                    if (Math.abs(dx) > 20 && Math.abs(dx) >= Math.abs(dy) * 0.8) {
+                    if (standingRef.current[animal]) {
+                      // When standing, sitting is a simple tap below the feet, so any drag walks immediately.
+                      if (Math.hypot(dx, dy) > 16) {
+                        enterWalkMode(cx, cy);
+                      }
+                      return;
+                    }
+                    // When seated, short upward swipe stands joyfully; horizontal/downward or long upward drags walk.
+                    if (Math.abs(dx) > 18 && Math.abs(dx) >= Math.abs(dy) * 0.8) {
                       enterWalkMode(cx, cy);
                       return;
                     }
-                    if (Math.abs(dy) > 18 && Math.abs(dy) > Math.abs(dx)) {
-                      gestureMode = 'vertical-pending';
-                      verticalPendingStart = Date.now();
-                      suppressNextClick();
-                      verticalHoldTimer = window.setTimeout(() => {
-                        verticalHoldTimer = 0;
-                        if (!finished && gestureMode === 'vertical-pending') {
-                          enterWalkMode(lastPointerX, lastPointerY);
-                        }
-                      }, VERTICAL_SWIPE_MAX_MS);
+                    if (dy > 18 && Math.abs(dy) > Math.abs(dx)) {
+                      enterWalkMode(cx, cy);
                       return;
                     }
-                  } else if (gestureMode === 'vertical-pending') {
-                    if (
-                      Math.abs(dy) > VERTICAL_SWIPE_MAX_PX ||
-                      Math.abs(dx) > 18 ||
-                      Date.now() - verticalPendingStart >= VERTICAL_SWIPE_MAX_MS
-                    ) {
+                    if (dy < -18 && Math.abs(dy) > Math.abs(dx)) {
+                      gestureMode = 'swipe-up-pending';
+                      suppressNextClick();
+                      return;
+                    }
+                  } else if (gestureMode === 'swipe-up-pending') {
+                    if (Math.abs(dy) > SWIPE_UP_MAX_PX || Math.abs(dx) > 18) {
                       enterWalkMode(cx, cy);
                     }
                     return;
@@ -939,11 +1026,7 @@ export function PicnicScene({
                 const finishGesture = (fromRelease: boolean) => {
                   if (finished) return;
                   finished = true;
-                  if (verticalHoldTimer) {
-                    window.clearTimeout(verticalHoldTimer);
-                    verticalHoldTimer = 0;
-                  }
-                  if (fromRelease && gestureMode === 'vertical-pending') {
+                  if (fromRelease && gestureMode === 'swipe-up-pending') {
                     const dy = lastPointerY - startY;
                     if (dy < -18) {
                       if (arrivalsRef.current[animal] === 'peeking') {
@@ -954,14 +1037,24 @@ export function PicnicScene({
                       }
                       puppets[animal]?.play('onJumpJoy');
                       play(animal);
-                    } else if (dy > 18 && standingRef.current[animal]) {
-                      onPostureChange?.(animal, false, 'swipe');
-                      puppets[animal]?.play('onWave');
-                      play(animal);
                     }
                   }
                   if (gestureMode === 'walk') {
                     setWalkingAnimals((prev) => ({ ...prev, [animal]: false }));
+                    walkingRef.current = { ...walkingRef.current, [animal]: false };
+                    if (fromRelease && standingRef.current[animal]) {
+                      if (bumpedThisDrag) {
+                        if (pendingHoldTimerRef.current[animal]) {
+                          window.clearTimeout(pendingHoldTimerRef.current[animal]);
+                        }
+                        pendingHoldTimerRef.current[animal] = window.setTimeout(() => {
+                          pendingHoldTimerRef.current[animal] = 0;
+                          commitHandHoldEvaluation();
+                        }, HOLD_AFTER_BUMP_DELAY_MS);
+                      } else {
+                        commitHandHoldEvaluation();
+                      }
+                    }
                   }
                   window.removeEventListener('pointermove', handlePointerMove);
                   window.removeEventListener('pointerup', handlePointerUp);
@@ -1045,6 +1138,8 @@ export function PicnicScene({
                       speaking={speakingAnimal === animal}
                       standing={isStanding}
                       walking={isWalking}
+                      holdLeftHand={handFlags.left}
+                      holdRightHand={handFlags.right}
                       mouthProximity={proximity}
                       paused={!animalsVisible}
                       puppets={puppets}
@@ -1063,6 +1158,40 @@ export function PicnicScene({
                 {servings.length > 0 && <span className="tiny-heart">♥</span>}
               </span>
             </motion.button>
+            {showSitZone && (
+              <button
+                type="button"
+                className="animal-sit-zone"
+                data-sit-zone-for={animal}
+                aria-label={`让${animalNames[animal]}坐下`}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  if (pendingHoldTimerRef.current[animal]) {
+                    window.clearTimeout(pendingHoldTimerRef.current[animal]);
+                    pendingHoldTimerRef.current[animal] = 0;
+                  }
+                  if (sitRippleTimerRef.current[animal]) {
+                    window.clearTimeout(sitRippleTimerRef.current[animal]);
+                  }
+                  setSitRipples((prev) => ({ ...prev, [animal]: (prev[animal] ?? 0) + 1 }));
+                  sitRippleTimerRef.current[animal] = window.setTimeout(() => {
+                    sitRippleTimerRef.current[animal] = 0;
+                    setSitRipples((prev) => {
+                      if (!prev[animal]) return prev;
+                      const next = { ...prev };
+                      delete next[animal];
+                      return next;
+                    });
+                  }, 520);
+                  onPostureChange?.(animal, false, 'sit-tap');
+                  puppets[animal]?.play('onWave');
+                  play(animal);
+                }}
+              />
+            )}
+            {sitRipples[animal] ? (
+              <span key={sitRipples[animal]} className="sit-ground-ripple" aria-hidden="true" />
+            ) : null}
           </div>
         );
       })}

@@ -35,6 +35,8 @@ function AnimalPuppetCanvas({
   speaking,
   standing,
   walking,
+  holdLeftHand,
+  holdRightHand,
   mouthProximity,
   paused,
   puppets,
@@ -47,6 +49,8 @@ function AnimalPuppetCanvas({
   speaking: boolean;
   standing: boolean;
   walking: boolean;
+  holdLeftHand: boolean;
+  holdRightHand: boolean;
   mouthProximity: number;
   paused: boolean;
   puppets: Puppets;
@@ -238,6 +242,8 @@ function AnimalPuppetCanvas({
       isSpeaking: speaking,
       isStanding: standing,
       isWalking: walking,
+      holdLeftHand,
+      holdRightHand,
     })) {
       const property = vm.boolean(name);
       if (property) property.value = value;
@@ -249,7 +255,20 @@ function AnimalPuppetCanvas({
     if (rive && !rive.isPlaying) {
       rive.drawFrame();
     }
-  }, [vm, rive, animal, selected, rain, daisy, speaking, standing, walking, mouthProximity]);
+  }, [
+    vm,
+    rive,
+    animal,
+    selected,
+    rain,
+    daisy,
+    speaking,
+    standing,
+    walking,
+    holdLeftHand,
+    holdRightHand,
+    mouthProximity,
+  ]);
 
   return (
     <div className="puppet-canvas" data-ready={ready && !failed} aria-hidden="true">
@@ -266,6 +285,8 @@ export default function AnimalPuppet({
   speaking = false,
   standing = false,
   walking = false,
+  holdLeftHand = false,
+  holdRightHand = false,
   mouthProximity = 0,
   paused = false,
   puppets,
@@ -277,6 +298,8 @@ export default function AnimalPuppet({
   speaking?: boolean;
   standing?: boolean;
   walking?: boolean;
+  holdLeftHand?: boolean;
+  holdRightHand?: boolean;
   mouthProximity?: number;
   paused?: boolean;
   puppets: Puppets;
@@ -307,6 +330,8 @@ export default function AnimalPuppet({
       speaking={speaking}
       standing={standing}
       walking={walking}
+      holdLeftHand={holdLeftHand}
+      holdRightHand={holdRightHand}
       mouthProximity={mouthProximity}
       paused={paused}
       puppets={puppets}

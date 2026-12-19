@@ -2106,8 +2106,12 @@ main {
   }
   .picnic-scene .animal-slot,
   .picnic-scene.phase-2 .animal-slot {
-    bottom: calc(var(--stage-lift) + clamp(50px, 16cqw, 88px));
+    bottom: calc(var(--stage-lift) + clamp(64px, 19cqw, 92px));
     width: clamp(78px, 23cqw, 114px);
+  }
+  .picnic-scene .animal-sit-zone {
+    bottom: -11%;
+    height: 16%;
   }
   .picnic-scene .animal-slot-rabbit,
   .picnic-scene.phase-2 .animal-slot-rabbit {
@@ -3359,6 +3363,91 @@ dialog.basket-dialog[open] {
 .animal-bumped .animal-gait {
   transform-origin: 50% 90%;
   animation: animal-bump-wiggle 0.48s cubic-bezier(0.22, 1.35, 0.36, 1) both;
+}
+.picnic-scene .animal-slot.animal-settling {
+  transition:
+    left 200ms ease-out,
+    translate 200ms ease-out;
+}
+.picnic-scene .animal-slot > .animal {
+  z-index: 2;
+}
+.animal-sit-zone {
+  position: absolute;
+  left: 50%;
+  bottom: -10%;
+  translate: -50% 0;
+  width: 94%;
+  height: 15%;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  z-index: 1;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.animal-sit-zone::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 24%;
+  translate: -50% 0;
+  width: 72%;
+  height: 68%;
+  border-radius: 50%;
+  border: 2px dashed rgba(124, 92, 68, 0.24);
+  background: rgba(255, 251, 242, 0.14);
+  opacity: 0.72;
+  transition:
+    opacity 160ms ease-out,
+    transform 160ms ease-out,
+    background-color 160ms ease-out;
+}
+.animal-sit-zone:hover::before,
+.animal-sit-zone:focus-visible::before {
+  opacity: 1;
+  transform: scale(1.06);
+  background: rgba(255, 251, 242, 0.32);
+  border-color: rgba(124, 92, 68, 0.44);
+}
+.animal-sit-zone:focus-visible {
+  outline: 2px solid #7c5c44;
+  outline-offset: 2px;
+}
+.sit-ground-ripple {
+  position: absolute;
+  left: 50%;
+  bottom: -6%;
+  translate: -50% 0;
+  width: 72%;
+  height: 14%;
+  border-radius: 50%;
+  border: 2.5px solid rgba(255, 248, 232, 0.85);
+  box-shadow: 0 0 0 1px rgba(124, 92, 68, 0.22);
+  pointer-events: none;
+  z-index: 1;
+  animation: sit-ground-ripple-out 0.5s ease-out both;
+}
+@keyframes sit-ground-ripple-out {
+  0% {
+    opacity: 0.88;
+    transform: scale(0.55);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.38);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .picnic-scene .animal-slot.animal-settling {
+    transition: none;
+  }
+  .sit-ground-ripple {
+    animation: none;
+    opacity: 0;
+  }
 }
 @keyframes animal-bump-wiggle {
   0% {

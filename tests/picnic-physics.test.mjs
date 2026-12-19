@@ -3,11 +3,17 @@ import {
   ANIMAL_X_BOUNDS,
   ANIMAL_Y_BOUNDS,
   BUMP_RELEASE_RATIO,
+  HOLD_MAX_RATIO,
+  HOLD_TARGET_RATIO,
   clampAnimalOffset,
   createDefaultColliders,
+  disconnectAnimalHands,
   getAnimalDepthScale,
   getAnimalDepthZIndex,
+  getHandHoldFlags,
+  pruneInvalidHandLinks,
   resolveAnimalMove,
+  resolveHandHoldOnRelease,
   sortAnimalsByDepth,
 } from '../src/game/picnicPhysics';
 
@@ -61,5 +67,79 @@ describe('picnic 2.5D meadow walk physics and soft collision', () => {
     expect(passed.collidedWith).toBeNull();
     expect(passed.offset.x).toBeCloseTo(18, 2);
     expect(passed.offset.y).toBeCloseTo(-7, 2);
+  });
+
+  it('clasps hands only when standing side-by-side in the same row and snaps smoothly', () => {
+    const colliders = createDefaultColliders();
+    // Distance between Rabbit (32.3) and Bear (50) is 17.7, sumRx is 11.6 -> ratio ~1.526 (too far).
+    const offsets = { rabbit: { x: 4, y: 0 }, bear: { x: 0, y: 0 } }; // gap = 13.7, ratio ~1.18 <= HOLD_MAX_RATIO
+    expect(HOLD_MAX_RATIO).toBeGreaterThan(1.18);
+
+    // Seated friends do NOT hold hands.
+    const seatedResult = resolveHandHoldOnRelease(
+      'rabbit',
+      offsets,
+      { rabbit: true, bear: false },
+      colliders,
+    );
+    expect(seatedResult.links).toEqual([]);
+    expect(seatedResult.snapped).toBe(false);
+
+    // Deeply staggered front/back friends do NOT hold hands.
+    const staggeredResult = resolveHandHoldOnRelease(
+      'rabbit',
+      { rabbit: { x: 4, y: -5 }, bear: { x: 0, y: 0 } },
+      { rabbit: true, bear: true },
+      colliders,
+    );
+    expect(staggeredResult.links).toEqual([]);
+
+    // Standing same-row friends clasp hands and gently snap to HOLD_TARGET_RATIO.
+    const joined = resolveHandHoldOnRelease(
+      'rabbit',
+      offsets,
+      { rabbit: true, bear: true },
+      colliders,
+    );
+    expect(joined.links).toEqual([{ left: 'rabbit', right: 'bear' }]);
+    expect(joined.joinedLinks).toEqual([{ left: 'rabbit', right: 'bear' }]);
+    expect(joined.snapped).toBe(true);
+    const sumRx = colliders.rabbit.rx + colliders.bear.rx;
+    const finalGap = colliders.bear.baseX - (colliders.rabbit.baseX + joined.offset.x);
+    expect(finalGap).toBeCloseTo(sumRx * HOLD_TARGET_RATIO, 2);
+
+    const flags = getHandHoldFlags(joined.links);
+    expect(flags.rabbit).toEqual({ left: false, right: true });
+    expect(flags.bear).toEqual({ left: true, right: false });
+  });
+
+  it('supports a three-friend hand-holding chain and disconnects cleanly on pull or sit', () => {
+    const colliders = createDefaultColliders();
+    const offsets = {
+      rabbit: { x: 6, y: 0 }, // center 38.3
+      bear: { x: 0, y: 0 }, // center 50.0
+      squirrel: { x: -6, y: 0 }, // center 61.7
+    };
+    const allStanding = { rabbit: true, bear: true, squirrel: true };
+
+    const chain = resolveHandHoldOnRelease('bear', offsets, allStanding, colliders);
+    expect(chain.links).toEqual([
+      { left: 'rabbit', right: 'bear' },
+      { left: 'bear', right: 'squirrel' },
+    ]);
+    expect(getHandHoldFlags(chain.links).bear).toEqual({ left: true, right: true });
+
+    // Pulling Rabbit away disconnects only Rabbit's link; Bear and Squirrel stay joined.
+    const afterPull = disconnectAnimalHands(chain.links, 'rabbit');
+    expect(afterPull).toEqual([{ left: 'bear', right: 'squirrel' }]);
+
+    // Sitting Bear down invalidates links involving Bear.
+    const afterSit = pruneInvalidHandLinks(
+      chain.links,
+      offsets,
+      { rabbit: true, bear: false, squirrel: true },
+      colliders,
+    );
+    expect(afterSit).toEqual([]);
   });
 });

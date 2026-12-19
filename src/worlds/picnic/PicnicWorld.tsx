@@ -22,7 +22,12 @@ import {
   pickPostureVoice,
   type VoiceChoice,
 } from '../../game/dialogue';
-import type { AnimalOffset, AnimalOffsets } from '../../game/picnicPhysics';
+import {
+  disconnectAnimalHands,
+  type AnimalOffset,
+  type AnimalOffsets,
+  type HandLink,
+} from '../../game/picnicPhysics';
 import { usePicnic } from '../../hooks/usePicnic';
 import type { AudioController } from '../../hooks/useAudio';
 import { AppHeader } from '../../components/AppHeader';
@@ -87,6 +92,7 @@ export default function PicnicWorld({
   const [daisies, setDaisies] = useState<Partial<Record<Animal, boolean>>>({});
   const [standingAnimals, setStandingAnimals] = useState<Partial<Record<Animal, boolean>>>({});
   const [animalOffsets, setAnimalOffsets] = useState<AnimalOffsets>({});
+  const [handLinks, setHandLinks] = useState<HandLink[]>([]);
   const [mouthProximities, setMouthProximities] = useState<Partial<Record<Animal, number>>>({});
   const [pouringAnimals, setPouringAnimals] = useState<Partial<Record<Animal, boolean>>>({});
   const pourTimersRef = useRef<Partial<Record<Animal, number>>>({});
@@ -308,6 +314,7 @@ export default function PicnicWorld({
 
   const performFeed = useCallback(
     (animal: Animal, food: Food, options?: { highCatch?: boolean }) => {
+      setHandLinks((prev) => disconnectAnimalHands(prev, animal));
       const shouldStandAndJump = Boolean(options?.highCatch) || food === favorites[animal];
       if (shouldStandAndJump) {
         setStandingAnimals((prev) => (prev[animal] ? prev : { ...prev, [animal]: true }));
@@ -358,7 +365,7 @@ export default function PicnicWorld({
   );
 
   const handlePostureChange = useCallback(
-    (animal: Animal, standing: boolean, source: 'swipe' | 'walk') => {
+    (animal: Animal, standing: boolean, source: 'swipe' | 'walk' | 'sit-tap') => {
       warmPhaseAudio(2);
       setStandingAnimals((prev) => ({ ...prev, [animal]: standing }));
       if (standing) {
@@ -369,13 +376,36 @@ export default function PicnicWorld({
           sayChoice(pickPostureVoice(animal, true), animal);
         }
       } else {
+        setHandLinks((prev) => disconnectAnimalHands(prev, animal));
         audio.playSfx('step');
-        if (source === 'swipe') {
+        if (source === 'swipe' || source === 'sit-tap') {
           sayChoice(pickPostureVoice(animal, false));
         }
       }
     },
     [audio, state.phase, state.weather],
+  );
+
+  const handleBreakHands = useCallback((animal: Animal) => {
+    setHandLinks((prev) => disconnectAnimalHands(prev, animal));
+  }, []);
+
+  const handleHandLinksChange = useCallback(
+    (nextLinks: HandLink[], joinedLinks: HandLink[]) => {
+      setHandLinks(nextLinks);
+      if (joinedLinks.length > 0) {
+        audio.chime();
+        const celebrated = new Set<Animal>();
+        for (const link of joinedLinks) {
+          celebrated.add(link.left);
+          celebrated.add(link.right);
+        }
+        for (const friend of celebrated) {
+          showReaction(friend, 'hearts');
+        }
+      }
+    },
+    [audio],
   );
 
   const handleAnimalOffsetChange = useCallback((animal: Animal, offset: AnimalOffset) => {
@@ -398,6 +428,9 @@ export default function PicnicWorld({
       performFeed(animal, state.selected);
       return;
     }
+    if (state.phase === 2 && zone === 'wave') {
+      setHandLinks((prev) => disconnectAnimalHands(prev, animal));
+    }
     if (state.phase === 2 && zone === 'feet') {
       audio.playSfx('giggle');
     } else if (state.phase === 2 && zone === 'special') {
@@ -412,6 +445,7 @@ export default function PicnicWorld({
     audio.chime();
     warmPhaseAudio(state.phase);
     if (state.phase === 2 && item === 'owl') {
+      setHandLinks([]);
       setStandingAnimals({ rabbit: true, bear: true, squirrel: true });
       audio.playSfx('hop');
       sceneHandleRef.current?.notifyMeadowDance();
@@ -870,6 +904,9 @@ export default function PicnicWorld({
     setCaptureStage('idle');
     setRetaking(false);
     setSelectedSticker(null);
+    if (type === 'BACK' && state.phase === 2) {
+      setHandLinks([]);
+    }
     if (type === 'BACK' && state.phase <= 1) {
       clearRainbowTimer();
       setShowRainbow(false);
@@ -883,6 +920,7 @@ export default function PicnicWorld({
       setDaisies({});
       setStandingAnimals({});
       setAnimalOffsets({});
+      setHandLinks([]);
       setMouthProximities({});
       setPouringAnimals({});
       setStickers([]);
@@ -1078,6 +1116,7 @@ export default function PicnicWorld({
             daisies={daisies}
             standingAnimals={standingAnimals}
             animalOffsets={animalOffsets}
+            handLinks={handLinks}
             mouthProximities={mouthProximities}
             hidden={state.phase === 3 && !retaking}
             state={state}
@@ -1105,6 +1144,8 @@ export default function PicnicWorld({
             onPostureChange={handlePostureChange}
             onAnimalOffsetChange={handleAnimalOffsetChange}
             onAnimalBump={handleAnimalBump}
+            onBreakHands={handleBreakHands}
+            onHandLinksChange={handleHandLinksChange}
             onDiscover={onDiscover}
             onBasketTap={onBasketTap}
             onFood={onFood}

@@ -21,6 +21,8 @@
         <ViewModelPropertyBoolean name="isWalking" id="0:517"/>
         <ViewModelPropertyNumber name="mouthProximity" id="0:518"/>
         <ViewModelPropertyTrigger name="onJumpJoy" id="0:519"/>
+        <ViewModelPropertyBoolean name="holdLeftHand" id="0:551"/>
+        <ViewModelPropertyBoolean name="holdRightHand" id="0:552"/>
 
         <ViewModelInstance exports="true" name="Default" id="0:520">
             <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:501"/>
@@ -42,6 +44,8 @@
             <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="0:517"/>
             <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:518"/>
             <ViewModelInstanceTrigger viewModelPropertyId="0:519"/>
+            <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="0:551"/>
+            <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="0:552"/>
         </ViewModelInstance>
     </ViewModel>
 
@@ -1420,6 +1424,71 @@
                             <TransitionPropertyViewModelComparator>
                                 <BindablePropertyBoolean>
                                     <DataBindContext sourcePathIds="0:500-0:516" propertyKey="634"/>
+                                </BindablePropertyBoolean>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="false"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnimationState>
+            </StateMachineLayer>
+
+            <!-- HoldLeftLayer / HoldRightLayer: gentle hand-holding arm clasp when standing beside a friend -->
+            <StateMachineLayer name="HoldLeftLayer" id="0:307">
+                <AnyState x="420" y="-120"/>
+                <ExitState x="600" y="-120"/>
+                <EntryState x="0" y="0">
+                    <StateTransition stateToId="0:371"/>
+                </EntryState>
+                <AnimationState x="200" y="0" animationId="0:226" id="0:371">
+                    <StateTransition stateToId="0:372" duration="180" enableEarlyExit="true">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyBoolean>
+                                    <DataBindContext sourcePathIds="0:500-0:551" propertyKey="634"/>
+                                </BindablePropertyBoolean>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="true"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnimationState>
+                <AnimationState x="460" y="0" animationId="0:227" id="0:372">
+                    <StateTransition stateToId="0:371" duration="180" enableEarlyExit="true">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyBoolean>
+                                    <DataBindContext sourcePathIds="0:500-0:551" propertyKey="634"/>
+                                </BindablePropertyBoolean>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="false"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnimationState>
+            </StateMachineLayer>
+
+            <StateMachineLayer name="HoldRightLayer" id="0:308">
+                <AnyState x="420" y="-120"/>
+                <ExitState x="600" y="-120"/>
+                <EntryState x="0" y="0">
+                    <StateTransition stateToId="0:381"/>
+                </EntryState>
+                <AnimationState x="200" y="0" animationId="0:228" id="0:381">
+                    <StateTransition stateToId="0:382" duration="180" enableEarlyExit="true">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyBoolean>
+                                    <DataBindContext sourcePathIds="0:500-0:552" propertyKey="634"/>
+                                </BindablePropertyBoolean>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="true"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnimationState>
+                <AnimationState x="460" y="0" animationId="0:229" id="0:382">
+                    <StateTransition stateToId="0:381" duration="180" enableEarlyExit="true">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyBoolean>
+                                    <DataBindContext sourcePathIds="0:500-0:552" propertyKey="634"/>
                                 </BindablePropertyBoolean>
                             </TransitionPropertyViewModelComparator>
                             <TransitionValueBooleanComparator value="false"/>
@@ -2923,6 +2992,38 @@
                     <KeyFrameDouble value="-0.12" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
                     <KeyFrameDouble value="0.08" frame="16" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
                     <KeyFrameDouble value="-0.12" frame="32" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <!-- HoldLeftRest / HoldRightRest: empty rest animations so Idle/Action/Walk own the arms when not holding hands -->
+        <LinearAnimation duration="1" name="HoldLeftRest" id="0:226"/>
+        <LinearAnimation duration="96" loopValue="loop" name="HoldLeftActive" id="0:227">
+            <KeyedObject objectId="0:71">
+                <KeyedProperty propertyKey="15">
+                    <KeyFrameDouble value="2.95" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="3.09" frame="48" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="2.95" frame="96" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:72">
+                <KeyedProperty propertyKey="15">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+        <LinearAnimation duration="1" name="HoldRightRest" id="0:228"/>
+        <LinearAnimation duration="96" loopValue="loop" name="HoldRightActive" id="0:229">
+            <KeyedObject objectId="0:74">
+                <KeyedProperty propertyKey="15">
+                    <KeyFrameDouble value="0.19" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.05" frame="48" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.19" frame="96" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:75">
+                <KeyedProperty propertyKey="15">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
                 </KeyedProperty>
             </KeyedObject>
         </LinearAnimation>
