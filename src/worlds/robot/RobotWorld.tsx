@@ -68,6 +68,13 @@ const KID_CHATTER_IDS = [
   'robot-kid-chatter-5',
 ] as const;
 
+const KID_BLOCK_IDS = [
+  'robot-kid-block-1',
+  'robot-kid-block-2',
+  'robot-kid-block-3',
+  'robot-kid-block-4',
+] as const;
+
 interface RobotWorldProps {
   audio: AudioController;
   canFullscreen: boolean;
@@ -88,10 +95,18 @@ export default function RobotWorld({
   const heading = useRef<HTMLHeadingElement>(null);
   const yieldIndexRef = useRef(0);
   const chatterIndexRef = useRef(0);
+  const kidBlockIndexRef = useRef(0);
+  const kidDetourCountRef = useRef(0);
+  const lastKidTeaseAtRef = useRef(0);
+  const pendingRobotReplyRef = useRef<string | null>(null);
+  const pendingReplyTimerRef = useRef(0);
+  const kidTeaseTimerRef = useRef(0);
   const stickerIdRef = useRef(0);
   const captureTimers = useRef<number[]>([]);
   const isSpeakingRef = useRef(false);
+  const speakingRoleRef = useRef<string | undefined>(undefined);
   isSpeakingRef.current = Boolean(audio.speaking);
+  speakingRoleRef.current = audio.speaking?.role;
 
   const [rivePoolStatus, setRivePoolStatus] = useState<RobotRiveStatus>('loading');
   const [feedback, setFeedback] = useState('');
@@ -105,6 +120,7 @@ export default function RobotWorld({
   const [saving, setSaving] = useState(false);
   const [isBrakingNow, setIsBrakingNow] = useState(false);
   const [isPausedNow, setIsPausedNow] = useState(false);
+  const [kidTeasing, setKidTeasing] = useState(false);
 
   const chapter = robotChapters[state.phase];
   const headingLabel = state.phase === 2 ? getAtriumHeading(state.floor) : chapter.label;
@@ -142,7 +158,65 @@ export default function RobotWorld({
     captureTimers.current = [];
   }
 
-  useEffect(() => () => clearCaptureTimers(), []);
+  const clearPendingRobotReply = useCallback(() => {
+    pendingRobotReplyRef.current = null;
+    if (pendingReplyTimerRef.current) {
+      window.clearTimeout(pendingReplyTimerRef.current);
+      pendingReplyTimerRef.current = 0;
+    }
+  }, []);
+
+  const pulseKidTeaseBubble = useCallback((durationMs = 2400) => {
+    if (kidTeaseTimerRef.current) window.clearTimeout(kidTeaseTimerRef.current);
+    setKidTeasing(true);
+    kidTeaseTimerRef.current = window.setTimeout(() => {
+      kidTeaseTimerRef.current = 0;
+      setKidTeasing(false);
+    }, durationMs);
+  }, []);
+
+  const triggerKidTease = useCallback(
+    (id: string, options: { interrupt: boolean }) => {
+      lastKidTeaseAtRef.current = Date.now();
+      pulseKidTeaseBubble(2400);
+      const msg = voiceMessage(id, '');
+      if (options.interrupt) {
+        if (msg) setFeedback(msg);
+        audio.speakById(id, { restart: true });
+      } else if (!isSpeakingRef.current) {
+        if (msg) setFeedback(msg);
+        audio.speakById(id, { onlyIfIdle: true });
+      }
+    },
+    [audio, pulseKidTeaseBubble],
+  );
+
+  useEffect(
+    () => () => {
+      clearCaptureTimers();
+      clearPendingRobotReply();
+      if (kidTeaseTimerRef.current) window.clearTimeout(kidTeaseTimerRef.current);
+    },
+    [clearPendingRobotReply],
+  );
+
+  // Two-beat turn-taking: once the blocking kid finishes their mischievous line, Xiaopu replies warmly.
+  useEffect(() => {
+    if (audio.speaking || !pendingRobotReplyRef.current) return;
+    if (state.phase !== 2 || isPausedNow) {
+      clearPendingRobotReply();
+      return;
+    }
+    const nextId = pendingRobotReplyRef.current;
+    pendingRobotReplyRef.current = null;
+    pendingReplyTimerRef.current = window.setTimeout(() => {
+      pendingReplyTimerRef.current = 0;
+      if (isSpeakingRef.current) return;
+      const msg = voiceMessage(nextId, '');
+      if (msg) setFeedback(msg);
+      audio.speakById(nextId, { onlyIfIdle: true });
+    }, 180);
+  }, [audio, audio.speaking, clearPendingRobotReply, isPausedNow, state.phase]);
 
   // Spontaneous toddler chatter while walking behind Xiaopu (never interrupts robot broadcasts).
   useEffect(() => {
@@ -202,7 +276,14 @@ export default function RobotWorld({
     }
   }
 
+  function nextKidBlockVoiceId(): string {
+    const id = KID_BLOCK_IDS[kidBlockIndexRef.current % KID_BLOCK_IDS.length]!;
+    kidBlockIndexRef.current += 1;
+    return id;
+  }
+
   function handleToggleRobotPause(paused: boolean) {
+    clearPendingRobotReply();
     setIsPausedNow(paused);
     if (paused) {
       setIsBrakingNow(false);
@@ -216,6 +297,8 @@ export default function RobotWorld({
 
   function handleReturnToElevator() {
     const alreadyRodeElevator = state.elevatorEvents.length > 0;
+    clearPendingRobotReply();
+    setKidTeasing(false);
     audio.playSfx('elevatorDing');
     setIsBrakingNow(false);
     setIsPausedNow(false);
@@ -255,33 +338,61 @@ export default function RobotWorld({
     dispatch({ type: 'SET_KID_FOLLOWING', following });
   }
 
+  function handleKidBlockRobot() {
+    clearPendingRobotReply();
+    audio.playSfx('giggle');
+    triggerKidTease(nextKidBlockVoiceId(), { interrupt: true });
+  }
+
   const handleArenaEvents = useCallback(
     (events: readonly ArenaEvent[]) => {
       for (const evt of events) {
         if (evt.type === 'warning') {
           audio.playSfx('radarBeep');
+          if (evt.kind === 'kid' && Date.now() - lastKidTeaseAtRef.current > 3600) {
+            triggerKidTease(nextKidBlockVoiceId(), { interrupt: false });
+          }
         } else if (evt.type === 'brake') {
           setIsBrakingNow(true);
           audio.playSfx('robotBrake');
           dispatch({ type: 'RECORD_YIELD' });
           if (evt.kind === 'kid') {
-            announce('robot-yield-kid');
+            const replyId = modelVoice('robot-yield-kid', state.model);
+            if (speakingRoleRef.current === 'kid') {
+              pendingRobotReplyRef.current = replyId;
+            } else if (Date.now() - lastKidTeaseAtRef.current > 3600 && !isSpeakingRef.current) {
+              triggerKidTease(nextKidBlockVoiceId(), { interrupt: false });
+              pendingRobotReplyRef.current = replyId;
+            } else {
+              announce('robot-yield-kid');
+            }
           } else {
             announce(nextYieldVoiceId());
           }
         } else if (evt.type === 'detour') {
           setIsBrakingNow(false);
           audio.playSfx('turnSignal');
-          announce('robot-detour');
+          if (evt.kind === 'kid') {
+            kidDetourCountRef.current += 1;
+            if (kidDetourCountRef.current % 2 === 1) {
+              triggerKidTease('robot-kid-detour', { interrupt: false });
+            } else {
+              announce('robot-detour');
+            }
+          } else {
+            announce('robot-detour');
+          }
         } else if (evt.type === 'swept') {
           audio.chime();
         }
       }
     },
-    [audio, dispatch, announce],
+    [audio, dispatch, announce, state.model, triggerKidTease],
   );
 
   function handleObstacleCleared(_kind: ObstacleKind) {
+    clearPendingRobotReply();
+    setKidTeasing(false);
     setIsBrakingNow(false);
     audio.chime();
     announce('robot-yield-cleared');
@@ -367,6 +478,8 @@ export default function RobotWorld({
 
   function move(type: Extract<RobotAction, { type: 'NEXT' | 'BACK' | 'RESET' }>['type']) {
     clearCaptureTimers();
+    clearPendingRobotReply();
+    setKidTeasing(false);
     setCaptureStage('idle');
     setIsBrakingNow(false);
     setIsPausedNow(false);
@@ -517,8 +630,10 @@ export default function RobotWorld({
               <AtriumStage
                 state={state}
                 message={message}
+                kidTeasing={kidTeasing}
                 onToggleKidFollow={handleToggleKidFollow}
                 onSetKidFollow={handleSetKidFollow}
+                onKidBlockRobot={handleKidBlockRobot}
                 onCycleLight={handleCycleLight}
                 onArenaEvents={handleArenaEvents}
                 onTapRobotBody={handleTapRobotBody}

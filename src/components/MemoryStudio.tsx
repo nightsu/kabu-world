@@ -1,6 +1,7 @@
 import { useState, type MouseEvent } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { type Animal, type PicnicState } from '../game/model';
+import { getAnimalOffset, type AnimalOffsets } from '../game/picnicPhysics';
 import { animalNames } from '../game/content';
 import {
   getPhotoFrameStyle,
@@ -20,7 +21,7 @@ interface MemoryStudioProps {
   portraits: Portraits;
   daisies?: Partial<Record<Animal, boolean>>;
   standingAnimals?: Partial<Record<Animal, boolean>>;
-  animalOffsets?: Partial<Record<Animal, number>>;
+  animalOffsets?: AnimalOffsets;
   stagePhoto?: string;
   frame: PhotoFrameId;
   stickers: readonly PlacedSticker[];
@@ -119,10 +120,8 @@ export function MemoryStudio({
             <div className="memory-animal-hotspots">
               {ANIMAL_HOTSPOTS.map(({ animal, leftPct }) => {
                 const waving = byeWave?.animal === animal;
-                const adjustedLeft = Math.max(
-                  14,
-                  Math.min(86, leftPct + (animalOffsets[animal] ?? 0)),
-                );
+                const off = getAnimalOffset(animalOffsets, animal);
+                const adjustedLeft = Math.max(14, Math.min(86, leftPct + off.x));
                 return (
                   <button
                     key={animal}

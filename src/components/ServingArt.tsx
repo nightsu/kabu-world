@@ -1,4 +1,3 @@
-import { useId } from 'react';
 import type { BiteStage, CupLevel, Food, ServedItem } from '../game/model';
 import { FoodArt, PicnicCupArt } from './SvgArtwork';
 
@@ -12,12 +11,23 @@ export interface PlateItemLayout {
   cupLevel: CupLevel;
 }
 
+export function isServingFinished(
+  item: Pick<ServedItem, 'food' | 'bites' | 'cupLevel'> | undefined,
+): boolean {
+  if (!item) return false;
+  return item.food === 'water' ? item.cupLevel === 'empty' : (item.bites ?? 0) >= 2;
+}
+
 export function computePlateLayout(
   foods: readonly Food[],
   servings?: readonly Pick<ServedItem, 'food' | 'bites' | 'cupLevel'>[],
+  options?: { hideFinished?: boolean },
 ): PlateItemLayout[] {
+  const hideFinished = options?.hideFinished !== false;
   const byFood = new Map(servings?.map((s) => [s.food, s]));
-  const uniqueFoods = [...new Set(foods)];
+  const uniqueFoods = [...new Set(foods)].filter(
+    (food) => !hideFinished || !isServingFinished(byFood.get(food)),
+  );
   const snacks = uniqueFoods.filter((food) => food !== 'water');
   const columns = Math.min(3, snacks.length);
   const rows = Math.ceil(snacks.length / 3);
@@ -52,40 +62,23 @@ export function ServingArt({
   foods,
   servings,
   pouringWater = false,
+  hideFinished = true,
   ...props
 }: {
   foods: readonly Food[];
   servings?: readonly Pick<ServedItem, 'food' | 'bites' | 'cupLevel'>[];
   pouringWater?: boolean;
+  hideFinished?: boolean;
   className?: string;
   x?: number;
   y?: number;
   width?: number;
   height?: number;
 }) {
-  const id = useId();
-  const layout = computePlateLayout(foods, servings);
+  const layout = computePlateLayout(foods, servings, { hideFinished });
+  if (layout.length === 0) return null;
   return (
     <svg viewBox="0 0 180 100" aria-hidden="true" {...props}>
-      <defs>
-        <pattern id={id} width="4" height="4" patternUnits="userSpaceOnUse">
-          <path d="M0 1h4M1 0v4" stroke="#718c7b" strokeWidth=".5" opacity=".13" />
-        </pattern>
-      </defs>
-      <ellipse cx="87" cy="78" rx="76" ry="20" fill="#315c41" opacity=".14" />
-      <ellipse cx="87" cy="71" rx="77" ry="25" fill="#b2cec2" stroke="#7eaa97" strokeWidth="2" />
-      <ellipse cx="87" cy="68" rx="66" ry="19" fill="#fbf7e9" stroke="#e2e5cd" strokeWidth="2" />
-      <ellipse cx="87" cy="71" rx="73" ry="22" fill={`url(#${id})`} />
-      <ellipse
-        cx="87"
-        cy="71"
-        rx="73"
-        ry="22"
-        fill="none"
-        stroke="#faf8e7"
-        strokeWidth="1"
-        strokeDasharray="3 3"
-      />
       {layout.map((item) =>
         item.food === 'water' ? (
           <g

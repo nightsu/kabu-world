@@ -85,8 +85,10 @@ function RouteDrawing({ route, animate }: { route: PatrolRoute; animate: boolean
 interface AtriumStageProps {
   state: RobotState;
   message: string;
+  kidTeasing?: boolean;
   onToggleKidFollow: () => void;
   onSetKidFollow: (following: boolean) => void;
+  onKidBlockRobot?: () => void;
   onCycleLight: () => void;
   onArenaEvents: (events: readonly ArenaEvent[]) => void;
   onTapRobotBody: () => void;
@@ -101,8 +103,10 @@ interface AtriumStageProps {
 export function AtriumStage({
   state,
   message,
+  kidTeasing = false,
   onToggleKidFollow,
   onSetKidFollow,
+  onKidBlockRobot,
   onCycleLight,
   onArenaEvents,
   onTapRobotBody,
@@ -291,6 +295,7 @@ export function AtriumStage({
   function moveKidToFront() {
     if (state.kidFollowing) onSetKidFollow(false);
     setArena((prev) => spawnObstacleAhead(prev, 'kid'));
+    onKidBlockRobot?.();
   }
 
   function moveKidBehind() {
@@ -705,11 +710,12 @@ export function AtriumStage({
             obs.status === 'yielding' ||
             (arena.robot.activeObstacleId === obs.id &&
               (arena.robot.mode === 'warning' || arena.robot.mode === 'braking'));
+          const isKidTeasingThis = obs.kind === 'kid' && kidTeasing && obs.status !== 'clearing';
           return (
             <button
               key={obs.id}
               type="button"
-              className={`arena-obstacle arena-obstacle-${obs.kind} ${obs.status} ${isDraggingThis ? 'is-dragging' : ''}`}
+              className={`arena-obstacle arena-obstacle-${obs.kind} ${obs.status} ${isDraggingThis ? 'is-dragging' : ''} ${isKidTeasingThis ? 'is-teasing' : ''}`}
               style={{
                 left: `${(obs.x / ARENA_WIDTH) * 100}%`,
                 top: `${(obs.y / ARENA_HEIGHT) * 100}%`,
@@ -717,9 +723,47 @@ export function AtriumStage({
                 transform: `translate(-50%, -86%) scale(${obsScale.toFixed(4)})`,
               }}
               aria-label={`请${obstacleNames[obs.kind]}让路`}
+              data-kid-teasing={
+                obs.kind === 'kid' ? (isKidTeasingThis ? 'true' : 'false') : undefined
+              }
               onPointerDown={(e) => handleObstaclePointerDown(obs.id, obs.kind, e)}
               onClick={(e) => handleClearObstacle(obs.id, obs.kind, e)}
             >
+              {isKidTeasingThis && (
+                <span className="arena-kid-bubble" aria-hidden="true">
+                  <svg viewBox="0 0 36 32" fill="none">
+                    <path
+                      d="M9 12.5 Q12 9 15 12.5"
+                      stroke="#7a4c2a"
+                      strokeWidth="2.4"
+                      strokeLinecap="round"
+                    />
+                    <path
+                      d="M21 12.5 Q24 9 27 12.5"
+                      stroke="#7a4c2a"
+                      strokeWidth="2.4"
+                      strokeLinecap="round"
+                    />
+                    <path
+                      d="M11 18 Q18 25 25 18"
+                      stroke="#7a4c2a"
+                      strokeWidth="2.4"
+                      strokeLinecap="round"
+                    />
+                    <path
+                      d="M19 20.5 Q21.5 24.5 23.5 20.2"
+                      fill="#f28b88"
+                      stroke="#7a4c2a"
+                      strokeWidth="1.6"
+                      strokeLinejoin="round"
+                    />
+                    <path
+                      d="M31 4 L32 6.8 L34.8 7.8 L32 8.8 L31 11.6 L30 8.8 L27.2 7.8 L30 6.8 Z"
+                      fill="#f4b740"
+                    />
+                  </svg>
+                </span>
+              )}
               {obsKidLook ? (
                 <KidRiveActor
                   pose="wave"

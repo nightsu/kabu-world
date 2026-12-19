@@ -63,7 +63,7 @@ body.food-dragging {
 }
 .scene-basket-anchor {
   position: absolute;
-  z-index: 3;
+  z-index: 25;
   left: 12.5%;
   bottom: 11%;
   width: min(172px, 38cqh, 18cqw);
@@ -331,13 +331,17 @@ body.food-dragging {
 .picnic-scene .animal-slot {
   position: absolute;
   bottom: 15%;
-  translate: -50% 0;
-  z-index: 2;
+  translate: -50% var(--walk-y, 0cqh);
+  scale: var(--depth-scale, 1);
+  transform-origin: 50% 90%;
+  z-index: 12;
 }
 .picnic-scene .animal-plate-slot {
   aspect-ratio: 160 / 200;
+  translate: -50% 0;
+  scale: none;
   pointer-events: none;
-  z-index: 5;
+  z-index: 26;
 }
 .picnic-scene .animal-slot-rabbit {
   left: 32%;
@@ -403,10 +407,13 @@ body.food-dragging {
   height: var(--shelter-height);
 }
 .picnic-scene .shelter-anchor .umbrella-canopy {
-  z-index: 3;
+  z-index: 24;
 }
 .picnic-scene .shelter-anchor .umbrella-canopy-back {
   z-index: 1;
+}
+.picnic-scene .picnic-companions {
+  z-index: 25;
 }
 .serving-plate {
   display: block;
@@ -417,7 +424,7 @@ body.food-dragging {
   width: 108%;
   max-width: 165px;
   pointer-events: none;
-  z-index: 5;
+  z-index: 26;
 }
 .serving-plate > svg {
   width: 100%;
@@ -1405,7 +1412,7 @@ body.food-dragging {
   inset: 0;
   width: 100%;
   height: 100%;
-  z-index: 3;
+  z-index: 24;
   pointer-events: none;
   opacity: 0;
   transition: opacity 160ms ease-out;
@@ -1843,7 +1850,7 @@ main {
   padding: 0;
   border: 0;
   background: transparent;
-  z-index: 4;
+  z-index: 25;
   touch-action: none;
   -webkit-touch-callout: none;
   filter: drop-shadow(0 4px 5px #35543624);
@@ -2892,7 +2899,7 @@ dialog.basket-dialog[open] {
   transform: translateX(-50%);
   background: transparent;
   padding: 0;
-  z-index: 4;
+  z-index: 25;
   border-radius: 50% 50% 0 0;
 }
 .umbrella-drops {
@@ -3349,6 +3356,27 @@ dialog.basket-dialog[open] {
 .animal-dancing .animal-gait {
   animation: meadow-circle-dance 1.2s ease-in-out forwards;
 }
+.animal-bumped .animal-gait {
+  transform-origin: 50% 90%;
+  animation: animal-bump-wiggle 0.48s cubic-bezier(0.22, 1.35, 0.36, 1) both;
+}
+@keyframes animal-bump-wiggle {
+  0% {
+    transform: translateX(0) rotate(0deg) scale(1);
+  }
+  22% {
+    transform: translateX(-6px) rotate(-5deg) scale(1.04, 0.96);
+  }
+  48% {
+    transform: translateX(5px) rotate(4deg) scale(0.98, 1.03);
+  }
+  74% {
+    transform: translateX(-2px) rotate(-2deg) scale(1.01, 0.99);
+  }
+  100% {
+    transform: translateX(0) rotate(0deg) scale(1);
+  }
+}
 .animal-bear.animal-dancing .animal-gait {
   animation-delay: 0.08s;
 }
@@ -3383,7 +3411,7 @@ dialog.basket-dialog[open] {
   color: #e67e7b;
   display: grid;
   place-items: center;
-  z-index: 5;
+  z-index: 27;
   box-shadow: 0 6px 16px #37553b24;
 }
 .blanket-call-cue .icon {

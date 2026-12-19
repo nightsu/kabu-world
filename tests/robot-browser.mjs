@@ -477,6 +477,20 @@ try {
       await page.waitForFunction(
         () => document.querySelectorAll('.arena-obstacle-sign:not(.clearing)').length === 0,
       );
+
+      // Test clicking the follower kid sends them ahead to mischievously block the robot with teasing voice & bubble!
+      const beforeKidBlockAudio = await page.evaluate(() => window.playedAudio.length);
+      await page.locator('[data-kid-follower="true"]').click({ force: true });
+      await page.locator('.arena-obstacle-kid[data-kid-teasing="true"]').waitFor({ timeout: 4000 });
+      await page.locator('.arena-kid-bubble').waitFor({ timeout: 4000 });
+      await page.waitForFunction(
+        (start) => window.playedAudio.slice(start).some((src) => src.includes('robot-kid-block-')),
+        beforeKidBlockAudio,
+      );
+      await page.locator('.arena-robot-btn[data-robot-mode="braking"]').waitFor({ timeout: 8000 });
+      // Tap the blocking kid to step aside back behind the robot cleanly
+      await page.locator('.arena-obstacle-kid').click({ force: true });
+      await page.locator('[data-kid-follower="true"]').waitFor({ timeout: 4000 });
     }
     await page.getByRole('button', { name: '播报请注意避让' }).click();
 

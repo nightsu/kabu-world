@@ -2,7 +2,9 @@ import { describe, it, expect, vi } from 'vite-plus/test';
 import { initialState, update } from '../src/game/model';
 import {
   createDialogueTracker,
+  PHASE_PRELOAD_IDS,
   pickAnimalReaction,
+  pickBumpVoice,
   pickDiscoveryReaction,
   pickFeedVoice,
   pickPostureVoice,
@@ -103,6 +105,19 @@ describe('dialogue state linkage and variety', () => {
     // Standing lifts the upper body ~8%, so Bear nose at y=0.33 and feet at y=0.73 resolve cleanly
     expect(resolveTouchZone('bear', 0.5, 0.33, 1, true)).toBe('special');
     expect(resolveTouchZone('bear', 0.5, 0.73, 1, true)).toBe('feet');
+  });
+
+  it('rotates playful bump lines per animal and preloads them in Phase 2', () => {
+    const tracker = createDialogueTracker();
+    for (const animal of ['rabbit', 'bear', 'squirrel']) {
+      const first = pickBumpVoice(animal, tracker);
+      const second = pickBumpVoice(animal, tracker);
+      expect(first.id).toBe(`bump-${animal}-1`);
+      expect(second.id).toBe(`bump-${animal}-2`);
+      expect(first.cue).toBe('sparkle');
+      expect(PHASE_PRELOAD_IDS[2]).toContain(first.id);
+      expect(PHASE_PRELOAD_IDS[2]).toContain(second.id);
+    }
   });
 
   it('resolves character-specific Easter egg hot zones and rotates special dialogue', () => {

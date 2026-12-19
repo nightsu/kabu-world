@@ -151,7 +151,7 @@ export interface ArenaState {
 export type ArenaEvent =
   | { type: 'warning'; obstacleId: number; kind: ObstacleKind }
   | { type: 'brake'; obstacleId: number; kind: ObstacleKind }
-  | { type: 'detour'; obstacleId: number | null }
+  | { type: 'detour'; obstacleId: number | null; kind?: ObstacleKind }
   | { type: 'cleared'; obstacleId: number; kind: ObstacleKind }
   | { type: 'swept'; spotId: number };
 
@@ -173,6 +173,7 @@ const LANE_CHANGE_SPEED = 32;
 const WARNING_DIST = 268;
 const BRAKE_DIST = 194;
 const BRAKE_HOLD_SEC = 1.9;
+const KID_BRAKE_HOLD_SEC = 2.7;
 const DETOUR_MAX_SEC = 3.6;
 const TRAIL_SPACING = 8;
 const SHEEN_SPACING = 14;
@@ -776,7 +777,8 @@ export function stepArena(
     }
     // Gently turn slightly toward the viewer/obstacle while yielding
     robot.yaw += (robot.facing * 0.35 - robot.yaw) * Math.min(1, dt * 4);
-    if (robot.modeTimer >= BRAKE_HOLD_SEC) {
+    const brakeHold = blockingObs?.kind === 'kid' ? KID_BRAKE_HOLD_SEC : BRAKE_HOLD_SEC;
+    if (robot.modeTimer >= brakeHold) {
       const refY = blockingObs ? blockingObs.y : robot.y;
       const refX = blockingObs ? blockingObs.x : robot.x + robot.facing * 140;
       const clearLaneY = chooseClearDetourLaneY(refY, robot.y);
@@ -787,7 +789,11 @@ export function stepArena(
       robot.modeTimer = 0;
       robot.detourTarget = detourPoint;
       robot.targetPoint = null;
-      events.push({ type: 'detour', obstacleId: robot.activeObstacleId });
+      events.push({
+        type: 'detour',
+        obstacleId: robot.activeObstacleId,
+        kind: blockingObs?.kind,
+      });
     }
   } else if (robot.mode === 'detouring') {
     robot.modeTimer += dt;

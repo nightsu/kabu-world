@@ -72,6 +72,6 @@
     }
   },
   "format": "MP3 mono 44100 Hz 128 kbps, normalized to -19 LUFS",
-  "generatedAt": "2026-12-16T16:53:10.919Z",
+  "generatedAt": "2026-12-19T09:27:13.423Z",
   "documentation": "https://platform.minimax.cn/docs/api-reference/speech-t2a-http"
 }

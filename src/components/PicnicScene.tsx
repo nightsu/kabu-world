@@ -12,6 +12,17 @@ import type { Animal, Blanket, Discovery, Food, PicnicAction, PicnicState } from
 import { ANIMALS, favorites } from '../game/model';
 import { animalNames, blanketNames, discoveryNames, foodNames } from '../game/content';
 import { resolveTouchZone, type TouchZone } from '../game/dialogue';
+import {
+  BUMP_RELEASE_RATIO,
+  createDefaultColliders,
+  getAnimalDepthScale,
+  getAnimalDepthZIndex,
+  getAnimalOffset,
+  resolveAnimalMove,
+  type AnimalCollider,
+  type AnimalOffset,
+  type AnimalOffsets,
+} from '../game/picnicPhysics';
 import { useAmbientLife } from '../hooks/useAmbientLife';
 import type { AircraftKind, FlybyDirection, SfxKind } from '../lib/SoundEffects';
 import {
@@ -57,11 +68,9 @@ const GAIT_DURATION_MS: Record<Animal, number> = {
   bear: 1120,
   squirrel: 820,
 };
-const ANIMAL_OFFSET_BOUNDS: Record<Animal, readonly [number, number]> = {
-  rabbit: [-12, 34],
-  bear: [-26, 26],
-  squirrel: [-34, 12],
-};
+const VERTICAL_SWIPE_MAX_MS = 240;
+const VERTICAL_SWIPE_MAX_PX = 58;
+const BUMP_COOLDOWN_MS = 2400;
 
 function PeekBush({ animal, leaving }: { animal: Animal; leaving: boolean }) {
   return (
@@ -119,7 +128,7 @@ interface Props {
   daisy?: boolean;
   daisies?: Partial<Record<Animal, boolean>>;
   standingAnimals?: Partial<Record<Animal, boolean>>;
-  animalOffsets?: Partial<Record<Animal, number>>;
+  animalOffsets?: AnimalOffsets;
   mouthProximities?: Partial<Record<Animal, number>>;
   hidden?: boolean;
   state: PicnicState;
@@ -145,7 +154,8 @@ interface Props {
   onAction: (action: PicnicAction) => void;
   onAnimal: (animal: Animal, zone: TouchZone) => void;
   onPostureChange?: (animal: Animal, standing: boolean, source: 'swipe' | 'walk') => void;
-  onAnimalOffsetChange?: (animal: Animal, offsetPct: number) => void;
+  onAnimalOffsetChange?: (animal: Animal, offset: AnimalOffset) => void;
+  onAnimalBump?: (mover: Animal, bumped: Animal) => void;
   onDiscover: (item: Discovery) => void;
   onBasketTap?: () => void;
   onFood?: (food: Food) => void;
@@ -192,6 +202,7 @@ export function PicnicScene({
   onAnimal,
   onPostureChange,
   onAnimalOffsetChange,
+  onAnimalBump,
   onDiscover,
   onBasketTap,
   onFood,
@@ -201,6 +212,7 @@ export function PicnicScene({
   const [companionPlays, setCompanionPlays] = useState<Record<string, number>>({});
   const [lastAction, setLastAction] = useState<Record<string, 'greet' | 'eat'>>({});
   const [walkingAnimals, setWalkingAnimals] = useState<Partial<Record<Animal, boolean>>>({});
+  const [bumpedAnimals, setBumpedAnimals] = useState<Partial<Record<Animal, number>>>({});
   const [danceWalking, setDanceWalking] = useState(false);
   const [cardFriendIndex, setCardFriendIndex] = useState(0);
   const [basketBounce, setBasketBounce] = useState(0);
@@ -223,6 +235,8 @@ export function PicnicScene({
   const suppressDaisyClickRef = useRef(false);
   const suppressAnimalClickRef = useRef<Partial<Record<Animal, boolean>>>({});
   const suppressAnimalTimerRef = useRef<Partial<Record<Animal, number>>>({});
+  const bumpedTimerRef = useRef<Partial<Record<Animal, number>>>({});
+  const lastBumpTimeRef = useRef<Partial<Record<Animal, number>>>({});
   const danceTimerRef = useRef<number>(0);
   const standingRef = useRef(standingAnimals);
   standingRef.current = standingAnimals;
@@ -359,6 +373,9 @@ export function PicnicScene({
       for (const timer of Object.values(suppressAnimalTimerRef.current)) {
         if (timer) window.clearTimeout(timer);
       }
+      for (const timer of Object.values(bumpedTimerRef.current)) {
+        if (timer) window.clearTimeout(timer);
+      }
     },
     [clearArrivalTimers],
   );
@@ -387,6 +404,54 @@ export function PicnicScene({
   function play(friend: Animal | Discovery) {
     setPlays((previous) => ({ ...previous, [friend]: (previous[friend] ?? 0) + 1 }));
   }
+
+  const triggerBumpVisual = useCallback(
+    (target: Animal) => {
+      if (bumpedTimerRef.current[target]) {
+        window.clearTimeout(bumpedTimerRef.current[target]);
+      }
+      setBumpedAnimals((prev) => ({ ...prev, [target]: (prev[target] ?? 0) + 1 }));
+      puppets[target]?.play('onPokeBelly');
+      play(target);
+      bumpedTimerRef.current[target] = window.setTimeout(() => {
+        bumpedTimerRef.current[target] = 0;
+        setBumpedAnimals((prev) => {
+          if (!prev[target]) return prev;
+          const next = { ...prev };
+          delete next[target];
+          return next;
+        });
+      }, 540);
+    },
+    [puppets],
+  );
+
+  const measureColliders = useCallback((): Record<Animal, AnimalCollider> => {
+    const fallback = createDefaultColliders();
+    const sRect = sceneRef.current?.getBoundingClientRect();
+    if (!sRect || !sRect.width || !sRect.height) return fallback;
+    const result: Record<Animal, AnimalCollider> = { ...fallback };
+    for (const candidate of ANIMALS) {
+      const slotEl = sceneRef.current?.querySelector<HTMLElement>(
+        `.animal-slot-${candidate}:not(.animal-plate-slot)`,
+      );
+      if (!slotEl) continue;
+      const r = slotEl.getBoundingClientRect();
+      const curOff = getAnimalOffset(offsetsRef.current, candidate);
+      const scale = getAnimalDepthScale(curOff.y);
+      const centerX = ((r.left + r.width * 0.5 - sRect.left) / sRect.width) * 100;
+      const footY = ((r.bottom - sRect.top) / sRect.height) * 100;
+      const baseWidthPct = (r.width / scale / sRect.width) * 100;
+      result[candidate] = {
+        animal: candidate,
+        baseX: centerX - curOff.x,
+        baseY: footY - curOff.y,
+        rx: Math.max(4.4, baseWidthPct * 0.34),
+        ry: 2.75,
+      };
+    }
+    return result;
+  }, []);
 
   function playCompanion(item: Discovery) {
     setCompanionPlays((previous) => ({ ...previous, [item]: (previous[item] ?? 0) + 1 }));
@@ -698,12 +763,17 @@ export function PicnicScene({
         const isStanding = arrivalState === 'arriving' || Boolean(standingAnimals[animal]);
         const isWalking =
           arrivalState === 'arriving' || Boolean(walkingAnimals[animal]) || danceWalking;
-        const offsetPct = animalOffsets[animal] ?? 0;
+        const offset = getAnimalOffset(animalOffsets, animal);
+        const depthScale = getAnimalDepthScale(offset.y);
+        const depthZ = getAnimalDepthZIndex(offset.y);
+        const isBumped = Boolean(bumpedAnimals[animal]);
         const proximity = mouthProximities[animal] ?? 0;
-        const walkStyle =
-          offsetPct !== 0
-            ? ({ '--walk-x': `${offsetPct.toFixed(2)}%` } as CSSProperties)
-            : undefined;
+        const walkStyle = {
+          ...(offset.x !== 0 ? { '--walk-x': `${offset.x.toFixed(2)}%` } : {}),
+          ...(offset.y !== 0 ? { '--walk-y': `${offset.y.toFixed(2)}cqh` } : {}),
+          ...(depthScale !== 1 ? { '--depth-scale': String(depthScale) } : {}),
+          zIndex: depthZ,
+        } as CSSProperties;
         return (
           <div
             key={animal}
@@ -712,11 +782,12 @@ export function PicnicScene({
           >
             <motion.button
               type="button"
-              className={`animal animal-${animal} ${state.selected ? 'ready-to-share' : ''} ${danceWalking && !reduced ? 'animal-dancing' : ''} ${!animalsVisible ? 'animal-parked' : ''}`}
+              className={`animal animal-${animal} ${state.selected ? 'ready-to-share' : ''} ${danceWalking && !reduced ? 'animal-dancing' : ''} ${isBumped && !reduced ? 'animal-bumped' : ''} ${!animalsVisible ? 'animal-parked' : ''}`}
               data-arrival={arrivalState}
               data-daisy={wearingDaisy ? 'true' : 'false'}
               data-standing={isStanding ? 'true' : 'false'}
               data-walking={isWalking ? 'true' : 'false'}
+              data-bumped={isBumped ? 'true' : 'false'}
               aria-label={animalNames[animal]}
               aria-hidden={!animalsVisible || undefined}
               tabIndex={!animalsVisible ? -1 : undefined}
@@ -724,12 +795,20 @@ export function PicnicScene({
                 if (state.phase !== 2 || state.selected || event.button > 0) return;
                 const startX = event.clientX;
                 const startY = event.clientY;
-                const initialOffset = offsetsRef.current[animal] ?? 0;
+                const initialOffset = getAnimalOffset(offsetsRef.current, animal);
                 const sceneRect = sceneRef.current?.getBoundingClientRect();
                 const sceneWidth = sceneRect?.width || window.innerWidth || 1200;
-                const [minOff, maxOff] = ANIMAL_OFFSET_BOUNDS[animal];
-                let gestureMode: 'none' | 'swipe' | 'walk' = 'none';
+                const sceneHeight = sceneRect?.height || window.innerHeight || 520;
+                const colliders = measureColliders();
+                const activeContacts = new Set<Animal>();
+                let gestureMode: 'none' | 'vertical-pending' | 'walk' = 'none';
+                let verticalPendingStart = 0;
+                let verticalHoldTimer = 0;
+                let lastPointerX = startX;
+                let lastPointerY = startY;
                 let lastStepX = startX;
+                let lastStepY = startY;
+                let finished = false;
 
                 const suppressNextClick = () => {
                   suppressAnimalClickRef.current[animal] = true;
@@ -742,55 +821,102 @@ export function PicnicScene({
                   }, 400);
                 };
 
+                const applyWalkStep = (cx: number, cy: number) => {
+                  const deltaXPct = ((cx - startX) / sceneWidth) * 100;
+                  const deltaYPct = ((cy - startY) / sceneHeight) * 100;
+                  const desired: AnimalOffset = {
+                    x: initialOffset.x + deltaXPct,
+                    y: initialOffset.y + deltaYPct,
+                  };
+                  const resolved = resolveAnimalMove(
+                    animal,
+                    desired,
+                    offsetsRef.current,
+                    colliders,
+                  );
+                  offsetsRef.current = { ...offsetsRef.current, [animal]: resolved.offset };
+                  onAnimalOffsetChange?.(animal, resolved.offset);
+
+                  for (const contacted of activeContacts) {
+                    if ((resolved.clearances[contacted] ?? Infinity) >= BUMP_RELEASE_RATIO) {
+                      activeContacts.delete(contacted);
+                    }
+                  }
+                  if (resolved.collidedWith) {
+                    const target = resolved.collidedWith;
+                    const now = Date.now();
+                    if (
+                      !activeContacts.has(target) &&
+                      now - (lastBumpTimeRef.current[target] ?? 0) >= BUMP_COOLDOWN_MS
+                    ) {
+                      activeContacts.add(target);
+                      lastBumpTimeRef.current[target] = now;
+                      triggerBumpVisual(target);
+                      onAnimalBump?.(animal, target);
+                    }
+                  }
+
+                  if (Math.hypot(cx - lastStepX, cy - lastStepY) > 38) {
+                    lastStepX = cx;
+                    lastStepY = cy;
+                    onSfx?.(animal === 'bear' ? 'step' : 'hop');
+                  }
+                };
+
+                const enterWalkMode = (cx: number, cy: number) => {
+                  if (verticalHoldTimer) {
+                    window.clearTimeout(verticalHoldTimer);
+                    verticalHoldTimer = 0;
+                  }
+                  gestureMode = 'walk';
+                  suppressNextClick();
+                  if (arrivalsRef.current[animal] === 'peeking') {
+                    summonAllPeeking(120);
+                  }
+                  if (!standingRef.current[animal]) {
+                    onPostureChange?.(animal, true, 'walk');
+                  }
+                  setWalkingAnimals((prev) => ({ ...prev, [animal]: true }));
+                  applyWalkStep(cx, cy);
+                };
+
                 const updateGesture = (cx: number, cy: number) => {
+                  if (finished) return;
+                  lastPointerX = cx;
+                  lastPointerY = cy;
                   const dx = cx - startX;
                   const dy = cy - startY;
 
                   if (gestureMode === 'none') {
-                    if (Math.abs(dx) > 20 && Math.abs(dx) >= Math.abs(dy) * 0.85) {
-                      gestureMode = 'walk';
-                      suppressNextClick();
-                      if (arrivalsRef.current[animal] === 'peeking') {
-                        summonAllPeeking(120);
-                      }
-                      if (!standingRef.current[animal]) {
-                        onPostureChange?.(animal, true, 'walk');
-                      }
-                      setWalkingAnimals((prev) => ({ ...prev, [animal]: true }));
-                    } else if (dy < -18 && Math.abs(dy) > Math.abs(dx)) {
-                      gestureMode = 'swipe';
-                      suppressNextClick();
-                      if (arrivalsRef.current[animal] === 'peeking') {
-                        summonAnimal(animal, 0, true);
-                      }
-                      if (!standingRef.current[animal]) {
-                        onPostureChange?.(animal, true, 'swipe');
-                      }
-                      puppets[animal]?.play('onJumpJoy');
-                      play(animal);
-                      cleanup();
-                      return;
-                    } else if (dy > 18 && Math.abs(dy) > Math.abs(dx)) {
-                      gestureMode = 'swipe';
-                      suppressNextClick();
-                      if (standingRef.current[animal]) {
-                        onPostureChange?.(animal, false, 'swipe');
-                        puppets[animal]?.play('onWave');
-                        play(animal);
-                      }
-                      cleanup();
+                    if (Math.abs(dx) > 20 && Math.abs(dx) >= Math.abs(dy) * 0.8) {
+                      enterWalkMode(cx, cy);
                       return;
                     }
+                    if (Math.abs(dy) > 18 && Math.abs(dy) > Math.abs(dx)) {
+                      gestureMode = 'vertical-pending';
+                      verticalPendingStart = Date.now();
+                      suppressNextClick();
+                      verticalHoldTimer = window.setTimeout(() => {
+                        verticalHoldTimer = 0;
+                        if (!finished && gestureMode === 'vertical-pending') {
+                          enterWalkMode(lastPointerX, lastPointerY);
+                        }
+                      }, VERTICAL_SWIPE_MAX_MS);
+                      return;
+                    }
+                  } else if (gestureMode === 'vertical-pending') {
+                    if (
+                      Math.abs(dy) > VERTICAL_SWIPE_MAX_PX ||
+                      Math.abs(dx) > 18 ||
+                      Date.now() - verticalPendingStart >= VERTICAL_SWIPE_MAX_MS
+                    ) {
+                      enterWalkMode(cx, cy);
+                    }
+                    return;
                   }
 
                   if (gestureMode === 'walk') {
-                    const deltaPct = (dx / sceneWidth) * 100;
-                    const nextOffset = Math.max(minOff, Math.min(maxOff, initialOffset + deltaPct));
-                    onAnimalOffsetChange?.(animal, nextOffset);
-                    if (Math.abs(cx - lastStepX) > 38) {
-                      lastStepX = cx;
-                      onSfx?.(animal === 'bear' ? 'step' : 'hop');
-                    }
+                    applyWalkStep(cx, cy);
                   }
                 };
 
@@ -810,24 +936,51 @@ export function PicnicScene({
                   updateGesture(touch.clientX, touch.clientY);
                 };
 
-                const cleanup = () => {
+                const finishGesture = (fromRelease: boolean) => {
+                  if (finished) return;
+                  finished = true;
+                  if (verticalHoldTimer) {
+                    window.clearTimeout(verticalHoldTimer);
+                    verticalHoldTimer = 0;
+                  }
+                  if (fromRelease && gestureMode === 'vertical-pending') {
+                    const dy = lastPointerY - startY;
+                    if (dy < -18) {
+                      if (arrivalsRef.current[animal] === 'peeking') {
+                        summonAnimal(animal, 0, true);
+                      }
+                      if (!standingRef.current[animal]) {
+                        onPostureChange?.(animal, true, 'swipe');
+                      }
+                      puppets[animal]?.play('onJumpJoy');
+                      play(animal);
+                    } else if (dy > 18 && standingRef.current[animal]) {
+                      onPostureChange?.(animal, false, 'swipe');
+                      puppets[animal]?.play('onWave');
+                      play(animal);
+                    }
+                  }
                   if (gestureMode === 'walk') {
                     setWalkingAnimals((prev) => ({ ...prev, [animal]: false }));
                   }
                   window.removeEventListener('pointermove', handlePointerMove);
-                  window.removeEventListener('pointerup', cleanup);
-                  window.removeEventListener('pointercancel', cleanup);
+                  window.removeEventListener('pointerup', handlePointerUp);
+                  window.removeEventListener('pointercancel', handleCancel);
                   window.removeEventListener('touchmove', handleTouchMove);
-                  window.removeEventListener('touchend', cleanup);
-                  window.removeEventListener('touchcancel', cleanup);
+                  window.removeEventListener('touchend', handleTouchEnd);
+                  window.removeEventListener('touchcancel', handleCancel);
                 };
 
+                const handlePointerUp = () => finishGesture(true);
+                const handleTouchEnd = () => finishGesture(true);
+                const handleCancel = () => finishGesture(false);
+
                 window.addEventListener('pointermove', handlePointerMove, { passive: true });
-                window.addEventListener('pointerup', cleanup);
-                window.addEventListener('pointercancel', cleanup);
+                window.addEventListener('pointerup', handlePointerUp);
+                window.addEventListener('pointercancel', handleCancel);
                 window.addEventListener('touchmove', handleTouchMove, { passive: false });
-                window.addEventListener('touchend', cleanup);
-                window.addEventListener('touchcancel', cleanup);
+                window.addEventListener('touchend', handleTouchEnd);
+                window.addEventListener('touchcancel', handleCancel);
               }}
               onClick={(event) => {
                 if (suppressAnimalClickRef.current[animal]) {
@@ -919,70 +1072,59 @@ export function PicnicScene({
           const plateLayout = computePlateLayout(
             servings.map((item) => item.food),
             servings,
+            { hideFinished: true },
           );
-          const plateContents = servings.map((item) => foodNames[item.food]);
+          if (plateLayout.length === 0) return null;
+          const plateContents = plateLayout.map((item) => foodNames[item.food]);
           const arrivalState = arrivals[animal];
-          const offsetPct = animalOffsets[animal] ?? 0;
-          const walkStyle =
-            offsetPct !== 0
-              ? ({ '--walk-x': `${offsetPct.toFixed(2)}%` } as CSSProperties)
-              : undefined;
           return (
             <div
               key={`plate-${animal}`}
               className={`animal-slot animal-plate-slot animal-slot-${animal}`}
-              style={walkStyle}
             >
               <span
                 className={`serving-plate ${arrivalState === 'seated' ? 'serving-plate-seated' : 'serving-plate-hidden'}`}
                 role="group"
                 data-animal-plate={animal}
-                aria-label={
-                  plateContents.length
-                    ? `${animalNames[animal]}的餐盘：${plateContents.join('、')}`
-                    : `${animalNames[animal]}的小餐盘`
-                }
+                aria-label={`${animalNames[animal]}的食物：${plateContents.join('、')}`}
               >
                 <ServingArt
                   foods={servings.map((item) => item.food)}
                   servings={servings}
                   pouringWater={Boolean(pouringAnimals[animal])}
+                  hideFinished
                 />
                 {arrivalState === 'seated' &&
-                  plateLayout.map((item) => {
-                    const isFinished =
-                      item.food === 'water' ? item.cupLevel === 'empty' : item.bites === 2;
-                    return (
-                      <button
-                        key={item.food}
-                        type="button"
-                        className={`plate-item-hit ${item.food === 'water' ? 'plate-cup-hit' : 'plate-snack-hit'}`}
-                        data-plate-hit={item.food}
-                        data-bite-stage={item.food !== 'water' ? String(item.bites) : undefined}
-                        data-cup-level={item.food === 'water' ? item.cupLevel : undefined}
-                        style={{
-                          left: `${(item.x / 180) * 100}%`,
-                          top: `${(item.y / 100) * 100}%`,
-                          width: `${(item.width / 180) * 100}%`,
-                          height: `${(item.height / 100) * 100}%`,
-                        }}
-                        aria-label={
-                          item.food === 'water'
-                            ? `让${animalNames[animal]}喝一口水`
-                            : `让${animalNames[animal]}吃一口${foodNames[item.food]}`
+                  plateLayout.map((item) => (
+                    <button
+                      key={item.food}
+                      type="button"
+                      className={`plate-item-hit ${item.food === 'water' ? 'plate-cup-hit' : 'plate-snack-hit'}`}
+                      data-plate-hit={item.food}
+                      data-bite-stage={item.food !== 'water' ? String(item.bites) : undefined}
+                      data-cup-level={item.food === 'water' ? item.cupLevel : undefined}
+                      style={{
+                        left: `${(item.x / 180) * 100}%`,
+                        top: `${(item.y / 100) * 100}%`,
+                        width: `${(item.width / 180) * 100}%`,
+                        height: `${(item.height / 100) * 100}%`,
+                      }}
+                      aria-label={
+                        item.food === 'water'
+                          ? `让${animalNames[animal]}喝一口水`
+                          : `让${animalNames[animal]}吃一口${foodNames[item.food]}`
+                      }
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        if (state.selected) {
+                          onAnimal(animal, 'wave');
+                          return;
                         }
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          if (state.selected) {
-                            onAnimal(animal, 'wave');
-                            return;
-                          }
-                          triggerAnimalVisuals(animal, 'wave', isFinished ? null : item.food);
-                          onPlateSnackTap?.(animal, item.food);
-                        }}
-                      />
-                    );
-                  })}
+                        triggerAnimalVisuals(animal, 'wave', item.food);
+                        onPlateSnackTap?.(animal, item.food);
+                      }}
+                    />
+                  ))}
               </span>
             </div>
           );
@@ -1188,6 +1330,7 @@ export function PicnicScene({
             <>
               <PicnicShelter
                 splashNonce={umbrellaSplash}
+                animalOffsets={animalOffsets}
                 onTap={() => {
                   setUmbrellaSplash((n) => n + 1);
                   onUmbrellaTap?.();

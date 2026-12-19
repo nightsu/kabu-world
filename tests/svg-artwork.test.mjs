@@ -64,6 +64,20 @@ test('blanket colors change vector fill palette for peach, sage, and lavender', 
 });
 
 test('serving plate, owl, weather, journey icons, and animal fallbacks contain zero raster images', () => {
+  const emptyPlate = renderToStaticMarkup(createElement(ServingArt, { foods: [], servings: [] }));
+  assert.equal(emptyPlate, '', 'No empty oval placemat renders before food is shared');
+
+  const finishedPlate = renderToStaticMarkup(
+    createElement(ServingArt, {
+      foods: ['apple', 'water'],
+      servings: [
+        { food: 'apple', bites: 2 },
+        { food: 'water', cupLevel: 'empty' },
+      ],
+    }),
+  );
+  assert.equal(finishedPlate, '', 'Completely eaten snacks and empty cups vanish cleanly');
+
   const plate = renderToStaticMarkup(
     createElement(ServingArt, {
       foods: ['apple', 'water'],
@@ -75,6 +89,11 @@ test('serving plate, owl, weather, journey icons, and animal fallbacks contain z
     }),
   );
   assert.equal(plate.includes('<image'), false);
+  assert.equal(
+    plate.includes('stroke-dasharray="3 3"'),
+    false,
+    'ServingArt renders food directly on the picnic blanket without individual placemats',
+  );
   assert.ok(plate.includes('data-plate-food="apple"'));
   assert.ok(plate.includes('data-bite-stage="1"'));
   assert.ok(plate.includes('data-plate-food="water"'));

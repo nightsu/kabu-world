@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { Animal, PicnicState } from '../game/model';
+import type { AnimalOffsets } from '../game/picnicPhysics';
 import type { PhotoFrameId, PlacedSticker } from '../game/memoryDecor';
 import type { Portraits } from '../components/AnimalPuppet';
 import { MemoryCard } from '../components/MemoryCard';
@@ -52,7 +53,7 @@ export async function exportMemory(
   options?: {
     daisies?: Partial<Record<Animal, boolean>>;
     standingAnimals?: Partial<Record<Animal, boolean>>;
-    animalOffsets?: Partial<Record<Animal, number>>;
+    animalOffsets?: AnimalOffsets;
     frame?: PhotoFrameId;
     stickers?: readonly PlacedSticker[];
     showRainbow?: boolean;

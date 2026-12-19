@@ -214,9 +214,13 @@ try {
     await page.getByRole('button', { name: '看看池塘里的朋友' }).click();
     await page.getByRole('button', { name: '敲敲树洞' }).click();
     await page.getByRole('button', { name: '去野餐' }).click();
-    await page.locator('.serving-plate').first().waitFor();
+    await page.locator('.scene-blanket').waitFor();
     assert.equal(await page.locator('.food-tray').count(), 0, 'Phase 2 hides bottom food tray');
-    assert.equal(await page.locator('.serving-plate').count(), 3, 'Each friend has a small plate');
+    assert.equal(
+      await page.locator('.serving-plate').count(),
+      0,
+      'No empty individual placemats before food is shared',
+    );
     assert.equal(await page.locator('.animal-treat').count(), 0, 'No food count badges');
     const picnicBackBox = await page.getByRole('button', { name: '回去看看' }).boundingBox();
     const picnicNextBox = await page.getByRole('button', { name: '拍张纪念照' }).boundingBox();
@@ -468,21 +472,20 @@ try {
     await rabbitCup.click();
     assert.equal(await rabbitCup.getAttribute('data-cup-level'), 'half');
     await rabbitCup.click();
-    assert.equal(await rabbitCup.getAttribute('data-cup-level'), 'empty');
-    await rabbitCup.click();
     assert.equal(
-      await rabbitCup.getAttribute('data-cup-level'),
-      'empty',
-      'Tapping an empty cup stays empty and invites refilling from the basket',
+      await rabbitCup.count(),
+      0,
+      'Drinking the last sip finishes and clears the water cup from the blanket',
     );
     assert.match(await status.textContent(), /野餐篮/);
     // Refilling water restores cup back to full!
     await page.getByRole('button', { name: '打开野餐篮' }).click();
     await page.getByRole('button', { name: '选择水壶' }).click();
     await page.getByRole('button', { name: '小兔', exact: true }).click();
+    await rabbitCup.waitFor();
     assert.equal(await rabbitCup.getAttribute('data-cup-level'), 'full');
 
-    // Interactive multi-bite snack nibbling on Bear's plate (0 -> 1 -> 2)
+    // Interactive multi-bite snack nibbling on Bear's blanket spot (0 -> 1 -> finished & hidden)
     const bearAppleHit = page.getByRole('button', { name: '让小熊吃一口苹果', exact: true });
     await bearAppleHit.waitFor();
     assert.equal(
@@ -494,13 +497,17 @@ try {
     await bearAppleHit.click();
     assert.equal(await bearAppleHit.getAttribute('data-bite-stage'), '1');
     await bearAppleHit.click();
-    assert.equal(await bearAppleHit.getAttribute('data-bite-stage'), '2');
-    await bearAppleHit.click();
     assert.equal(
-      await bearAppleHit.getAttribute('data-bite-stage'),
-      '2',
-      'Tapping finished crumbs stays at stage 2 until refilled from the basket',
+      await bearAppleHit.count(),
+      0,
+      'Finishing the last bite clears the eaten apple cleanly from the blanket',
     );
+    // Serving apple to Bear again places a fresh apple directly on the blanket
+    await page.getByRole('button', { name: '打开野餐篮' }).click();
+    await page.getByRole('button', { name: '选择苹果' }).click();
+    await page.getByRole('button', { name: '小熊', exact: true }).click();
+    await bearAppleHit.waitFor();
+    assert.equal(await bearAppleHit.getAttribute('data-bite-stage'), '0');
 
     // All packed foods (apple, bread, water) have now been shared at least once, and basket stays full for repeatable play!
     await page.getByRole('button', { name: '打开野餐篮' }).click();
@@ -791,7 +798,12 @@ try {
   await meal.getByRole('button', { name: '出发去森林', exact: true }).click();
   await meal.getByRole('button', { name: '敲敲树洞', exact: true }).click();
   await meal.getByRole('button', { name: '去野餐', exact: true }).click();
-  await meal.locator('.serving-plate').first().waitFor();
+  await meal.locator('.scene-blanket').waitFor();
+  assert.equal(
+    await meal.locator('.serving-plate').count(),
+    0,
+    'No individual placemats appear before food is shared',
+  );
   await meal.getByRole('button', { name: '打开野餐篮', exact: true }).click();
   await meal.locator('dialog.basket-dialog[open]').waitFor();
   await meal.waitForFunction(() => {
@@ -868,7 +880,7 @@ try {
   await landscape.getByRole('button', { name: '看看池塘里的朋友' }).tap();
   await landscape.getByRole('button', { name: '敲敲树洞' }).tap();
   await landscape.getByRole('button', { name: '去野餐' }).tap();
-  await landscape.locator('.serving-plate').first().waitFor();
+  await landscape.locator('.scene-blanket').waitFor();
   assert.equal(
     await landscape.locator('.food-tray').count(),
     0,
@@ -1054,6 +1066,63 @@ try {
   assert.ok(
     afterWalkBox.x - beforeWalkBox.x > 35,
     'Horizontal walk shifts Rabbit smoothly across the meadow',
+  );
+  // Verify Bear's served strawberry stays fixed on the picnic blanket and does NOT slide with Bear
+  const bearPlateBeforeWalk = await live.locator('[data-animal-plate="bear"]').boundingBox();
+  const bearForWalk = await live.locator('.animal-bear').boundingBox();
+  await live.mouse.move(
+    bearForWalk.x + bearForWalk.width * 0.5,
+    bearForWalk.y + bearForWalk.height * 0.55,
+  );
+  await live.mouse.down();
+  await live.mouse.move(
+    bearForWalk.x + bearForWalk.width * 0.5 - 45,
+    bearForWalk.y + bearForWalk.height * 0.55,
+    { steps: 6 },
+  );
+  await live.mouse.up();
+  const bearPlateAfterWalk = await live.locator('[data-animal-plate="bear"]').boundingBox();
+  assert.ok(
+    Math.abs(bearPlateAfterWalk.x - bearPlateBeforeWalk.x) < 2,
+    'Served food stays anchored on the picnic blanket when an animal walks',
+  );
+
+  // Drag Rabbit further right into Bear to trigger soft collision and playful bump dialogue!
+  const rabbitBeforeBump = await live.locator('.animal-rabbit').boundingBox();
+  await live.mouse.move(
+    rabbitBeforeBump.x + rabbitBeforeBump.width * 0.5,
+    rabbitBeforeBump.y + rabbitBeforeBump.height * 0.55,
+  );
+  await live.mouse.down();
+  await live.mouse.move(
+    rabbitBeforeBump.x + rabbitBeforeBump.width * 0.5 + 160,
+    rabbitBeforeBump.y + rabbitBeforeBump.height * 0.55,
+    { steps: 10 },
+  );
+  await live.mouse.up();
+  assert.match(
+    await live.locator('[data-stage-status]').textContent(),
+    /碰到|借过|肚子/,
+    'Walking into a friend triggers playful bump dialogue from the bumped friend',
+  );
+
+  // Verify sustained vertical drag moves Rabbit smoothly along Y (2.5D meadow depth)
+  const rabbitBeforeVert = await live.locator('.animal-rabbit').boundingBox();
+  await live.mouse.move(
+    rabbitBeforeVert.x + rabbitBeforeVert.width * 0.5,
+    rabbitBeforeVert.y + rabbitBeforeVert.height * 0.55,
+  );
+  await live.mouse.down();
+  await live.mouse.move(
+    rabbitBeforeVert.x + rabbitBeforeVert.width * 0.5,
+    rabbitBeforeVert.y + rabbitBeforeVert.height * 0.55 - 82,
+    { steps: 10 },
+  );
+  await live.mouse.up();
+  const rabbitAfterVert = await live.locator('.animal-rabbit').boundingBox();
+  assert.ok(
+    rabbitBeforeVert.y - rabbitAfterVert.y > 18,
+    'Sustained vertical drag walks Rabbit smoothly back across the meadow',
   );
   await live.screenshot({ path: join(output, 'standing-live-1280.png') });
 

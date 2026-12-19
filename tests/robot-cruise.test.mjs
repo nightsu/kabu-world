@@ -65,10 +65,13 @@ describe('eye-level 2.5D robot cruise engine', () => {
     arena = spawnObstacleAhead(arena, 'kid');
 
     const seen = [];
+    let detourEvt = null;
     for (let i = 0; i < 160; i++) {
       const step = stepArena(arena, 0.05);
       arena = step.arena;
       seen.push(...step.events.map((e) => e.type));
+      const foundDetour = step.events.find((e) => e.type === 'detour');
+      if (foundDetour) detourEvt = foundDetour;
       expect(arena.robot.x).toBeGreaterThanOrEqual(FLOOR_BOUNDS.minX);
       expect(arena.robot.x).toBeLessThanOrEqual(FLOOR_BOUNDS.maxX);
       expect(arena.robot.y).toBeGreaterThanOrEqual(FLOOR_BOUNDS.minY);
@@ -78,6 +81,7 @@ describe('eye-level 2.5D robot cruise engine', () => {
     expect(seen).toContain('warning');
     expect(seen).toContain('brake');
     expect(seen).toContain('detour');
+    expect(detourEvt?.kind).toBe('kid');
     expect(Math.abs(arena.robot.y - startY)).toBeGreaterThan(15);
   });
 

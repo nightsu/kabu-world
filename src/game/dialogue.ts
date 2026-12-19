@@ -68,6 +68,12 @@ const SPECIAL_POOL: Record<Animal, string[]> = {
   squirrel: ['special-squirrel', 'special-squirrel-2', 'special-squirrel-3'],
 };
 
+const BUMP_POOL: Record<Animal, string[]> = {
+  rabbit: ['bump-rabbit-1', 'bump-rabbit-2'],
+  bear: ['bump-bear-1', 'bump-bear-2'],
+  squirrel: ['bump-squirrel-1', 'bump-squirrel-2'],
+};
+
 export interface DialogueTracker {
   /** Tracks sequential/shuffled rotation per bucket so the 1st click is deterministic and consecutive clicks never repeat. */
   pick(bucket: string, ids: readonly string[]): string;
@@ -196,6 +202,10 @@ export function pickPostureVoice(animal: Animal, standing: boolean): VoiceChoice
   return entry(standing ? `stand-${animal}` : `sit-${animal}`, standing ? 'sparkle' : undefined);
 }
 
+export function pickBumpVoice(bumpedAnimal: Animal, tracker: DialogueTracker): VoiceChoice {
+  return entry(tracker.pick(`bump:${bumpedAnimal}`, BUMP_POOL[bumpedAnimal]), 'sparkle');
+}
+
 export function pickDiscoveryReaction(item: Discovery, phase: PicnicState['phase']): VoiceChoice {
   if (phase === 2) {
     return entry(`picnic-${item}`);
@@ -210,7 +220,7 @@ export const PHASE_PRELOAD_IDS: Record<number, string[]> = {
   1: lines.filter((l) => /^(chapter-1|discover-|weather-)/.test(l.id)).map((l) => l.id),
   2: lines
     .filter((l) =>
-      /^(chapter-2|chapter-3|invite-|pat-|belly-|tickle-|special-|favorite-|share-|after-eat-|all-served-|stand-|sit-|rain-|umbrella-|picnic-|basket-|select-|choose-|weather-|photo-count-|photo-cheese)/.test(
+      /^(chapter-2|chapter-3|invite-|pat-|belly-|tickle-|special-|bump-|favorite-|share-|after-eat-|all-served-|stand-|sit-|rain-|umbrella-|picnic-|basket-|select-|choose-|weather-|photo-count-|photo-cheese)/.test(
         l.id,
       ),
     )

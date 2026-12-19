@@ -9,6 +9,12 @@ import {
   type PicnicState,
 } from '../game/model';
 import {
+  getAnimalDepthScale,
+  getAnimalOffset,
+  sortAnimalsByDepth,
+  type AnimalOffsets,
+} from '../game/picnicPhysics';
+import {
   initRiveRuntime,
   loadRiveBuffer,
   preloadRiveAssets,
@@ -137,7 +143,7 @@ function PicnicStageCanvas({
   buffer: ArrayBuffer;
   state: PicnicState;
   daisy: boolean;
-  animalOffsets?: Partial<Record<Animal, number>>;
+  animalOffsets?: AnimalOffsets;
   paused: boolean;
   reducedMotion: boolean;
   puppets: Puppets;
@@ -307,18 +313,31 @@ function PicnicStageCanvas({
                 ? computeCoverRect(hostRect.width, hostRect.height, 1200, 520).scale
                 : 1;
             const hostWidth = hostRect && hostRect.width > 0 ? hostRect.width : 1200;
+            const hostHeight = hostRect && hostRect.height > 0 ? hostRect.height : 520;
             const slots: Record<Animal, { x: number; y: number; w: number; h: number }> = {
               rabbit: { x: 325, y: 146, w: 235, h: 235 },
               bear: { x: 483, y: 146, w: 235, h: 235 },
               squirrel: { x: 641, y: 146, w: 235, h: 235 },
             };
-            for (const animal of ANIMALS) {
+            for (const animal of sortAnimalsByDepth(animalOffsets)) {
               const puppetCanvas = puppets[animal]?.captureCenteredCanvas?.();
               if (puppetCanvas) {
                 const slot = slots[animal];
-                const offsetPx = (((animalOffsets[animal] ?? 0) / 100) * hostWidth) / coverScale;
-                const drawX = Math.max(120, Math.min(845, slot.x + offsetPx));
-                ctx.drawImage(puppetCanvas, drawX, slot.y, slot.w, slot.h);
+                const off = getAnimalOffset(animalOffsets, animal);
+                const scale = getAnimalDepthScale(off.y);
+                const offsetXPx = ((off.x / 100) * hostWidth) / coverScale;
+                const offsetYPx = ((off.y / 100) * hostHeight) / coverScale;
+                const drawW = slot.w * scale;
+                const drawH = slot.h * scale;
+                const drawX = Math.max(
+                  120,
+                  Math.min(1080 - drawW, slot.x + offsetXPx - (drawW - slot.w) * 0.5),
+                );
+                const drawY = Math.max(
+                  96,
+                  Math.min(505 - drawH, slot.y + offsetYPx - (drawH - slot.h) * 0.9),
+                );
+                ctx.drawImage(puppetCanvas, drawX, drawY, drawW, drawH);
               }
             }
             // Draw the foreground umbrella canopy AFTER the animals so tall ears tuck
@@ -403,7 +422,7 @@ export function PicnicStageRive({
 }: {
   state: PicnicState;
   daisy?: boolean;
-  animalOffsets?: Partial<Record<Animal, number>>;
+  animalOffsets?: AnimalOffsets;
   paused?: boolean;
   reducedMotion?: boolean;
   puppets: Puppets;

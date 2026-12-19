@@ -16,11 +16,13 @@ import {
   PHASE_PRELOAD_IDS,
   pickAfterEatVoice,
   pickAnimalReaction,
+  pickBumpVoice,
   pickDiscoveryReaction,
   pickFeedVoice,
   pickPostureVoice,
   type VoiceChoice,
 } from '../../game/dialogue';
+import type { AnimalOffset, AnimalOffsets } from '../../game/picnicPhysics';
 import { usePicnic } from '../../hooks/usePicnic';
 import type { AudioController } from '../../hooks/useAudio';
 import { AppHeader } from '../../components/AppHeader';
@@ -84,7 +86,7 @@ export default function PicnicWorld({
   const [reactions, setReactions] = useState<Partial<Record<Animal, AnimalReaction>>>({});
   const [daisies, setDaisies] = useState<Partial<Record<Animal, boolean>>>({});
   const [standingAnimals, setStandingAnimals] = useState<Partial<Record<Animal, boolean>>>({});
-  const [animalOffsets, setAnimalOffsets] = useState<Partial<Record<Animal, number>>>({});
+  const [animalOffsets, setAnimalOffsets] = useState<AnimalOffsets>({});
   const [mouthProximities, setMouthProximities] = useState<Partial<Record<Animal, number>>>({});
   const [pouringAnimals, setPouringAnimals] = useState<Partial<Record<Animal, boolean>>>({});
   const pourTimersRef = useRef<Partial<Record<Animal, number>>>({});
@@ -343,7 +345,14 @@ export default function PicnicWorld({
       }
       dispatch({ type: 'NIBBLE', animal, food });
       audio.playSfx(food === 'water' ? 'drink' : 'eat');
-      sayChoice(pickFeedVoice(animal, food), animal);
+      const willFinish =
+        food === 'water' ? currentItem.cupLevel === 'half' : (currentItem.bites ?? 0) >= 1;
+      if (willFinish) {
+        setBasketPulseNonce((n) => n + 1);
+        sayChoice(pickAfterEatVoice(animal), animal);
+      } else {
+        sayChoice(pickFeedVoice(animal, food), animal);
+      }
     },
     [audio, dispatch, state.phase, state.served],
   );
@@ -369,9 +378,19 @@ export default function PicnicWorld({
     [audio, state.phase, state.weather],
   );
 
-  const handleAnimalOffsetChange = useCallback((animal: Animal, offsetPct: number) => {
-    setAnimalOffsets((prev) => ({ ...prev, [animal]: offsetPct }));
+  const handleAnimalOffsetChange = useCallback((animal: Animal, offset: AnimalOffset) => {
+    setAnimalOffsets((prev) => ({ ...prev, [animal]: offset }));
   }, []);
+
+  const handleAnimalBump = useCallback(
+    (_mover: Animal, bumped: Animal) => {
+      warmPhaseAudio(2);
+      audio.playSfx(bumped === 'bear' ? 'boop' : 'giggle');
+      const choice = pickBumpVoice(bumped, trackerRef.current);
+      sayChoice(choice, bumped);
+    },
+    [audio, state.phase, state.weather],
+  );
 
   function onAnimal(animal: Animal, zone: TouchZone) {
     warmPhaseAudio(state.phase);
@@ -1085,6 +1104,7 @@ export default function PicnicWorld({
             onAnimal={onAnimal}
             onPostureChange={handlePostureChange}
             onAnimalOffsetChange={handleAnimalOffsetChange}
+            onAnimalBump={handleAnimalBump}
             onDiscover={onDiscover}
             onBasketTap={onBasketTap}
             onFood={onFood}

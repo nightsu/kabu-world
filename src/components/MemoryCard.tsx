@@ -2,13 +2,19 @@ import { Landscape } from './Landscape';
 import { AnimalArt, BlanketArt, ButterflyArt, FrogArt, OwlArt, UmbrellaArt } from './Illustrations';
 import { ANIMALS, favorites, type Animal, type PicnicState } from '../game/model';
 import {
+  getAnimalDepthScale,
+  getAnimalOffset,
+  sortAnimalsByDepth,
+  type AnimalOffsets,
+} from '../game/picnicPhysics';
+import {
   getPhotoFrameStyle,
   type PhotoFrameId,
   type PlacedSticker,
   type StickerKind,
 } from '../game/memoryDecor';
 import { WeatherArt } from './SvgArtwork';
-import { ServingArt } from './ServingArt';
+import { computePlateLayout, ServingArt } from './ServingArt';
 import { SkyRainbow } from './SkyRainbow';
 
 import type { Portraits } from './AnimalPuppet';
@@ -134,7 +140,7 @@ export function MemoryCard({
   portraits?: Portraits;
   daisies?: Partial<Record<Animal, boolean>>;
   standingAnimals?: Partial<Record<Animal, boolean>>;
-  animalOffsets?: Partial<Record<Animal, number>>;
+  animalOffsets?: AnimalOffsets;
   stagePhoto?: string;
   frame?: PhotoFrameId;
   stickers?: readonly PlacedSticker[];
@@ -226,16 +232,29 @@ export function MemoryCard({
               </>
             )}
             <BlanketArt color={state.blanket} x={280} y={300} width={650} height={190} />
-            {ANIMALS.map((animal, i) => {
-              const offsetPx = ((animalOffsets[animal] ?? 0) / 100) * 1200;
-              const clampedX = Math.max(160, Math.min(885, 365 + i * 158 + offsetPx));
+            {sortAnimalsByDepth(animalOffsets).map((animal) => {
+              const i = ANIMALS.indexOf(animal);
+              const off = getAnimalOffset(animalOffsets, animal);
+              const scale = getAnimalDepthScale(off.y);
+              const drawW = 155 * scale;
+              const drawH = 224 * scale;
+              const offsetXPx = (off.x / 100) * 1200;
+              const offsetYPx = (off.y / 100) * 520;
+              const clampedX = Math.max(
+                140,
+                Math.min(1060 - drawW, 365 + i * 158 + offsetXPx - (drawW - 155) * 0.5),
+              );
+              const clampedY = Math.max(
+                115,
+                Math.min(485 - drawH, 170 + offsetYPx - (drawH - 224) * 0.9),
+              );
               return portraits[animal] ? (
                 <svg
                   key={animal}
                   x={clampedX}
-                  y={170}
-                  width={155}
-                  height={224}
+                  y={clampedY}
+                  width={drawW}
+                  height={drawH}
                   viewBox="0 0 160 200"
                   overflow={animal === 'squirrel' ? 'visible' : undefined}
                 >
@@ -249,9 +268,9 @@ export function MemoryCard({
                   daisy={Boolean(daisies[animal])}
                   standing={Boolean(standingAnimals[animal])}
                   x={clampedX}
-                  y={170}
-                  width={155}
-                  height={224}
+                  y={clampedY}
+                  width={drawW}
+                  height={drawH}
                 />
               );
             })}
@@ -275,14 +294,20 @@ export function MemoryCard({
         </svg>
         {ANIMALS.map((animal, i) => {
           const animalServings = state.served.filter((item) => item.animal === animal);
-          const offsetPx = ((animalOffsets[animal] ?? 0) / 100) * 1200;
-          const clampedPlateX = Math.max(165, Math.min(890, 370 + i * 158 + offsetPx));
+          const visibleLayout = computePlateLayout(
+            animalServings.map((item) => item.food),
+            animalServings,
+            { hideFinished: true },
+          );
+          if (visibleLayout.length === 0) return null;
+          const plateX = 370 + i * 158;
           return (
             <g key={animal} data-memory-plate={animal}>
               <ServingArt
                 foods={animalServings.map((item) => item.food)}
                 servings={animalServings}
-                x={clampedPlateX}
+                hideFinished
+                x={plateX}
                 y={358}
                 width={150}
                 height={84}

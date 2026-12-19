@@ -1277,6 +1277,59 @@
   aspect-ratio: 156 / 196;
 }
 
+.arena-kid-bubble {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 50%;
+  translate: -50% 0;
+  width: 44px;
+  height: 38px;
+  padding: 4px 6px;
+  border-radius: 18px 18px 18px 6px;
+  background: #fff9e8f5;
+  border: 2px solid #e6a95b;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 5px 12px #3c2c1a24;
+  pointer-events: none;
+  z-index: 12;
+  animation: kid-tease-pop 0.36s cubic-bezier(0.22, 1.35, 0.36, 1) both;
+}
+
+.arena-kid-bubble svg {
+  width: 100%;
+  height: 100%;
+}
+
+.arena-obstacle-kid.is-teasing > .robot-rive-host,
+.arena-obstacle-kid.is-teasing > svg {
+  animation: kid-tease-hop 0.55s ease-in-out 2;
+}
+
+@keyframes kid-tease-pop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.65);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes kid-tease-hop {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  45% {
+    transform: translateY(-6px) rotate(-3deg);
+  }
+  75% {
+    transform: translateY(-2px) rotate(3deg);
+  }
+}
+
 /* Fit the square 512x512 Kid Rive artboard cleanly to the 156:196 kid button footprint
    (KidScaleGroup is scaled 2.45x inside 512x512 -> 382.2x480.2, so 100% height matches 125.64% width). */
 .home-robot-follower > .robot-rive-host,
@@ -1734,6 +1787,9 @@
   .atrium-elevator-hotspot.is-inviting .atrium-elevator-cue,
   .arena-kid-follower.walking,
   .arena-kid-follower.peeking,
+  .arena-kid-bubble,
+  .arena-obstacle-kid.is-teasing > .robot-rive-host,
+  .arena-obstacle-kid.is-teasing > svg,
   .dust-sweep-sparkles i,
   .shop-mess-puff {
     animation: none !important;

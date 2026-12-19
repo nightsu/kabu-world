@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
 import { ANIMALS } from '../game/model';
+import type { AnimalOffsets } from '../game/picnicPhysics';
 import { UmbrellaArt } from './SvgArtwork';
 
 const headProfiles = {
@@ -10,9 +11,11 @@ const headProfiles = {
 
 export function PicnicShelter({
   splashNonce = 0,
+  animalOffsets,
   onTap,
 }: {
   splashNonce?: number;
+  animalOffsets?: AnimalOffsets;
   onTap?: () => void;
 }) {
   const anchor = useRef<HTMLSpanElement>(null);
@@ -67,7 +70,7 @@ export function PicnicShelter({
     observer.observe(scene);
     for (const { element } of animals) observer.observe(element);
     return () => observer.disconnect();
-  }, []);
+  }, [animalOffsets]);
   return (
     <span ref={anchor} className="shelter-anchor" aria-hidden={!onTap}>
       <UmbrellaArt layer="pole" className="umbrella umbrella-pole" />
