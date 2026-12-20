@@ -62,7 +62,8 @@
   height: 100dvh;
   display: flex;
   flex-direction: column;
-  overflow-y: auto;
+  overflow: hidden;
+  touch-action: none;
   background: linear-gradient(180deg, #e7f4f8 0%, #f5f6ec 56%, #dce9d5 100%);
 }
 
@@ -1275,6 +1276,8 @@
 .arena-obstacle-kid {
   width: clamp(108px, 13.8vw, 160px);
   aspect-ratio: 156 / 196;
+  touch-action: none;
+  -webkit-touch-callout: none;
 }
 
 .arena-kid-bubble {
@@ -1553,6 +1556,15 @@
 
 /* Responsive adjustments */
 @media (max-width: 760px) {
+  .home-world-shell {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+  }
+  .home-world-shell button,
+  .home-world-shell a {
+    touch-action: manipulation;
+  }
   .home-main {
     min-height: 500px;
     padding: calc(58px + env(safe-area-inset-top)) 14px 8px;

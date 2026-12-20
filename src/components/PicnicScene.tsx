@@ -1012,14 +1012,11 @@ export function PicnicScene({
                 };
 
                 const handleTouchMove = (touchEvent: TouchEvent) => {
-                  const touch = touchEvent.touches[0];
-                  if (!touch) return;
-                  if (
-                    Math.hypot(touch.clientX - startX, touch.clientY - startY) > 10 &&
-                    touchEvent.cancelable
-                  ) {
+                  if (touchEvent.cancelable) {
                     touchEvent.preventDefault();
                   }
+                  const touch = touchEvent.touches[0];
+                  if (!touch) return;
                   updateGesture(touch.clientX, touch.clientY);
                 };
 

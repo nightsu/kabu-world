@@ -22,7 +22,7 @@ button {
   font: inherit;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  touch-action: manipulation;
+  touch-action: none;
   color: inherit;
 }
 button,
@@ -495,7 +495,7 @@ h1:focus {
   height: 56px;
   background: none;
   pointer-events: auto;
-  touch-action: manipulation;
+  touch-action: none;
 }
 .companion > span:first-child {
   display: block;

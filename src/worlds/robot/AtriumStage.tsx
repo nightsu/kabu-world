@@ -435,11 +435,11 @@ export function AtriumStage({
     };
 
     const handleTouchMove = (touchEvt: TouchEvent) => {
-      const touch = touchEvt.touches[0];
-      if (!touch) return;
-      if (Math.hypot(touch.clientX - startX, touch.clientY - startY) > 10 && touchEvt.cancelable) {
+      if (touchEvt.cancelable) {
         touchEvt.preventDefault();
       }
+      const touch = touchEvt.touches[0];
+      if (!touch) return;
       updateMove(touch.clientX, touch.clientY);
     };
 

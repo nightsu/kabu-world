@@ -9,6 +9,7 @@ body {
   height: 100%;
   overflow: hidden;
   overscroll-behavior: none;
+  touch-action: none;
 }
 body {
   background-color: #f5f4ed;
@@ -438,7 +439,7 @@ body.food-dragging {
   border-radius: 50%;
   background: transparent;
   pointer-events: auto;
-  touch-action: manipulation;
+  touch-action: none;
   transition: transform 0.16s ease;
 }
 .plate-item-hit:hover {
@@ -1610,6 +1611,7 @@ body.food-dragging {
   padding: 0;
   position: relative;
   overflow: hidden;
+  touch-action: none;
 }
 .site-header {
   position: fixed;
@@ -1677,6 +1679,7 @@ main {
   display: block;
   height: 100dvh;
   padding: 0;
+  touch-action: none;
 }
 .play-stage .picnic-scene {
   position: absolute;
@@ -3385,7 +3388,7 @@ dialog.basket-dialog[open] {
   background: transparent;
   cursor: pointer;
   z-index: 1;
-  touch-action: manipulation;
+  touch-action: none;
   -webkit-tap-highlight-color: transparent;
 }
 .animal-sit-zone::before {

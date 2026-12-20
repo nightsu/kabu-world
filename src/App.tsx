@@ -69,6 +69,29 @@ export default function App() {
     };
   }, []);
 
+  // Prevent accidental swipe-down gestures on iPad Safari from triggering WebKit's
+  // vertical-pan exit-fullscreen gesture during taps and drags across the fixed stage.
+  useEffect(() => {
+    const preventStageOverscroll = (event: TouchEvent) => {
+      if (!event.cancelable) return;
+      const doc = document as FullscreenDoc;
+      const isFullscreen = Boolean(doc.fullscreenElement || doc.webkitFullscreenElement);
+      const target = event.target instanceof Element ? event.target : null;
+      const scrollable = target?.closest<HTMLElement>('.home-world-shell');
+      if (scrollable) {
+        const canScrollVertically = scrollable.scrollHeight > scrollable.clientHeight + 1;
+        if (canScrollVertically && !isFullscreen) {
+          return;
+        }
+      }
+      event.preventDefault();
+    };
+    document.addEventListener('touchmove', preventStageOverscroll, { passive: false });
+    return () => {
+      document.removeEventListener('touchmove', preventStageOverscroll);
+    };
+  }, []);
+
   const toggleFullscreen = useCallback(async () => {
     const doc = document as FullscreenDoc;
     const root = document.documentElement as FullscreenEl;
