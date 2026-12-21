@@ -1,20 +1,12 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import type { WorldId } from './components/AppHeader';
 import { useAudio } from './hooks/useAudio';
+import { isDocumentFullscreen, type FullscreenDoc, type FullscreenEl } from './lib/fullscreenGuard';
 import { HomeWorld } from './worlds/home/HomeWorld';
 import { preloadRobotRiveAssets } from './worlds/robot/RobotRiveActor';
 
 const PicnicWorld = lazy(() => import('./worlds/picnic/PicnicWorld'));
 const RobotWorld = lazy(() => import('./worlds/robot/RobotWorld'));
-
-type FullscreenDoc = Document & {
-  webkitFullscreenEnabled?: boolean;
-  webkitFullscreenElement?: Element | null;
-  webkitExitFullscreen?: () => Promise<void> | void;
-};
-type FullscreenEl = HTMLElement & {
-  webkitRequestFullscreen?: () => Promise<void> | void;
-};
 
 function parseWorldHash(hash: string): WorldId {
   const normalized = hash.replace(/^#\/?/, '').trim().toLowerCase();
@@ -59,7 +51,7 @@ export default function App() {
     const supported = Boolean(doc.fullscreenEnabled || doc.webkitFullscreenEnabled) && !standalone;
     setCanFullscreen(supported);
     if (!supported) return;
-    const sync = () => setFullscreen(Boolean(doc.fullscreenElement || doc.webkitFullscreenElement));
+    const sync = () => setFullscreen(isDocumentFullscreen(doc));
     sync();
     document.addEventListener('fullscreenchange', sync);
     document.addEventListener('webkitfullscreenchange', sync);
@@ -69,34 +61,11 @@ export default function App() {
     };
   }, []);
 
-  // Prevent accidental swipe-down gestures on iPad Safari from triggering WebKit's
-  // vertical-pan exit-fullscreen gesture during taps and drags across the fixed stage.
-  useEffect(() => {
-    const preventStageOverscroll = (event: TouchEvent) => {
-      if (!event.cancelable) return;
-      const doc = document as FullscreenDoc;
-      const isFullscreen = Boolean(doc.fullscreenElement || doc.webkitFullscreenElement);
-      const target = event.target instanceof Element ? event.target : null;
-      const scrollable = target?.closest<HTMLElement>('.home-world-shell');
-      if (scrollable) {
-        const canScrollVertically = scrollable.scrollHeight > scrollable.clientHeight + 1;
-        if (canScrollVertically && !isFullscreen) {
-          return;
-        }
-      }
-      event.preventDefault();
-    };
-    document.addEventListener('touchmove', preventStageOverscroll, { passive: false });
-    return () => {
-      document.removeEventListener('touchmove', preventStageOverscroll);
-    };
-  }, []);
-
   const toggleFullscreen = useCallback(async () => {
     const doc = document as FullscreenDoc;
     const root = document.documentElement as FullscreenEl;
     try {
-      if (doc.fullscreenElement || doc.webkitFullscreenElement) {
+      if (isDocumentFullscreen(doc)) {
         await (doc.exitFullscreen?.() ?? doc.webkitExitFullscreen?.());
       } else {
         await (root.requestFullscreen?.() ?? root.webkitRequestFullscreen?.());

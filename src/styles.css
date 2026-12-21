@@ -13,6 +13,15 @@
 }
 * {
   box-sizing: border-box;
+  /* Global baseline: `touch-action` does NOT inherit in CSS, so every future page,
+     stage, SVG, Rive canvas, dialog, and control defaults to `none` to prevent iPad
+     Safari's vertical-pan gesture from exiting Fullscreen API mode on downward drags. */
+  touch-action: none;
+}
+html:fullscreen *,
+html:-webkit-full-screen *,
+html[data-fullscreen='true'] * {
+  touch-action: none !important;
 }
 body {
   margin: 0;

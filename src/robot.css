@@ -1556,14 +1556,13 @@
 
 /* Responsive adjustments */
 @media (max-width: 760px) {
-  .home-world-shell {
-    overflow-y: auto;
-    overscroll-behavior: contain;
+  html:not([data-fullscreen='true']) [data-allow-scroll],
+  html:not([data-fullscreen='true']) [data-allow-scroll] * {
     touch-action: pan-y;
   }
-  .home-world-shell button,
-  .home-world-shell a {
-    touch-action: manipulation;
+  html:not([data-fullscreen='true']) [data-allow-scroll] {
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
   .home-main {
     min-height: 500px;

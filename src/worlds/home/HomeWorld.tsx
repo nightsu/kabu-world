@@ -148,7 +148,7 @@ export function HomeWorld({
   }
 
   return (
-    <div className="app-shell home-world-shell">
+    <div className="app-shell home-world-shell" data-allow-scroll>
       <AppHeader
         world="home"
         soundEnabled={audio.enabled}
