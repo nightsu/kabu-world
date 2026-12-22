@@ -267,18 +267,18 @@ export class PianoEngine {
       if (timbre === 'piano') {
         const body = ctx.createBiquadFilter();
         body.type = 'peaking';
-        body.frequency.value = 260;
-        body.Q.value = 0.9;
-        body.gain.value = 1.0;
+        body.frequency.value = 240;
+        body.Q.value = 0.85;
+        body.gain.value = 1.6;
 
-        const silk = ctx.createBiquadFilter();
-        silk.type = 'highshelf';
-        silk.frequency.value = 4200;
-        silk.gain.value = 0.9;
+        const soften = ctx.createBiquadFilter();
+        soften.type = 'highshelf';
+        soften.frequency.value = 3400;
+        soften.gain.value = -1.2;
 
-        body.connect(silk);
-        silk.connect(destination);
-        return { input: body, nodes: [body, silk] };
+        body.connect(soften);
+        soften.connect(destination);
+        return { input: body, nodes: [body, soften] };
       }
 
       if (timbre === 'guitar') {

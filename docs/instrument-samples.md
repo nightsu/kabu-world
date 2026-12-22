@@ -5,9 +5,9 @@
 ## Grand Piano（大钢琴）
 
 - **路径**：`src/assets/piano/{C3,Ds3,Fs3,A3,C4,Ds4,Fs4,A4,C5}.mp3`（9 组小三度立体声锚点）
-- **来源**：[Salamander Grand Piano V2/V3](https://github.com/Tonejs/audio/tree/master/salamander)（Yamaha C5 三角钢琴，双 AKG C414 AB 立体声录音），由 **Alexander Holm** 录制，经 [Tone.js Audio](https://tonejs.github.io/audio/) 托管分发
+- **来源**：[MusyngKite Soundfont (`acoustic_grand_piano`)](https://github.com/gleitz/midi-js-soundfonts/tree/gh-pages/MusyngKite/acoustic_grand_piano-mp3)，源自 **Musyng Kite** 开放 SoundFont，经 [gleitz/midi-js-soundfonts](https://github.com/gleitz/midi-js-soundfonts) 预渲染分发
 - **许可证**：[CC-BY 3.0](https://creativecommons.org/licenses/by/3.0/)
-- **处理**：保留真实双麦 AB 立体声场（`stereotools slev=0.78` 适度平衡声场宽度）、3.8s 自然延音与平滑淡出、-2.5 dBFS 峰值对齐，编码为 44.1 kHz 立体声 VBR MP3（`libmp3lame -q:a 4`）
+- **处理**：去除前导静音、3.05s 自然延音与平滑 `qsin` 尾音淡出、230 Hz 琴板木质温暖微调（+1.5 dB）、3.2 kHz 上中频柔化（-1.2 dB）与 8.5 kHz 自然滚降、柔和立体声室内微反射（9 ms / 14 ms）、-2.5 dBFS 峰值对齐，编码为 44.1 kHz 立体声 VBR MP3（`libmp3lame -q:a 4`）
 
 ## Acoustic Steel Guitar（木吉他）
 
