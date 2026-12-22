@@ -142,6 +142,8 @@ export interface AccompanimentProgress {
 export class PianoEngine {
   private readonly getContext: () => AudioContext | null;
   private busContext: AudioContext | null = null;
+  private sampleContext: AudioContext | null = null;
+  private disposed = false;
   private masterGain: GainNode | null = null;
   private compressor: DynamicsCompressorNode | null = null;
   private limiter: DynamicsCompressorNode | null = null;
@@ -339,16 +341,32 @@ export class PianoEngine {
     return masterGain;
   }
 
+  private syncSampleContext(ctx: AudioContext): void {
+    if (this.sampleContext && this.sampleContext !== ctx) {
+      this.decodedSamples.piano.clear();
+      this.decodedSamples.violin.clear();
+      this.decodedSamples.guitar.clear();
+      this.decodedSamples.ukulele.clear();
+      delete this.preloadPromises.piano;
+      delete this.preloadPromises.violin;
+      delete this.preloadPromises.guitar;
+      delete this.preloadPromises.ukulele;
+    }
+    this.sampleContext = ctx;
+  }
+
   private ensureBus(): {
     ctx: AudioContext;
     dryDestination: AudioNode;
     reverbInput: AudioNode | null;
   } | null {
+    if (this.disposed) return null;
     const ctx = this.getContext();
-    if (!ctx) return null;
-    if (ctx.state === 'suspended') {
+    if (!ctx || ctx.state === 'closed') return null;
+    if (ctx.state !== 'running') {
       void ctx.resume().catch(() => {});
     }
+    this.syncSampleContext(ctx);
     if (this.busContext !== ctx || !this.masterGain || !this.compressor) {
       this.clearTimbreBuses();
       this.reverbNode?.disconnect();
@@ -397,10 +415,13 @@ export class PianoEngine {
   }
 
   preloadTimbre(timbre: TimbreId): Promise<void> {
+    if (this.disposed) return Promise.resolve();
+    const ctx = this.getContext();
+    if (!ctx || ctx.state === 'closed') return Promise.resolve();
+    this.syncSampleContext(ctx);
+
     const existing = this.preloadPromises[timbre];
     if (existing) return existing;
-    const ctx = this.getContext();
-    if (!ctx) return Promise.resolve();
 
     const anchors = INSTRUMENT_ANCHORS[timbre];
     const urls = instrumentSampleUrls[timbre];
@@ -416,13 +437,15 @@ export class PianoEngine {
           if (!response.ok) return;
           const bytes = await response.arrayBuffer();
           const buffer = await ctx.decodeAudioData(bytes);
-          cache.set(name, buffer);
+          if (this.sampleContext === ctx && !this.disposed) {
+            cache.set(name, buffer);
+          }
         } catch {
           // Transparent fallback to expressive synth if a sample fails to decode
         }
       }),
     ).then(() => {
-      if (cache.size === 0) {
+      if (cache.size === 0 && this.preloadPromises[timbre] === promise) {
         delete this.preloadPromises[timbre];
       }
     });
@@ -873,7 +896,7 @@ export class PianoEngine {
     tick();
   }
 
-  noteOn(
+  private triggerNoteOnBus(
     keyId: KeyId,
     timbre: TimbreId,
     options?: {
@@ -885,14 +908,7 @@ export class PianoEngine {
       leadNotes?: readonly (KeyId | null)[];
     },
   ): void {
-    if (!this.enabled) return;
-    const nowMs = performance.now();
-    const prevMs = this.lastTriggerMs.get(keyId) ?? 0;
-    if (options?.fromGlissando && nowMs - prevMs < GLISSANDO_DEBOUNCE_MS) {
-      return;
-    }
-    this.lastTriggerMs.set(keyId, nowMs);
-
+    if (!this.enabled || this.disposed) return;
     const bus = this.ensureBus();
     if (!bus) return;
     const { ctx, dryDestination, reverbInput } = bus;
@@ -928,6 +944,45 @@ export class PianoEngine {
     }
 
     this.playSingleTone(ctx, dryDestination, reverbInput, keyId, keyId, timbre, 0, 1);
+  }
+
+  noteOn(
+    keyId: KeyId,
+    timbre: TimbreId,
+    options?: {
+      fromGlissando?: boolean;
+      chordMode?: boolean;
+      rhythmPreset?: RhythmPreset;
+      arpeggioStepMs?: number;
+      arpeggioSteps?: number;
+      leadNotes?: readonly (KeyId | null)[];
+    },
+  ): void {
+    if (!this.enabled || this.disposed) return;
+    const nowMs = performance.now();
+    const prevMs = this.lastTriggerMs.get(keyId) ?? 0;
+    if (options?.fromGlissando && nowMs - prevMs < GLISSANDO_DEBOUNCE_MS) {
+      return;
+    }
+    this.lastTriggerMs.set(keyId, nowMs);
+
+    const bus = this.ensureBus();
+    if (!bus) return;
+
+    // On iOS/Safari, HTMLAudioElement voice lines (e.g. welcome / song completion cheers)
+    // or page transitions can leave AudioContext in 'suspended' or 'interrupted'.
+    // Resume inside the user gesture and fire the note once the context is awake.
+    if (bus.ctx.state !== 'running') {
+      void bus.ctx
+        .resume()
+        .then(() => {
+          this.triggerNoteOnBus(keyId, timbre, options);
+        })
+        .catch(() => {});
+      return;
+    }
+
+    this.triggerNoteOnBus(keyId, timbre, options);
   }
 
   noteOff(keyId: KeyId): void {
@@ -1019,6 +1074,7 @@ export class PianoEngine {
   }
 
   dispose(): void {
+    this.disposed = true;
     this.stopDemo();
     this.stopAll(0.02);
     this.clearTimbreBuses();
@@ -1033,6 +1089,7 @@ export class PianoEngine {
     this.compressor = null;
     this.limiter = null;
     this.busContext = null;
+    this.sampleContext = null;
   }
 
   private removeVoice(id: number): void {

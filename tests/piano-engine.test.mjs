@@ -345,4 +345,57 @@ describe('PianoEngine acoustic chain', () => {
 
     engine.dispose();
   });
+
+  it('resumes interrupted or suspended AudioContext before firing noteOn and clears stale decoded samples on context replacement', async () => {
+    const mockFetch = vi.fn().mockResolvedValue({
+      ok: true,
+      arrayBuffer: async () => new ArrayBuffer(16),
+    });
+    vi.stubGlobal('fetch', mockFetch);
+
+    try {
+      const first = createMockAudioContext();
+      first.ctx.state = 'interrupted';
+      let resolveResume;
+      first.ctx.resume = vi.fn(
+        () =>
+          new Promise((resolve) => {
+            resolveResume = () => {
+              first.ctx.state = 'running';
+              resolve(undefined);
+            };
+          }),
+      );
+
+      let activeCtx = first.ctx;
+      const engine = new PianoEngine(() => activeCtx);
+      await engine.preloadTimbre('piano');
+      expect(engine.getDecodedSampleCount('piano')).toBe(INSTRUMENT_ANCHORS.piano.length);
+
+      // Tapping a key while AudioContext is 'interrupted' (e.g. after Safari HTMLAudioElement voice cheer)
+      // must resume it and still emit the note once resumed.
+      engine.noteOn('C4', 'piano');
+      expect(first.ctx.resume).toHaveBeenCalled();
+      expect(first.created.sources).toHaveLength(0);
+
+      resolveResume();
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(first.created.sources).toHaveLength(1);
+      expect(first.created.sources[0].start).toHaveBeenCalledTimes(1);
+
+      // If the previous AudioContext is closed and replaced, stale decoded samples must be cleared
+      // and the new context must produce sound cleanly.
+      first.ctx.state = 'closed';
+      const second = createMockAudioContext();
+      activeCtx = second.ctx;
+      engine.noteOn('E4', 'piano');
+      expect(engine.getDecodedSampleCount('piano')).toBe(0);
+      expect(second.created.gains.length).toBeGreaterThan(0);
+
+      engine.dispose();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });

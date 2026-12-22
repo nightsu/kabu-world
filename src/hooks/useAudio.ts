@@ -30,8 +30,13 @@ export function useAudio() {
   const ensureVoiceContext = useCallback((): AudioContext | null => {
     if (typeof window === 'undefined' || typeof AudioContext === 'undefined') return null;
     try {
+      if (context.current && context.current.state === 'closed') {
+        context.current = null;
+        decodedBuffers.current.clear();
+        pendingDecodes.current.clear();
+      }
       context.current ??= new AudioContext();
-      if (context.current.state === 'suspended') {
+      if (context.current.state !== 'running') {
         void context.current.resume().catch(() => {});
       }
       return context.current;
@@ -198,8 +203,8 @@ export function useAudio() {
     for (const note of notes.current) note.stop();
     notes.current.clear();
     try {
-      context.current ??= new AudioContext();
-      const audio = context.current;
+      const audio = ensureVoiceContext();
+      if (!audio) return;
       const version = chimeVersion.current;
       void audio
         .resume()
@@ -226,13 +231,19 @@ export function useAudio() {
     } catch {
       /* Audio is optional; a silent device is still fully playable. */
     }
-  }, [enabled]);
+  }, [enabled, ensureVoiceContext]);
 
   useEffect(
     () => () => {
       player.current?.stop();
       sfxEngine.current?.dispose();
-      if (context.current) void context.current.close().catch(() => {});
+      if (context.current) {
+        const closing = context.current;
+        context.current = null;
+        decodedBuffers.current.clear();
+        pendingDecodes.current.clear();
+        void closing.close().catch(() => {});
+      }
     },
     [],
   );
