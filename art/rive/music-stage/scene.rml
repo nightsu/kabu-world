@@ -1,0 +1,740 @@
+<Rive version="1" kind="fragment">
+    <ViewModel defaultInstanceId="0:520" name="MusicStageVM" id="0:500">
+        <ViewModelPropertyBoolean name="isPlaying" id="0:501"/>
+        <ViewModelPropertyBoolean name="isDemoMode" id="0:502"/>
+        <ViewModelPropertyBoolean name="isCelebrating" id="0:503"/>
+        <ViewModelPropertyNumber name="timbreIndex" id="0:504"/>
+        <ViewModelPropertyNumber name="notePitch" id="0:505"/>
+        <ViewModelPropertyTrigger name="onNoteHitA" id="0:506"/>
+        <ViewModelPropertyTrigger name="onNoteHitB" id="0:507"/>
+        <ViewModelPropertyTrigger name="onCelebration" id="0:508"/>
+
+        <ViewModelInstance exports="true" name="Default" id="0:520">
+            <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="0:501"/>
+            <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="0:502"/>
+            <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="0:503"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:504"/>
+            <ViewModelInstanceNumber propertyValue="0.5" viewModelPropertyId="0:505"/>
+            <ViewModelInstanceTrigger viewModelPropertyId="0:506"/>
+            <ViewModelInstanceTrigger viewModelPropertyId="0:507"/>
+            <ViewModelInstanceTrigger viewModelPropertyId="0:508"/>
+        </ViewModelInstance>
+    </ViewModel>
+
+    <Artboard defaultStateMachineId="0:300" styleId="0:5" viewModelId="0:500" viewModelInstanceId="0:520" width="1200" height="520" name="MusicStage" id="0:2">
+        <LayoutComponentStyle name="Artboard Style" id="0:5"/>
+
+        <!-- Draw order in Rive RML is FRONT-to-BACK -->
+
+        <!-- 1. Celebration Confetti & Starburst Overlay (triggered by onCelebration) -->
+        <Node x="0" y="0" opacity="0" name="CelebrationLayer" id="0:180">
+            <Node x="280" y="180" scaleX="0.6" scaleY="0.6" name="CelebStar1" id="0:181">
+                <Shape name="Star1">
+                    <Polygon points="5" width="38" height="38" cornerRadius="3"/>
+                    <Fill><SolidColor colorValue="FFFFD966"/></Fill>
+                    <Stroke thickness="2.5"><SolidColor colorValue="FFE6A23C"/></Stroke>
+                </Shape>
+            </Node>
+            <Node x="460" y="140" scaleX="0.6" scaleY="0.6" name="CelebStar2" id="0:182">
+                <Shape name="Star2">
+                    <Polygon points="5" width="32" height="32" cornerRadius="3"/>
+                    <Fill><SolidColor colorValue="FFFF9EB5"/></Fill>
+                    <Stroke thickness="2"><SolidColor colorValue="FFE06C88"/></Stroke>
+                </Shape>
+            </Node>
+            <Node x="600" y="120" scaleX="0.7" scaleY="0.7" name="CelebStar3" id="0:183">
+                <Shape name="Star3">
+                    <Polygon points="5" width="44" height="44" cornerRadius="4"/>
+                    <Fill><SolidColor colorValue="FFFFE58F"/></Fill>
+                    <Stroke thickness="2.5"><SolidColor colorValue="FFE8A73A"/></Stroke>
+                </Shape>
+            </Node>
+            <Node x="740" y="145" scaleX="0.6" scaleY="0.6" name="CelebStar4" id="0:184">
+                <Shape name="Star4">
+                    <Polygon points="5" width="34" height="34" cornerRadius="3"/>
+                    <Fill><SolidColor colorValue="FF95D8B3"/></Fill>
+                    <Stroke thickness="2"><SolidColor colorValue="FF5BA980"/></Stroke>
+                </Shape>
+            </Node>
+            <Node x="920" y="180" scaleX="0.6" scaleY="0.6" name="CelebStar5" id="0:185">
+                <Shape name="Star5">
+                    <Polygon points="5" width="36" height="36" cornerRadius="3"/>
+                    <Fill><SolidColor colorValue="FFB9A7F0"/></Fill>
+                    <Stroke thickness="2"><SolidColor colorValue="FF826CC9"/></Stroke>
+                </Shape>
+            </Node>
+            <Shape x="360" y="110" rotation="0.3" name="Confetti1">
+                <Rectangle width="16" height="10" cornerRadiusTL="4" cornerRadiusTR="4" cornerRadiusBL="4" cornerRadiusBR="4"/>
+                <Fill><SolidColor colorValue="FFFFA67B"/></Fill>
+            </Shape>
+            <Shape x="520" y="95" rotation="-0.25" name="Confetti2">
+                <Rectangle width="16" height="10" cornerRadiusTL="4" cornerRadiusTR="4" cornerRadiusBL="4" cornerRadiusBR="4"/>
+                <Fill><SolidColor colorValue="FF8AD0E6"/></Fill>
+            </Shape>
+            <Shape x="680" y="95" rotation="0.4" name="Confetti3">
+                <Rectangle width="16" height="10" cornerRadiusTL="4" cornerRadiusTR="4" cornerRadiusBL="4" cornerRadiusBR="4"/>
+                <Fill><SolidColor colorValue="FFF7C968"/></Fill>
+            </Shape>
+            <Shape x="840" y="115" rotation="-0.35" name="Confetti4">
+                <Rectangle width="16" height="10" cornerRadiusTL="4" cornerRadiusTR="4" cornerRadiusBL="4" cornerRadiusBR="4"/>
+                <Fill><SolidColor colorValue="FFEE9AC2"/></Fill>
+            </Shape>
+        </Node>
+
+        <!-- 2. Dual-Track Floating Music Notes (Track A & Track B alternate onNoteHitA / onNoteHitB) -->
+        <Node x="470" y="380" opacity="0" scaleX="0.7" scaleY="0.7" name="NoteTrackA" id="0:160">
+            <Shape x="0" y="16" rotation="-0.22" name="NoteHeadA">
+                <Ellipse width="26" height="19"/>
+                <Fill><SolidColor colorValue="FFFFA07A"/></Fill>
+                <Stroke thickness="2.4"><SolidColor colorValue="FF8C4E37"/></Stroke>
+            </Shape>
+            <Shape x="11" y="-8" name="NoteStemA">
+                <Rectangle width="4.5" height="46" cornerRadiusTL="2" cornerRadiusTR="2" cornerRadiusBL="2" cornerRadiusBR="2"/>
+                <Fill><SolidColor colorValue="FF8C4E37"/></Fill>
+            </Shape>
+            <Shape x="22" y="-22" rotation="0.22" name="NoteFlagA">
+                <Ellipse width="22" height="11"/>
+                <Fill><SolidColor colorValue="FFFFB78A"/></Fill>
+                <Stroke thickness="2"><SolidColor colorValue="FF8C4E37"/></Stroke>
+            </Shape>
+        </Node>
+
+        <Node x="730" y="380" opacity="0" scaleX="0.7" scaleY="0.7" name="NoteTrackB" id="0:161">
+            <Shape x="-14" y="16" rotation="-0.2" name="NoteHeadB1">
+                <Ellipse width="22" height="16"/>
+                <Fill><SolidColor colorValue="FF8EC8E6"/></Fill>
+                <Stroke thickness="2.2"><SolidColor colorValue="FF3E6C84"/></Stroke>
+            </Shape>
+            <Shape x="14" y="12" rotation="-0.2" name="NoteHeadB2">
+                <Ellipse width="22" height="16"/>
+                <Fill><SolidColor colorValue="FFB39BE8"/></Fill>
+                <Stroke thickness="2.2"><SolidColor colorValue="FF5C478F"/></Stroke>
+            </Shape>
+            <Shape x="-5" y="-6" name="NoteStemB1">
+                <Rectangle width="4" height="42" cornerRadiusTL="2" cornerRadiusTR="2" cornerRadiusBL="2" cornerRadiusBR="2"/>
+                <Fill><SolidColor colorValue="FF4B6780"/></Fill>
+            </Shape>
+            <Shape x="23" y="-10" name="NoteStemB2">
+                <Rectangle width="4" height="42" cornerRadiusTL="2" cornerRadiusTR="2" cornerRadiusBL="2" cornerRadiusBR="2"/>
+                <Fill><SolidColor colorValue="FF4B6780"/></Fill>
+            </Shape>
+            <Shape x="9" y="-28" rotation="-0.12" name="NoteBeamB">
+                <Rectangle width="32" height="7" cornerRadiusTL="3" cornerRadiusTR="3" cornerRadiusBL="3" cornerRadiusBR="3"/>
+                <Fill><SolidColor colorValue="FF4B6780"/></Fill>
+            </Shape>
+        </Node>
+
+        <!-- 3. Bottom Wooden Piano Console & LED Strip (y: 440..520, flush with DOM keyboard) -->
+        <Node x="0" y="0" name="ConsoleLayer" id="0:140">
+            <!-- Warm wooden console body -->
+            <Shape x="600" y="484" name="ConsoleWood">
+                <Rectangle width="1200" height="76" cornerRadiusTL="24" cornerRadiusTR="24"/>
+                <Fill>
+                    <LinearGradient startX="0" startY="-38" endX="0" endY="38">
+                        <GradientStop colorValue="FFDFB88C" position="0"/>
+                        <GradientStop colorValue="FFC49261" position="1"/>
+                    </LinearGradient>
+                </Fill>
+                <Stroke thickness="3.5"><SolidColor colorValue="FF8C623B"/></Stroke>
+            </Shape>
+            <!-- Soft top highlight bevel -->
+            <Shape x="600" y="454" opacity="0.55" name="ConsoleBevel">
+                <Rectangle width="1140" height="6" cornerRadiusTL="3" cornerRadiusTR="3" cornerRadiusBL="3" cornerRadiusBR="3"/>
+                <Fill><SolidColor colorValue="FFFFF3DE"/></Fill>
+            </Shape>
+
+            <!-- Left & Right Wooden Speakers (inside safe x: 240..960) -->
+            <Node x="305" y="482" scaleX="1" scaleY="1" name="SpeakerLeft" id="0:141">
+                <Shape name="SpkLOuter">
+                    <Ellipse width="54" height="54"/>
+                    <Fill><SolidColor colorValue="FF7A5332"/></Fill>
+                    <Stroke thickness="3"><SolidColor colorValue="FF5A3B22"/></Stroke>
+                </Shape>
+                <Shape name="SpkLInner">
+                    <Ellipse width="34" height="34"/>
+                    <Fill><SolidColor colorValue="FF9C6D44"/></Fill>
+                </Shape>
+                <Shape name="SpkLCap">
+                    <Ellipse width="14" height="14"/>
+                    <Fill><SolidColor colorValue="FFF7DEC0"/></Fill>
+                </Shape>
+            </Node>
+
+            <Node x="895" y="482" scaleX="1" scaleY="1" name="SpeakerRight" id="0:142">
+                <Shape name="SpkROuter">
+                    <Ellipse width="54" height="54"/>
+                    <Fill><SolidColor colorValue="FF7A5332"/></Fill>
+                    <Stroke thickness="3"><SolidColor colorValue="FF5A3B22"/></Stroke>
+                </Shape>
+                <Shape name="SpkRInner">
+                    <Ellipse width="34" height="34"/>
+                    <Fill><SolidColor colorValue="FF9C6D44"/></Fill>
+                </Shape>
+                <Shape name="SpkRCap">
+                    <Ellipse width="14" height="14"/>
+                    <Fill><SolidColor colorValue="FFF7DEC0"/></Fill>
+                </Shape>
+            </Node>
+
+            <!-- Center Instrument Display Plate & Rainbow LED Indicator Strip -->
+            <Shape x="600" y="484" name="ConsolePlate">
+                <Rectangle width="490" height="44" cornerRadiusTL="22" cornerRadiusTR="22" cornerRadiusBL="22" cornerRadiusBR="22"/>
+                <Fill><SolidColor colorValue="FF594032"/></Fill>
+                <Stroke thickness="2.5"><SolidColor colorValue="FF3E2B20"/></Stroke>
+            </Shape>
+
+            <!-- Timbre Theme Accent Dots (4 timbre states toggle visibility) -->
+            <Node x="600" y="484" opacity="1" name="TimbreGlowPiano" id="0:145">
+                <Shape x="0" y="0" name="GlowP">
+                    <Rectangle width="464" height="22" cornerRadiusTL="11" cornerRadiusTR="11" cornerRadiusBL="11" cornerRadiusBR="11"/>
+                    <Fill>
+                        <LinearGradient startX="-232" startY="0" endX="232" endY="0">
+                            <GradientStop colorValue="FFF39C82" position="0"/>
+                            <GradientStop colorValue="FFF5D678" position="0.33"/>
+                            <GradientStop colorValue="FF93CE9A" position="0.66"/>
+                            <GradientStop colorValue="FFC1A3E2" position="1"/>
+                        </LinearGradient>
+                    </Fill>
+                </Shape>
+            </Node>
+            <Node x="600" y="484" opacity="0" name="TimbreGlowMusicBox" id="0:146">
+                <Shape x="0" y="0" name="GlowM">
+                    <Rectangle width="464" height="22" cornerRadiusTL="11" cornerRadiusTR="11" cornerRadiusBL="11" cornerRadiusBR="11"/>
+                    <Fill>
+                        <LinearGradient startX="-232" startY="0" endX="232" endY="0">
+                            <GradientStop colorValue="FFB49CE8" position="0"/>
+                            <GradientStop colorValue="FF8AD2EC" position="0.5"/>
+                            <GradientStop colorValue="FFF0A9D2" position="1"/>
+                        </LinearGradient>
+                    </Fill>
+                </Shape>
+            </Node>
+            <Node x="600" y="484" opacity="0" name="TimbreGlowXylophone" id="0:147">
+                <Shape x="0" y="0" name="GlowX">
+                    <Rectangle width="464" height="22" cornerRadiusTL="11" cornerRadiusTR="11" cornerRadiusBL="11" cornerRadiusBR="11"/>
+                    <Fill>
+                        <LinearGradient startX="-232" startY="0" endX="232" endY="0">
+                            <GradientStop colorValue="FF7ACDA6" position="0"/>
+                            <GradientStop colorValue="FFF2D26E" position="0.5"/>
+                            <GradientStop colorValue="FFEF9A73" position="1"/>
+                        </LinearGradient>
+                    </Fill>
+                </Shape>
+            </Node>
+            <Node x="600" y="484" opacity="0" name="TimbreGlowOrgan" id="0:148">
+                <Shape x="0" y="0" name="GlowO">
+                    <Rectangle width="464" height="22" cornerRadiusTL="11" cornerRadiusTR="11" cornerRadiusBL="11" cornerRadiusBR="11"/>
+                    <Fill>
+                        <LinearGradient startX="-232" startY="0" endX="232" endY="0">
+                            <GradientStop colorValue="FFF4BE6A" position="0"/>
+                            <GradientStop colorValue="FFF2927A" position="0.5"/>
+                            <GradientStop colorValue="FFE7AE58" position="1"/>
+                        </LinearGradient>
+                    </Fill>
+                </Shape>
+            </Node>
+
+            <!-- Soft dark lip right where the white keys tuck in -->
+            <Shape x="600" y="517" name="KeybedShadow">
+                <Rectangle width="1200" height="8"/>
+                <Fill><SolidColor colorValue="FF5C3E26"/></Fill>
+            </Shape>
+        </Node>
+
+        <!-- 4. Fairy String Lights Arch (gentle ambient sway) -->
+        <Node x="600" y="96" rotation="0" name="FairyLights" id="0:120">
+            <Shape name="LightWire">
+                <PointsPath isClosed="false" isClockwise="true" name="P">
+                    <StraightVertex x="-540" y="-42"/>
+                    <StraightVertex x="-320" y="8"/>
+                    <StraightVertex x="0" y="28"/>
+                    <StraightVertex x="320" y="8"/>
+                    <StraightVertex x="540" y="-42"/>
+                </PointsPath>
+                <Stroke thickness="3" cap="1"><SolidColor colorValue="FF9A7B64"/></Stroke>
+            </Shape>
+            <Shape x="-420" y="-16" name="Bulb1"><Ellipse width="22" height="22"/><Fill><SolidColor colorValue="FFFFE58F"/></Fill></Shape>
+            <Shape x="-260" y="12" name="Bulb2"><Ellipse width="24" height="24"/><Fill><SolidColor colorValue="FFFFB7C5"/></Fill></Shape>
+            <Shape x="-95" y="26" name="Bulb3"><Ellipse width="24" height="24"/><Fill><SolidColor colorValue="FFA8E2C2"/></Fill></Shape>
+            <Shape x="95" y="26" name="Bulb4"><Ellipse width="24" height="24"/><Fill><SolidColor colorValue="FF9FD8F0"/></Fill></Shape>
+            <Shape x="260" y="12" name="Bulb5"><Ellipse width="24" height="24"/><Fill><SolidColor colorValue="FFD3B8F4"/></Fill></Shape>
+            <Shape x="420" y="-16" name="Bulb6"><Ellipse width="22" height="22"/><Fill><SolidColor colorValue="FFFFD38C"/></Fill></Shape>
+        </Node>
+
+        <!-- 5. Storybook Forest Concert Stage Backdrop (trees, meadow hill, warm spotlight) -->
+        <Node x="0" y="0" name="BackdropLayer" id="0:100">
+            <!-- Meadow floor where Bear, Rabbit, Squirrel stand -->
+            <Shape x="600" y="428" name="StageMeadow">
+                <Ellipse width="1420" height="230"/>
+                <Fill>
+                    <LinearGradient startX="0" startY="-115" endX="0" endY="115">
+                        <GradientStop colorValue="FFC4DFB5" position="0"/>
+                        <GradientStop colorValue="FF9CC391" position="1"/>
+                    </LinearGradient>
+                </Fill>
+            </Shape>
+
+            <!-- Soft Wooden Bandstand Stage Deck -->
+            <Shape x="600" y="438" name="StageDeck">
+                <Ellipse width="760" height="72"/>
+                <Fill><SolidColor colorValue="FFEED5B2"/></Fill>
+                <Stroke thickness="3"><SolidColor colorValue="FFC49D6E"/></Stroke>
+            </Shape>
+
+            <!-- Left & Right Forest Trees Framing the Concert -->
+            <Node x="115" y="280" rotation="0" name="TreeLeft" id="0:101">
+                <Shape x="0" y="90" name="TrunkL">
+                    <Rectangle width="38" height="150" cornerRadiusTL="12" cornerRadiusTR="12"/>
+                    <Fill><SolidColor colorValue="FFA87C56"/></Fill>
+                </Shape>
+                <Shape x="-14" y="-15" name="CanopyL1"><Ellipse width="150" height="135"/><Fill><SolidColor colorValue="FF93BD8B"/></Fill></Shape>
+                <Shape x="36" y="-40" name="CanopyL2"><Ellipse width="120" height="110"/><Fill><SolidColor colorValue="FFAAD09E"/></Fill></Shape>
+            </Node>
+
+            <Node x="1085" y="280" rotation="0" name="TreeRight" id="0:102">
+                <Shape x="0" y="90" name="TrunkR">
+                    <Rectangle width="38" height="150" cornerRadiusTL="12" cornerRadiusTR="12"/>
+                    <Fill><SolidColor colorValue="FFA87C56"/></Fill>
+                </Shape>
+                <Shape x="14" y="-15" name="CanopyR1"><Ellipse width="150" height="135"/><Fill><SolidColor colorValue="FF93BD8B"/></Fill></Shape>
+                <Shape x="-36" y="-40" name="CanopyR2"><Ellipse width="120" height="110"/><Fill><SolidColor colorValue="FFAAD09E"/></Fill></Shape>
+            </Node>
+
+            <!-- Distant Rolling Hills -->
+            <Shape x="300" y="370" name="FarHillL">
+                <Ellipse width="740" height="220"/>
+                <Fill><SolidColor colorValue="FFD3E6C6"/></Fill>
+            </Shape>
+            <Shape x="920" y="376" name="FarHillR">
+                <Ellipse width="760" height="220"/>
+                <Fill><SolidColor colorValue="FFC9E0BA"/></Fill>
+            </Shape>
+
+            <!-- Drifting Soft Clouds -->
+            <Node x="310" y="138" name="CloudLeft" id="0:103">
+                <Shape x="0" y="0" name="CL1"><Ellipse width="120" height="46"/><Fill><SolidColor colorValue="E6FFFDF8"/></Fill></Shape>
+                <Shape x="-26" y="-14" name="CL2"><Ellipse width="64" height="42"/><Fill><SolidColor colorValue="E6FFFDF8"/></Fill></Shape>
+                <Shape x="22" y="-10" name="CL3"><Ellipse width="54" height="36"/><Fill><SolidColor colorValue="E6FFFDF8"/></Fill></Shape>
+            </Node>
+            <Node x="890" y="150" name="CloudRight" id="0:104">
+                <Shape x="0" y="0" name="CR1"><Ellipse width="110" height="42"/><Fill><SolidColor colorValue="E6FFFDF8"/></Fill></Shape>
+                <Shape x="-20" y="-12" name="CR2"><Ellipse width="58" height="38"/><Fill><SolidColor colorValue="E6FFFDF8"/></Fill></Shape>
+            </Node>
+
+            <!-- Warm Concert Glow Behind Bandmates -->
+            <Shape x="600" y="290" opacity="0.45" name="StageWarmGlow">
+                <Ellipse width="620" height="320"/>
+                <Fill>
+                    <LinearGradient startX="0" startY="-160" endX="0" endY="160">
+                        <GradientStop colorValue="FFFFF5CE" position="0"/>
+                        <GradientStop colorValue="00FFF5CE" position="1"/>
+                    </LinearGradient>
+                </Fill>
+            </Shape>
+
+            <!-- Pastel Lavender-Cream Sky -->
+            <Shape x="600" y="260" name="SkyFill">
+                <Rectangle width="1200" height="520"/>
+                <Fill>
+                    <LinearGradient startX="0" startY="-260" endX="0" endY="260">
+                        <GradientStop colorValue="FFEFEAF9" position="0"/>
+                        <GradientStop colorValue="FFFAF6EC" position="0.62"/>
+                        <GradientStop colorValue="FFE4F0DC" position="1"/>
+                    </LinearGradient>
+                </Fill>
+            </Shape>
+        </Node>
+
+        <!-- State Machine -->
+        <StateMachine name="MusicStageSM" id="0:300">
+            <!-- Layer 1: Ambient Breeze & Fairy Lights -->
+            <StateMachineLayer name="AmbientLayer" id="0:301">
+                <AnyState x="200" y="-120"/>
+                <ExitState x="400" y="-120"/>
+                <EntryState x="0" y="0">
+                    <StateTransition stateToId="0:311"/>
+                </EntryState>
+                <AnimationState x="220" y="0" animationId="0:201" id="0:311"/>
+            </StateMachineLayer>
+
+            <!-- Layer 2: Timbre Color Palette (0..3) -->
+            <StateMachineLayer name="TimbreLayer" id="0:302">
+                <AnyState x="200" y="-120"/>
+                <ExitState x="400" y="-120"/>
+                <EntryState x="0" y="0">
+                    <StateTransition stateToId="0:320"/>
+                </EntryState>
+                <AnimationState x="180" y="-60" animationId="0:210" id="0:320">
+                    <StateTransition stateToId="0:321" duration="160">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyNumber><DataBindContext sourcePathIds="0:500-0:504" propertyKey="636"/></BindablePropertyNumber>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueNumberComparator value="1"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                    <StateTransition stateToId="0:322" duration="160">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyNumber><DataBindContext sourcePathIds="0:500-0:504" propertyKey="636"/></BindablePropertyNumber>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueNumberComparator value="2"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                    <StateTransition stateToId="0:323" duration="160">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyNumber><DataBindContext sourcePathIds="0:500-0:504" propertyKey="636"/></BindablePropertyNumber>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueNumberComparator value="3"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnimationState>
+                <AnimationState x="400" y="-60" animationId="0:211" id="0:321">
+                    <StateTransition stateToId="0:320" duration="160">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyNumber><DataBindContext sourcePathIds="0:500-0:504" propertyKey="636"/></BindablePropertyNumber>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueNumberComparator value="0"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                    <StateTransition stateToId="0:322" duration="160">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyNumber><DataBindContext sourcePathIds="0:500-0:504" propertyKey="636"/></BindablePropertyNumber>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueNumberComparator value="2"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                    <StateTransition stateToId="0:323" duration="160">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyNumber><DataBindContext sourcePathIds="0:500-0:504" propertyKey="636"/></BindablePropertyNumber>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueNumberComparator value="3"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnimationState>
+                <AnimationState x="180" y="80" animationId="0:212" id="0:322">
+                    <StateTransition stateToId="0:320" duration="160">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyNumber><DataBindContext sourcePathIds="0:500-0:504" propertyKey="636"/></BindablePropertyNumber>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueNumberComparator value="0"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                    <StateTransition stateToId="0:321" duration="160">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyNumber><DataBindContext sourcePathIds="0:500-0:504" propertyKey="636"/></BindablePropertyNumber>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueNumberComparator value="1"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                    <StateTransition stateToId="0:323" duration="160">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyNumber><DataBindContext sourcePathIds="0:500-0:504" propertyKey="636"/></BindablePropertyNumber>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueNumberComparator value="3"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnimationState>
+                <AnimationState x="400" y="80" animationId="0:213" id="0:323">
+                    <StateTransition stateToId="0:320" duration="160">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyNumber><DataBindContext sourcePathIds="0:500-0:504" propertyKey="636"/></BindablePropertyNumber>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueNumberComparator value="0"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                    <StateTransition stateToId="0:321" duration="160">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyNumber><DataBindContext sourcePathIds="0:500-0:504" propertyKey="636"/></BindablePropertyNumber>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueNumberComparator value="1"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                    <StateTransition stateToId="0:322" duration="160">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyNumber><DataBindContext sourcePathIds="0:500-0:504" propertyKey="636"/></BindablePropertyNumber>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueNumberComparator value="2"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnimationState>
+            </StateMachineLayer>
+
+            <!-- Layer 3: Note Hit Track A (Speaker Left Pulse + Floating Note A) -->
+            <StateMachineLayer name="NoteLayerA" id="0:303">
+                <AnyState x="200" y="-120">
+                    <StateTransition stateToId="0:332" duration="40" enableEarlyExit="true">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyTrigger><DataBindContext sourcePathIds="0:500-0:506" propertyKey="686"/></BindablePropertyTrigger>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueTriggerComparator/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnyState>
+                <ExitState x="420" y="-120"/>
+                <EntryState x="0" y="0">
+                    <StateTransition stateToId="0:331"/>
+                </EntryState>
+                <AnimationState x="200" y="0" animationId="0:220" id="0:331"/>
+                <AnimationState x="400" y="0" animationId="0:221" id="0:332">
+                    <StateTransition stateToId="0:331" enableExitTime="true" exitTime="100" exitTimeIsPercetange="true"/>
+                </AnimationState>
+            </StateMachineLayer>
+
+            <!-- Layer 4: Note Hit Track B (Speaker Right Pulse + Floating Note B) -->
+            <StateMachineLayer name="NoteLayerB" id="0:304">
+                <AnyState x="200" y="-120">
+                    <StateTransition stateToId="0:342" duration="40" enableEarlyExit="true">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyTrigger><DataBindContext sourcePathIds="0:500-0:507" propertyKey="686"/></BindablePropertyTrigger>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueTriggerComparator/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnyState>
+                <ExitState x="420" y="-120"/>
+                <EntryState x="0" y="0">
+                    <StateTransition stateToId="0:341"/>
+                </EntryState>
+                <AnimationState x="200" y="0" animationId="0:222" id="0:341"/>
+                <AnimationState x="400" y="0" animationId="0:223" id="0:342">
+                    <StateTransition stateToId="0:341" enableExitTime="true" exitTime="100" exitTimeIsPercetange="true"/>
+                </AnimationState>
+            </StateMachineLayer>
+
+            <!-- Layer 5: Song Completion Celebration Confetti -->
+            <StateMachineLayer name="CelebrationLayerSM" id="0:305">
+                <AnyState x="200" y="-120">
+                    <StateTransition stateToId="0:352" duration="60" enableEarlyExit="true">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyTrigger><DataBindContext sourcePathIds="0:500-0:508" propertyKey="686"/></BindablePropertyTrigger>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueTriggerComparator/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnyState>
+                <ExitState x="420" y="-120"/>
+                <EntryState x="0" y="0">
+                    <StateTransition stateToId="0:351"/>
+                </EntryState>
+                <AnimationState x="200" y="0" animationId="0:230" id="0:351"/>
+                <AnimationState x="400" y="0" animationId="0:231" id="0:352">
+                    <StateTransition stateToId="0:351" enableExitTime="true" exitTime="100" exitTimeIsPercetange="true"/>
+                </AnimationState>
+            </StateMachineLayer>
+        </StateMachine>
+
+        <!-- Animations -->
+        <LinearAnimation fps="60" duration="480" loopValue="loop" name="AmbientLoop" id="0:201">
+            <KeyedObject objectId="0:101">
+                <KeyedProperty propertyKey="15">
+                    <KeyFrameDouble frame="0" value="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="240" value="0.022" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="480" value="0" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:102">
+                <KeyedProperty propertyKey="15">
+                    <KeyFrameDouble frame="0" value="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="240" value="-0.022" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="480" value="0" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:103">
+                <KeyedProperty propertyKey="13">
+                    <KeyFrameDouble frame="0" value="310" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="240" value="358" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="480" value="310" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:104">
+                <KeyedProperty propertyKey="13">
+                    <KeyFrameDouble frame="0" value="890" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="240" value="842" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="480" value="890" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:120">
+                <KeyedProperty propertyKey="15">
+                    <KeyFrameDouble frame="0" value="-0.01" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="240" value="0.01" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="480" value="-0.01" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <!-- Timbre Color States -->
+        <LinearAnimation fps="60" duration="10" loopValue="oneShot" name="TimbrePiano" id="0:210">
+            <KeyedObject objectId="0:145"><KeyedProperty propertyKey="18"><KeyFrameDouble frame="0" value="1"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="0:146"><KeyedProperty propertyKey="18"><KeyFrameDouble frame="0" value="0"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="0:147"><KeyedProperty propertyKey="18"><KeyFrameDouble frame="0" value="0"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="0:148"><KeyedProperty propertyKey="18"><KeyFrameDouble frame="0" value="0"/></KeyedProperty></KeyedObject>
+        </LinearAnimation>
+        <LinearAnimation fps="60" duration="10" loopValue="oneShot" name="TimbreMusicBox" id="0:211">
+            <KeyedObject objectId="0:145"><KeyedProperty propertyKey="18"><KeyFrameDouble frame="0" value="0"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="0:146"><KeyedProperty propertyKey="18"><KeyFrameDouble frame="0" value="1"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="0:147"><KeyedProperty propertyKey="18"><KeyFrameDouble frame="0" value="0"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="0:148"><KeyedProperty propertyKey="18"><KeyFrameDouble frame="0" value="0"/></KeyedProperty></KeyedObject>
+        </LinearAnimation>
+        <LinearAnimation fps="60" duration="10" loopValue="oneShot" name="TimbreXylophone" id="0:212">
+            <KeyedObject objectId="0:145"><KeyedProperty propertyKey="18"><KeyFrameDouble frame="0" value="0"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="0:146"><KeyedProperty propertyKey="18"><KeyFrameDouble frame="0" value="0"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="0:147"><KeyedProperty propertyKey="18"><KeyFrameDouble frame="0" value="1"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="0:148"><KeyedProperty propertyKey="18"><KeyFrameDouble frame="0" value="0"/></KeyedProperty></KeyedObject>
+        </LinearAnimation>
+        <LinearAnimation fps="60" duration="10" loopValue="oneShot" name="TimbreOrgan" id="0:213">
+            <KeyedObject objectId="0:145"><KeyedProperty propertyKey="18"><KeyFrameDouble frame="0" value="0"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="0:146"><KeyedProperty propertyKey="18"><KeyFrameDouble frame="0" value="0"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="0:147"><KeyedProperty propertyKey="18"><KeyFrameDouble frame="0" value="0"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="0:148"><KeyedProperty propertyKey="18"><KeyFrameDouble frame="0" value="1"/></KeyedProperty></KeyedObject>
+        </LinearAnimation>
+
+        <!-- Note Hit Track A Idle & Pop -->
+        <LinearAnimation fps="60" duration="10" loopValue="oneShot" name="NoteAIdle" id="0:220">
+            <KeyedObject objectId="0:160"><KeyedProperty propertyKey="18"><KeyFrameDouble frame="0" value="0"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="0:141">
+                <KeyedProperty propertyKey="16"><KeyFrameDouble frame="0" value="1"/></KeyedProperty>
+                <KeyedProperty propertyKey="17"><KeyFrameDouble frame="0" value="1"/></KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+        <LinearAnimation fps="60" duration="48" loopValue="oneShot" name="NoteAPop" id="0:221">
+            <KeyedObject objectId="0:141">
+                <KeyedProperty propertyKey="16">
+                    <KeyFrameDouble frame="0" value="1"/>
+                    <KeyFrameDouble frame="6" value="1.16"/>
+                    <KeyFrameDouble frame="18" value="1"/>
+                </KeyedProperty>
+                <KeyedProperty propertyKey="17">
+                    <KeyFrameDouble frame="0" value="1"/>
+                    <KeyFrameDouble frame="6" value="1.16"/>
+                    <KeyFrameDouble frame="18" value="1"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:160">
+                <KeyedProperty propertyKey="14">
+                    <KeyFrameDouble frame="0" value="395" interpolationType="cubic"><CubicEaseInterpolator x1="0.2" y1="0.8" x2="0.3" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="48" value="235"/>
+                </KeyedProperty>
+                <KeyedProperty propertyKey="16">
+                    <KeyFrameDouble frame="0" value="0.5"/>
+                    <KeyFrameDouble frame="12" value="1.1"/>
+                    <KeyFrameDouble frame="48" value="0.9"/>
+                </KeyedProperty>
+                <KeyedProperty propertyKey="17">
+                    <KeyFrameDouble frame="0" value="0.5"/>
+                    <KeyFrameDouble frame="12" value="1.1"/>
+                    <KeyFrameDouble frame="48" value="0.9"/>
+                </KeyedProperty>
+                <KeyedProperty propertyKey="18">
+                    <KeyFrameDouble frame="0" value="0"/>
+                    <KeyFrameDouble frame="6" value="1"/>
+                    <KeyFrameDouble frame="34" value="0.9"/>
+                    <KeyFrameDouble frame="48" value="0"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <!-- Note Hit Track B Idle & Pop -->
+        <LinearAnimation fps="60" duration="10" loopValue="oneShot" name="NoteBIdle" id="0:222">
+            <KeyedObject objectId="0:161"><KeyedProperty propertyKey="18"><KeyFrameDouble frame="0" value="0"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="0:142">
+                <KeyedProperty propertyKey="16"><KeyFrameDouble frame="0" value="1"/></KeyedProperty>
+                <KeyedProperty propertyKey="17"><KeyFrameDouble frame="0" value="1"/></KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+        <LinearAnimation fps="60" duration="48" loopValue="oneShot" name="NoteBPop" id="0:223">
+            <KeyedObject objectId="0:142">
+                <KeyedProperty propertyKey="16">
+                    <KeyFrameDouble frame="0" value="1"/>
+                    <KeyFrameDouble frame="6" value="1.16"/>
+                    <KeyFrameDouble frame="18" value="1"/>
+                </KeyedProperty>
+                <KeyedProperty propertyKey="17">
+                    <KeyFrameDouble frame="0" value="1"/>
+                    <KeyFrameDouble frame="6" value="1.16"/>
+                    <KeyFrameDouble frame="18" value="1"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:161">
+                <KeyedProperty propertyKey="14">
+                    <KeyFrameDouble frame="0" value="395" interpolationType="cubic"><CubicEaseInterpolator x1="0.2" y1="0.8" x2="0.3" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="48" value="225"/>
+                </KeyedProperty>
+                <KeyedProperty propertyKey="16">
+                    <KeyFrameDouble frame="0" value="0.5"/>
+                    <KeyFrameDouble frame="12" value="1.08"/>
+                    <KeyFrameDouble frame="48" value="0.9"/>
+                </KeyedProperty>
+                <KeyedProperty propertyKey="17">
+                    <KeyFrameDouble frame="0" value="0.5"/>
+                    <KeyFrameDouble frame="12" value="1.08"/>
+                    <KeyFrameDouble frame="48" value="0.9"/>
+                </KeyedProperty>
+                <KeyedProperty propertyKey="18">
+                    <KeyFrameDouble frame="0" value="0"/>
+                    <KeyFrameDouble frame="6" value="1"/>
+                    <KeyFrameDouble frame="34" value="0.9"/>
+                    <KeyFrameDouble frame="48" value="0"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <!-- Celebration Idle & Burst -->
+        <LinearAnimation fps="60" duration="10" loopValue="oneShot" name="CelebrationIdle" id="0:230">
+            <KeyedObject objectId="0:180"><KeyedProperty propertyKey="18"><KeyFrameDouble frame="0" value="0"/></KeyedProperty></KeyedObject>
+        </LinearAnimation>
+        <LinearAnimation fps="60" duration="120" loopValue="oneShot" name="CelebrationBurst" id="0:231">
+            <KeyedObject objectId="0:180">
+                <KeyedProperty propertyKey="14">
+                    <KeyFrameDouble frame="0" value="50" interpolationType="cubic"><CubicEaseInterpolator x1="0.2" y1="0.85" x2="0.3" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="40" value="-15"/>
+                    <KeyFrameDouble frame="120" value="40"/>
+                </KeyedProperty>
+                <KeyedProperty propertyKey="18">
+                    <KeyFrameDouble frame="0" value="0"/>
+                    <KeyFrameDouble frame="10" value="1"/>
+                    <KeyFrameDouble frame="90" value="1"/>
+                    <KeyFrameDouble frame="120" value="0"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:181">
+                <KeyedProperty propertyKey="15"><KeyFrameDouble frame="0" value="0"/><KeyFrameDouble frame="120" value="1.8"/></KeyedProperty>
+                <KeyedProperty propertyKey="16"><KeyFrameDouble frame="0" value="0.4"/><KeyFrameDouble frame="25" value="1.15"/><KeyFrameDouble frame="120" value="0.85"/></KeyedProperty>
+                <KeyedProperty propertyKey="17"><KeyFrameDouble frame="0" value="0.4"/><KeyFrameDouble frame="25" value="1.15"/><KeyFrameDouble frame="120" value="0.85"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:182">
+                <KeyedProperty propertyKey="15"><KeyFrameDouble frame="0" value="0"/><KeyFrameDouble frame="120" value="-2.0"/></KeyedProperty>
+                <KeyedProperty propertyKey="16"><KeyFrameDouble frame="0" value="0.4"/><KeyFrameDouble frame="30" value="1.2"/><KeyFrameDouble frame="120" value="0.85"/></KeyedProperty>
+                <KeyedProperty propertyKey="17"><KeyFrameDouble frame="0" value="0.4"/><KeyFrameDouble frame="30" value="1.2"/><KeyFrameDouble frame="120" value="0.85"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:183">
+                <KeyedProperty propertyKey="15"><KeyFrameDouble frame="0" value="0"/><KeyFrameDouble frame="120" value="2.2"/></KeyedProperty>
+                <KeyedProperty propertyKey="16"><KeyFrameDouble frame="0" value="0.5"/><KeyFrameDouble frame="22" value="1.3"/><KeyFrameDouble frame="120" value="0.9"/></KeyedProperty>
+                <KeyedProperty propertyKey="17"><KeyFrameDouble frame="0" value="0.5"/><KeyFrameDouble frame="22" value="1.3"/><KeyFrameDouble frame="120" value="0.9"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:184">
+                <KeyedProperty propertyKey="15"><KeyFrameDouble frame="0" value="0"/><KeyFrameDouble frame="120" value="-1.7"/></KeyedProperty>
+                <KeyedProperty propertyKey="16"><KeyFrameDouble frame="0" value="0.4"/><KeyFrameDouble frame="28" value="1.15"/><KeyFrameDouble frame="120" value="0.85"/></KeyedProperty>
+                <KeyedProperty propertyKey="17"><KeyFrameDouble frame="0" value="0.4"/><KeyFrameDouble frame="28" value="1.15"/><KeyFrameDouble frame="120" value="0.85"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:185">
+                <KeyedProperty propertyKey="15"><KeyFrameDouble frame="0" value="0"/><KeyFrameDouble frame="120" value="1.9"/></KeyedProperty>
+                <KeyedProperty propertyKey="16"><KeyFrameDouble frame="0" value="0.4"/><KeyFrameDouble frame="32" value="1.15"/><KeyFrameDouble frame="120" value="0.85"/></KeyedProperty>
+                <KeyedProperty propertyKey="17"><KeyFrameDouble frame="0" value="0.4"/><KeyFrameDouble frame="32" value="1.15"/><KeyFrameDouble frame="120" value="0.85"/></KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+    </Artboard>
+</Rive>

@@ -1,6 +1,6 @@
 import { Icon, Sprout } from './Illustrations';
 
-export type WorldId = 'home' | 'picnic' | 'robot';
+export type WorldId = 'home' | 'picnic' | 'robot' | 'music';
 
 interface AppHeaderProps {
   world: WorldId;

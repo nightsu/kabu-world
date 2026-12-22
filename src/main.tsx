@@ -6,6 +6,7 @@ import { installGlobalTouchGuard } from './lib/fullscreenGuard';
 import './styles.css';
 import './plush.css';
 import './robot.css';
+import './music.css';
 
 installGlobalTouchGuard();
 
