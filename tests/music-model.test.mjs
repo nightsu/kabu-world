@@ -49,6 +49,11 @@ describe('music world songs and keyboard geometry', () => {
         expect(spec, `${song.id} chord ${chord.key}`).toBeDefined();
         expect(spec.type, `${song.id} chord uses pure white key ${chord.key}`).toBe('white');
         if (chord.lead) {
+          const barSteps = chord.beats <= 1 ? 2 : chord.beats <= 2 ? 4 : chord.beats === 3 ? 6 : 8;
+          expect(
+            chord.lead.length === barSteps || chord.lead.length === barSteps * 2,
+            `${song.id} chord lead length (${chord.lead.length}) matches barSteps (${barSteps})`,
+          ).toBe(true);
           for (const leadKey of chord.lead) {
             if (!leadKey) continue;
             const leadSpec = KEY_BY_ID[leadKey];
@@ -56,6 +61,41 @@ describe('music world songs and keyboard geometry', () => {
             expect(leadSpec.type, `${song.id} lead uses pure white key ${leadKey}`).toBe('white');
           }
         }
+      }
+    }
+  });
+
+  it('gives Ode to Joy, Twinkle, and Two Tigers rich chord-mode lead melodies aligned to their themes', () => {
+    const cases = [
+      { id: 'ode', themeOffsetBeats: 0 },
+      { id: 'ode', themeOffsetBeats: 32 },
+      { id: 'twinkle', themeOffsetBeats: 16 },
+      { id: 'tiger', themeOffsetBeats: 16 },
+    ];
+
+    for (const { id, themeOffsetBeats } of cases) {
+      const song = SONG_BY_ID[id];
+      expect(song.chords.every((c) => Array.isArray(c.lead) && c.lead.length > 0)).toBe(true);
+
+      const noteGrid = new Map();
+      let noteCursor = 0;
+      for (const n of song.notes) {
+        noteGrid.set(Math.round((themeOffsetBeats + noteCursor) * 2), n.key);
+        noteCursor += n.beats;
+      }
+
+      const leadGrid = new Map();
+      let chordCursor = 0;
+      for (const c of song.chords) {
+        const slotBeats = c.beats / c.lead.length;
+        c.lead.forEach((k, i) => {
+          if (k) leadGrid.set(Math.round((chordCursor + i * slotBeats) * 2), k);
+        });
+        chordCursor += c.beats;
+      }
+
+      for (const [slot, key] of noteGrid) {
+        expect(leadGrid.get(slot), `${id} theme @${themeOffsetBeats} 8th-slot ${slot}`).toBe(key);
       }
     }
   });

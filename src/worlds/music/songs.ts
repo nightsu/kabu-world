@@ -418,17 +418,41 @@ export const SONGS: readonly SongSpec[] = [
       { key: 'C4', beats: 0.5 },
       { key: 'C4', beats: 2 },
     ],
-    // 8 bars (32 beats): C(4) G(4) C(4) G(4) | C(4) G(4) C(4) G(2) C(2)
+    // Two-hand single-finger arrangement: Theme A (classic C/G) + Enriched Theme B (C/G/Am/Em/F/C/Dm/G/C)
+    // Every bar carries its exact right-hand lead melody on the eighth-note grid so chord mode sounds full & singing.
     chords: [
-      { key: 'C4', beats: 4 },
-      { key: 'G3', beats: 4 },
-      { key: 'C4', beats: 4 },
-      { key: 'G3', beats: 4 },
-      { key: 'C4', beats: 4 },
-      { key: 'G3', beats: 4 },
-      { key: 'C4', beats: 4 },
-      { key: 'G3', beats: 2 },
-      { key: 'C4', beats: 2 },
+      // === 主题 A Theme A (8 bars, 32 beats): 经典 C-G 稳健进行 ===
+      // 3 3 4 5 | 5 4 3 2 | 1 1 2 3 | 3. 2 2 -
+      { key: 'C4', beats: 4, lead: ['E4', null, 'E4', null, 'F4', null, 'G4', null] },
+      { key: 'G3', beats: 4, lead: ['G4', null, 'F4', null, 'E4', null, 'D4', null] },
+      { key: 'C4', beats: 4, lead: ['C4', null, 'C4', null, 'D4', null, 'E4', null] },
+      { key: 'G3', beats: 4, lead: ['E4', null, null, 'D4', 'D4', null, null, null] },
+      // 3 3 4 5 | 5 4 3 2 | 1 1 2 3 | 2. 1 1 -
+      { key: 'C4', beats: 4, lead: ['E4', null, 'E4', null, 'F4', null, 'G4', null] },
+      { key: 'G3', beats: 4, lead: ['G4', null, 'F4', null, 'E4', null, 'D4', null] },
+      { key: 'C4', beats: 4, lead: ['C4', null, 'C4', null, 'D4', null, 'E4', null] },
+      { key: 'G3', beats: 2, lead: ['D4', null, null, 'C4'] },
+      { key: 'C4', beats: 2, lead: ['C4', null, null, null] },
+
+      // === 主题 B 丰富和声变奏 Theme B Enriched Harmony (8 bars, 32 beats): C-G-Am-Em-F-C-Dm-G-C ===
+      // 3 3 4 5 | 5 4 3 2 | 1 1 2 3 | 3. 2 2 -
+      { key: 'C4', beats: 2, lead: ['E4', null, 'E4', null] },
+      { key: 'F4', beats: 2, lead: ['F4', null, 'G4', null] },
+      { key: 'E4', beats: 2, lead: ['G4', null, 'F4', null] },
+      { key: 'D4', beats: 2, lead: ['E4', null, 'D4', null] },
+      { key: 'A3', beats: 2, lead: ['C4', null, 'C4', null] },
+      { key: 'E4', beats: 2, lead: ['D4', null, 'E4', null] },
+      { key: 'D4', beats: 2, lead: ['E4', null, null, 'D4'] },
+      { key: 'G3', beats: 2, lead: ['D4', null, null, null] },
+      // 3 3 4 5 | 5 4 3 2 | 1 1 2 3 | 2. 1 1 -
+      { key: 'C4', beats: 2, lead: ['E4', null, 'E4', null] },
+      { key: 'G3', beats: 2, lead: ['F4', null, 'G4', null] },
+      { key: 'A3', beats: 2, lead: ['G4', null, 'F4', null] },
+      { key: 'E4', beats: 2, lead: ['E4', null, 'D4', null] },
+      { key: 'F4', beats: 2, lead: ['C4', null, 'C4', null] },
+      { key: 'C4', beats: 2, lead: ['D4', null, 'E4', null] },
+      { key: 'G3', beats: 2, lead: ['D4', null, null, 'C4'] },
+      { key: 'C4', beats: 2, lead: ['C4', null, null, null] },
     ],
   },
   {
@@ -760,33 +784,45 @@ export const SONGS: readonly SongSpec[] = [
       { key: 'D4', beats: 1 },
       { key: 'C4', beats: 2 },
     ],
-    // Complete 12 bars (48 beats) matching all 3 phrases of Twinkle Twinkle
+    // Two-hand single-finger arrangement: gentle 4-bar music-box Intro + complete 12-bar Theme with right-hand lead melody
     chords: [
-      // Phrase 1: C C G G | A A G- | F F E E | D D C-
-      { key: 'C4', beats: 4 },
-      { key: 'F4', beats: 2 },
-      { key: 'C4', beats: 2 },
-      { key: 'F4', beats: 2 },
-      { key: 'C4', beats: 2 },
-      { key: 'G3', beats: 2 },
-      { key: 'C4', beats: 2 },
-      // Phrase 2: G G F F | E E D- | G G F F | E E D-
-      { key: 'C4', beats: 2 },
-      { key: 'F4', beats: 2 },
-      { key: 'C4', beats: 2 },
-      { key: 'G3', beats: 2 },
-      { key: 'C4', beats: 2 },
-      { key: 'F4', beats: 2 },
-      { key: 'C4', beats: 2 },
-      { key: 'G3', beats: 2 },
-      // Phrase 3: C C G G | A A G- | F F E E | D D C-
-      { key: 'C4', beats: 4 },
-      { key: 'F4', beats: 2 },
-      { key: 'C4', beats: 2 },
-      { key: 'F4', beats: 2 },
-      { key: 'C4', beats: 2 },
-      { key: 'G3', beats: 2 },
-      { key: 'C4', beats: 2 },
+      // === 前奏 Intro (4 bars, 16 beats): 八音盒星光引子 ===
+      { key: 'C4', beats: 4, lead: ['C4', null, 'E4', null, 'G4', null, 'C5', null] },
+      { key: 'F4', beats: 4, lead: ['A4', null, 'G4', null, 'F4', null, 'A4', null] },
+      { key: 'D4', beats: 2, lead: ['F4', null, 'E4', null] },
+      { key: 'G3', beats: 2, lead: ['D4', null, 'G4', null] },
+      { key: 'C4', beats: 4, lead: ['E4', null, 'C4', null, null, null, null, null] },
+
+      // === 第一段 Phrase 1: 一闪一闪亮晶晶，满天都是小星星 ===
+      // 1 1 5 5 | 6 6 5 - | 4 4 3 3 | 2 2 1 -
+      { key: 'C4', beats: 4, lead: ['C4', null, 'C4', null, 'G4', null, 'G4', null] },
+      { key: 'F4', beats: 2, lead: ['A4', null, 'A4', null] },
+      { key: 'C4', beats: 2, lead: ['G4', null, null, null] },
+      { key: 'F4', beats: 2, lead: ['F4', null, 'F4', null] },
+      { key: 'C4', beats: 2, lead: ['E4', null, 'E4', null] },
+      { key: 'G3', beats: 2, lead: ['D4', null, 'D4', null] },
+      { key: 'C4', beats: 2, lead: ['C4', null, null, null] },
+
+      // === 第二段 Phrase 2: 挂在天上放光明，好像许多小眼睛 ===
+      // 5 5 4 4 | 3 3 2 - | 5 5 4 4 | 3 3 2 -
+      { key: 'C4', beats: 2, lead: ['G4', null, 'G4', null] },
+      { key: 'F4', beats: 2, lead: ['F4', null, 'F4', null] },
+      { key: 'C4', beats: 2, lead: ['E4', null, 'E4', null] },
+      { key: 'G3', beats: 2, lead: ['D4', null, null, null] },
+      { key: 'E4', beats: 2, lead: ['G4', null, 'G4', null] },
+      { key: 'F4', beats: 2, lead: ['F4', null, 'F4', null] },
+      { key: 'D4', beats: 2, lead: ['E4', null, 'E4', null] },
+      { key: 'G3', beats: 2, lead: ['D4', null, null, null] },
+
+      // === 第三段 Phrase 3: 一闪一闪亮晶晶，满天都是小星星 ===
+      // 1 1 5 5 | 6 6 5 - | 4 4 3 3 | 2 2 1 -
+      { key: 'C4', beats: 4, lead: ['C4', null, 'C4', null, 'G4', null, 'G4', null] },
+      { key: 'F4', beats: 2, lead: ['A4', null, 'A4', null] },
+      { key: 'C4', beats: 2, lead: ['G4', null, null, null] },
+      { key: 'F4', beats: 2, lead: ['F4', null, 'F4', null] },
+      { key: 'A3', beats: 2, lead: ['E4', null, 'E4', null] },
+      { key: 'G3', beats: 2, lead: ['D4', null, 'D4', null] },
+      { key: 'C4', beats: 2, lead: ['C4', null, null, null] },
     ],
   },
   {
@@ -831,22 +867,36 @@ export const SONGS: readonly SongSpec[] = [
       { key: 'G3', beats: 1 },
       { key: 'C4', beats: 2 },
     ],
-    // Complete 8 bars (32 beats): 两只老虎(C) 两只老虎(C) 跑得快(C->G) 跑得快(C->G) 一只没有耳朵(G->C) 一只没有尾巴(G->C) 真奇怪(G->C) 真奇怪(G->C)
+    // Two-hand single-finger arrangement: playful 4-bar Intro + complete 8-bar Theme with right-hand lead melody
     chords: [
-      { key: 'C4', beats: 4 },
-      { key: 'C4', beats: 4 },
-      { key: 'C4', beats: 2 },
-      { key: 'G3', beats: 2 },
-      { key: 'C4', beats: 2 },
-      { key: 'G3', beats: 2 },
-      { key: 'G3', beats: 2 },
-      { key: 'C4', beats: 2 },
-      { key: 'G3', beats: 2 },
-      { key: 'C4', beats: 2 },
-      { key: 'G3', beats: 2 },
-      { key: 'C4', beats: 2 },
-      { key: 'G3', beats: 2 },
-      { key: 'C4', beats: 2 },
+      // === 前奏 Intro (4 bars, 16 beats): 俏皮小老虎出场 ===
+      { key: 'C4', beats: 2, lead: ['C4', null, 'E4', null] },
+      { key: 'G3', beats: 2, lead: ['G4', null, 'D4', null] },
+      { key: 'F4', beats: 2, lead: ['F4', null, 'A4', null] },
+      { key: 'G3', beats: 2, lead: ['G4', null, null, null] },
+      { key: 'C4', beats: 4, lead: ['G4', 'A4', 'G4', 'F4', 'E4', null, 'C4', null] },
+      { key: 'G3', beats: 2, lead: ['D4', null, 'G3', null] },
+      { key: 'C4', beats: 2, lead: ['C4', null, null, null] },
+
+      // === 主歌 Theme (8 bars, 32 beats) ===
+      // 两只老虎 两只老虎: 1 2 3 1 | 1 2 3 1
+      { key: 'C4', beats: 4, lead: ['C4', null, 'D4', null, 'E4', null, 'C4', null] },
+      { key: 'C4', beats: 4, lead: ['C4', null, 'D4', null, 'E4', null, 'C4', null] },
+      // 跑得快 跑得快: 3 4 5 - | 3 4 5 -
+      { key: 'C4', beats: 2, lead: ['E4', null, 'F4', null] },
+      { key: 'G3', beats: 2, lead: ['G4', null, null, null] },
+      { key: 'F4', beats: 2, lead: ['E4', null, 'F4', null] },
+      { key: 'G3', beats: 2, lead: ['G4', null, null, null] },
+      // 一只没有耳朵 一只没有尾巴: 56 54 3 1 | 56 54 3 1
+      { key: 'G3', beats: 2, lead: ['G4', 'A4', 'G4', 'F4'] },
+      { key: 'C4', beats: 2, lead: ['E4', null, 'C4', null] },
+      { key: 'G3', beats: 2, lead: ['G4', 'A4', 'G4', 'F4'] },
+      { key: 'C4', beats: 2, lead: ['E4', null, 'C4', null] },
+      // 真奇怪 真奇怪: 2 5- 1 - | 2 5- 1 -
+      { key: 'G3', beats: 2, lead: ['D4', null, 'G3', null] },
+      { key: 'C4', beats: 2, lead: ['C4', null, null, null] },
+      { key: 'G3', beats: 2, lead: ['D4', null, 'G3', null] },
+      { key: 'C4', beats: 2, lead: ['C4', null, null, null] },
     ],
   },
   {
