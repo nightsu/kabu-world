@@ -11,7 +11,6 @@ import {
   KEY_BY_ID,
   WHITE_KEYS,
   WHITE_KEY_COUNT,
-  getChordKeys,
   type KeyId,
 } from './songs';
 import {
@@ -322,20 +321,6 @@ export function PianoKeyboard({
   const blackWidthPct = (getBlackKeyWidthRatio(isNarrowPortrait) / WHITE_KEY_COUNT) * 100;
   const blackHeightPct = BLACK_KEY_HEIGHT_RATIO * 100;
 
-  // In chord mode, light up companion chord tones gently so children can see the full chord
-  const companionKeys = new Set<KeyId>();
-  const chordRoots = new Set<KeyId>(activeKeys);
-  if (chordMode && accompaniment) {
-    chordRoots.add(accompaniment.rootKey);
-  }
-  if (chordMode && chordRoots.size > 0) {
-    for (const root of chordRoots) {
-      for (const note of getChordKeys(root)) {
-        if (!chordRoots.has(note)) companionKeys.add(note);
-      }
-    }
-  }
-
   // While a chord bar is still playing (before its final eighth-note), show the next target key
   // as a soft "preview" star so kids know where to move next without cutting the current bar short.
   // On the last step or when the bar finishes, the star pops bright ("press now!").
@@ -361,7 +346,6 @@ export function PianoKeyboard({
         {WHITE_KEYS.map((key) => {
           const pressed = activeKeys.has(key.id) || demoActiveKey === key.id;
           const isAccompRoot = Boolean(chordMode && accompaniment?.rootKey === key.id);
-          const isChordCompanion = !pressed && !isAccompRoot && companionKeys.has(key.id);
           const isLogicalTarget = targetKey === key.id;
           const isVisualTarget = visualTargetKey === key.id;
           const isTargetPreview = isVisualTarget && isWaitingBarFinish;
@@ -378,12 +362,11 @@ export function PianoKeyboard({
               data-key-type="white"
               data-active={pressed ? 'true' : 'false'}
               data-accompaniment={isAccompRoot ? 'true' : 'false'}
-              data-chord-companion={isChordCompanion ? 'true' : 'false'}
               data-target={isLogicalTarget ? 'true' : 'false'}
               data-target-phase={
                 isVisualTarget ? (isTargetPreview ? 'preview' : 'ready') : undefined
               }
-              className={`piano-key piano-key-white ${pressed ? 'is-pressed' : ''} ${isAccompRoot ? 'is-accompaniment' : ''} ${isChordCompanion ? 'is-chord-companion' : ''} ${isTargetReady ? 'is-target' : ''} ${isTargetPreview ? 'is-target-preview' : ''}`}
+              className={`piano-key piano-key-white ${pressed ? 'is-pressed' : ''} ${isAccompRoot ? 'is-accompaniment' : ''} ${isTargetReady ? 'is-target' : ''} ${isTargetPreview ? 'is-target-preview' : ''}`}
               style={
                 {
                   '--key-rainbow': key.rainbowColor,
@@ -462,7 +445,6 @@ export function PianoKeyboard({
       <div className="piano-black-layer">
         {BLACK_KEYS.map((key) => {
           const pressed = activeKeys.has(key.id) || demoActiveKey === key.id;
-          const isChordCompanion = !pressed && companionKeys.has(key.id);
           const isTarget = targetKey === key.id;
           const centerPct = ((key.blackCenterWhiteUnits ?? 0) / WHITE_KEY_COUNT) * 100;
           return (
@@ -475,9 +457,8 @@ export function PianoKeyboard({
               data-key-id={key.id}
               data-key-type="black"
               data-active={pressed ? 'true' : 'false'}
-              data-chord-companion={isChordCompanion ? 'true' : 'false'}
               data-target={isTarget ? 'true' : 'false'}
-              className={`piano-key piano-key-black ${pressed ? 'is-pressed' : ''} ${isChordCompanion ? 'is-chord-companion' : ''} ${isTarget ? 'is-target' : ''}`}
+              className={`piano-key piano-key-black ${pressed ? 'is-pressed' : ''} ${isTarget ? 'is-target' : ''}`}
               style={{
                 left: `${centerPct - blackWidthPct / 2}%`,
                 width: `${blackWidthPct}%`,

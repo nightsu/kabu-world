@@ -613,20 +613,6 @@
     0 0 16px var(--key-glow);
 }
 
-.piano-key-white.is-chord-companion {
-  transform: translateY(1.5px);
-  background: linear-gradient(
-    180deg,
-    #f5efe2 0%,
-    #fffdf7 16%,
-    color-mix(in srgb, var(--key-rainbow) 22%, #fffdf8) 100%
-  );
-  box-shadow:
-    inset 0 -5px 0 #d8cab2,
-    inset 0 0 0 2px color-mix(in srgb, var(--key-rainbow) 55%, transparent),
-    0 0 12px var(--key-glow);
-}
-
 .piano-key-white.is-accompaniment {
   background: linear-gradient(
     180deg,

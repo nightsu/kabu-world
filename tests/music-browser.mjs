@@ -238,9 +238,14 @@ try {
     await page.mouse.move(c4Box.x + c4Box.width / 2, c4Box.y + c4Box.height * 0.8);
     await page.mouse.down();
     assert.equal(
-      await page.locator('[data-key-id="E4"]').getAttribute('data-chord-companion'),
+      await page.locator('[data-key-id="C4"]').getAttribute('data-active'),
       'true',
-      `[${vp.name}] Chord mode lights up E4 companion when holding C4`,
+      `[${vp.name}] Chord mode activates pressed root key C4`,
+    );
+    assert.equal(
+      await page.locator('[data-key-id="E4"]').getAttribute('data-active'),
+      'false',
+      `[${vp.name}] Unpressed chord tone E4 does not light up in chord mode`,
     );
     await page.mouse.up();
     // After pressing C4, Ode to Joy chord track advances to G3
