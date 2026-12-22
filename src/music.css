@@ -252,8 +252,6 @@
   height: clamp(92px, 19vw, 190px);
   max-height: 100%;
   aspect-ratio: 1;
-  transform-origin: center bottom;
-  will-change: transform;
 }
 
 .music-bandmate-fallback {
