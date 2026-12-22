@@ -791,46 +791,41 @@ export const SONGS: readonly SongSpec[] = [
       { key: 'D4', beats: 1.5 },
       { key: 'C4', beats: 2 },
     ],
-    // Full song chords: Square 8-bar pop/canon cycles (C-G-Am-Em-F-C-F-G) matching real "稻香" phrasing
-    // Verse (x2 8-bar cycles) + Double Chorus (x2 8-bar cycles) + warm final C resolution
+    // Full song chords: Authentic 4-bar (16-beat) "稻香" cycles:
+    // | C(2) G(2) | Am(2) Em(2) | F(2) G(2) | C(4) |
+    // Verse (x2 cycles) + Double Chorus (x2 cycles)
     chords: [
       // Verse part 1 (对这个世界如果你有太多的抱怨…为什么人要这么的脆弱堕落)
+      { key: 'C4', beats: 2 },
+      { key: 'G3', beats: 2 },
+      { key: 'A3', beats: 2 },
+      { key: 'E4', beats: 2 },
+      { key: 'F4', beats: 2 },
+      { key: 'G3', beats: 2 },
       { key: 'C4', beats: 4 },
-      { key: 'G3', beats: 4 },
-      { key: 'A3', beats: 4 },
-      { key: 'E4', beats: 4 },
-      { key: 'F4', beats: 4 },
-      { key: 'C4', beats: 4 },
-      { key: 'F4', beats: 4 },
-      { key: 'G3', beats: 4 },
       // Verse part 2 (请你打开电视看看…珍惜一切就算没有拥有)
+      { key: 'C4', beats: 2 },
+      { key: 'G3', beats: 2 },
+      { key: 'A3', beats: 2 },
+      { key: 'E4', beats: 2 },
+      { key: 'F4', beats: 2 },
+      { key: 'G3', beats: 2 },
       { key: 'C4', beats: 4 },
-      { key: 'G3', beats: 4 },
-      { key: 'A3', beats: 4 },
-      { key: 'E4', beats: 4 },
-      { key: 'F4', beats: 4 },
-      { key: 'C4', beats: 4 },
-      { key: 'F4', beats: 4 },
-      { key: 'G3', beats: 4 },
       // Chorus part 1 (还记得你说家是唯一的城堡…小时候的梦我知道)
+      { key: 'C4', beats: 2 },
+      { key: 'G3', beats: 2 },
+      { key: 'A3', beats: 2 },
+      { key: 'E4', beats: 2 },
+      { key: 'F4', beats: 2 },
+      { key: 'G3', beats: 2 },
       { key: 'C4', beats: 4 },
-      { key: 'G3', beats: 4 },
-      { key: 'A3', beats: 4 },
-      { key: 'E4', beats: 4 },
-      { key: 'F4', beats: 4 },
-      { key: 'C4', beats: 4 },
-      { key: 'F4', beats: 4 },
-      { key: 'G3', beats: 4 },
       // Chorus part 2 (不要哭让萤火虫带着你逃跑…回家吧回到最初的美好)
-      { key: 'C4', beats: 4 },
-      { key: 'G3', beats: 4 },
-      { key: 'A3', beats: 4 },
-      { key: 'E4', beats: 4 },
-      { key: 'F4', beats: 4 },
-      { key: 'C4', beats: 4 },
-      { key: 'F4', beats: 4 },
-      { key: 'G3', beats: 4 },
-      // Warm tonic ending on C
+      { key: 'C4', beats: 2 },
+      { key: 'G3', beats: 2 },
+      { key: 'A3', beats: 2 },
+      { key: 'E4', beats: 2 },
+      { key: 'F4', beats: 2 },
+      { key: 'G3', beats: 2 },
       { key: 'C4', beats: 4 },
     ],
   },
@@ -1401,10 +1396,10 @@ export const CHORD_VOICINGS: Readonly<Record<KeyId, readonly KeyId[]>> = {
   B3: ['B3', 'D4', 'G4', 'B4'], // G/B (warm pop chord instead of harsh Bdim)
   C4: ['C4', 'E4', 'G4', 'C5'], // C
   Cs4: ['Cs4', 'F4', 'Gs4', 'C5'], // C#maj7-like warm voicing
-  D4: ['D4', 'F4', 'A4', 'C5'], // Dm7 (root-anchored folk voicing)
+  D4: ['A3', 'D4', 'F4', 'A4'], // Dm (warm folk voicing with bright A4 top)
   Ds4: ['As3', 'Ds4', 'G4', 'As4'], // Eb
-  E4: ['E4', 'G4', 'B4', 'E4'], // Em (root-anchored folk voicing)
-  F4: ['F4', 'A4', 'C5', 'F4'], // F (root-anchored folk voicing)
+  E4: ['B3', 'E4', 'G4', 'B4'], // Em (smooth voice-leading with bright B4 top)
+  F4: ['C4', 'F4', 'A4', 'C5'], // F (clean 4-note ascending voicing without clashing with Am)
   Fs4: ['As3', 'Cs4', 'Fs4', 'As4'], // F#
   G4: ['G3', 'B3', 'D4', 'G4'], // Full bright G
   Gs4: ['Gs3', 'C4', 'Ds4', 'Gs4'], // G#
