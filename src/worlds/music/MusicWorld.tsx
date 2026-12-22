@@ -141,9 +141,7 @@ export default function MusicWorld({
       }
       void engine.preloadSamples();
       const activeSong = current.selectedSongId ? SONG_BY_ID[current.selectedSongId] : null;
-      const songArpStepMs = activeSong
-        ? Math.max(210, Math.min(400, Math.round(((60 / activeSong.bpm) * 1000) / 2)))
-        : undefined;
+      const songArpStepMs = activeSong ? ((60 / activeSong.bpm) * 1000) / 2 : undefined;
       const activeChordEntry =
         activeSong && current.mode === 'guided' && current.chordMode
           ? activeSong.chords[current.stepIndex]

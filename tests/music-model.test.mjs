@@ -1,9 +1,11 @@
-import { describe, expect, it } from 'vite-plus/test';
+import { describe, expect, it, vi } from 'vite-plus/test';
+import { PianoEngine } from '../src/lib/PianoEngine';
 import {
   BLACK_KEYS,
   KEY_BY_ID,
   PIANO_KEYS,
   SONGS,
+  SONG_BY_ID,
   TIMBRES,
   WHITE_KEYS,
 } from '../src/worlds/music/songs';
@@ -55,6 +57,45 @@ describe('music world songs and keyboard geometry', () => {
           }
         }
       }
+    }
+  });
+
+  it('aligns Canon in C melody and chord-lead tracks 1:1 across 6 full 8-chord cycles + finale', () => {
+    const canon = SONGS.find((s) => s.id === 'canon');
+    expect(canon).toBeDefined();
+
+    const noteBeats = canon.notes.reduce((sum, n) => sum + n.beats, 0);
+    const chordBeats = canon.chords.reduce((sum, c) => sum + c.beats, 0);
+    expect(noteBeats).toBe(100);
+    expect(chordBeats).toBe(100);
+
+    // Every chord follows Pachelbel's C - G - Am - Em - F - C - F - G ground bass + C finale
+    const groundBass = ['C4', 'G3', 'A3', 'E4', 'F4', 'C4', 'F4', 'G3'];
+    canon.chords.forEach((chord, idx) => {
+      expect(chord.key).toBe(groundBass[idx % 8]);
+    });
+
+    // Melody notes and chord lead slots match 1:1 on the 16th-note grid
+    const noteGrid = new Map();
+    let cursor = 0;
+    for (const n of canon.notes) {
+      noteGrid.set(Math.round(cursor * 4), n.key);
+      cursor += n.beats;
+    }
+
+    const leadGrid = new Map();
+    let chordCursor = 0;
+    for (const c of canon.chords) {
+      const slotBeats = c.beats / c.lead.length;
+      c.lead.forEach((k, i) => {
+        if (k) leadGrid.set(Math.round((chordCursor + i * slotBeats) * 4), k);
+      });
+      chordCursor += c.beats;
+    }
+
+    expect(leadGrid.size).toBe(noteGrid.size);
+    for (const [slot, key] of noteGrid) {
+      expect(leadGrid.get(slot), `16th slot ${slot} (beat ${slot / 4})`).toBe(key);
     }
   });
 
@@ -150,5 +191,104 @@ describe('music world state machine', () => {
     // Emergency blur/cancel releaseAll clears everything
     expect(tracker.releaseAll()).toEqual(['D4']);
     expect(tracker.getActiveKeys()).toEqual([]);
+  });
+
+  it('plays Canon demo in both melody and chord modes locked to BPM without rushing or double-striking chord changes', async () => {
+    vi.useFakeTimers();
+    const prevWindow = globalThis.window;
+    const prevFetch = globalThis.fetch;
+    globalThis.window = globalThis;
+    globalThis.fetch = () => Promise.resolve({ ok: false });
+
+    const noopParam = () => ({
+      value: 0,
+      setValueAtTime() {},
+      linearRampToValueAtTime() {},
+      exponentialRampToValueAtTime() {},
+      cancelScheduledValues() {},
+    });
+    const fakeNode = () => ({ connect() {}, disconnect() {} });
+    const ctx = {
+      currentTime: 0,
+      state: 'running',
+      sampleRate: 44100,
+      destination: fakeNode(),
+      resume: () => Promise.resolve(),
+      createGain: () => ({ ...fakeNode(), gain: noopParam() }),
+      createDynamicsCompressor: () => ({
+        ...fakeNode(),
+        threshold: noopParam(),
+        knee: noopParam(),
+        ratio: noopParam(),
+        attack: noopParam(),
+        release: noopParam(),
+      }),
+      createConvolver: () => fakeNode(),
+      createBuffer: () => ({ getChannelData: () => new Float32Array(8) }),
+      createBufferSource: () => ({
+        ...fakeNode(),
+        playbackRate: noopParam(),
+        detune: noopParam(),
+        start() {},
+        stop() {},
+      }),
+      createBiquadFilter: () => ({ ...fakeNode(), frequency: noopParam(), Q: noopParam() }),
+      createOscillator: () => ({
+        ...fakeNode(),
+        frequency: noopParam(),
+        start() {},
+        stop() {},
+      }),
+    };
+
+    try {
+      const canon = SONG_BY_ID.canon;
+      const beatSec = 60 / canon.bpm;
+      const engine = new PianoEngine(() => ctx);
+      const leadHits = [];
+      const origPlay = engine.playSingleTone.bind(engine);
+      engine.playSingleTone = (c, d, r, trig, note, timbre, delay = 0, gain = 1, opts) => {
+        if (gain === 1.06) {
+          leadHits.push({ sec: c.currentTime + delay, note });
+        }
+        return origPlay(c, d, r, trig, note, timbre, delay, gain, opts);
+      };
+
+      const chordStarts = [];
+      engine.playDemo(
+        canon,
+        'piano',
+        {
+          onNoteOn: (k) => chordStarts.push({ sec: ctx.currentTime, key: k }),
+          onNoteOff: () => {},
+          onComplete: () => {},
+        },
+        { chordMode: true },
+      );
+
+      const totalMs = Math.ceil((100 * beatSec + 1) * 1000);
+      for (let step = 0; step < totalMs; step += 5) {
+        await vi.advanceTimersByTimeAsync(5);
+        ctx.currentTime += 0.005;
+      }
+
+      // Exactly 49 chord triggers and 174 right-hand lead notes (zero extra re-looped notes before chord boundary!)
+      expect(chordStarts).toHaveLength(canon.chords.length);
+      expect(leadHits).toHaveLength(canon.notes.length);
+
+      // Every lead note lands squarely on its 16th-note grid slot without rushing
+      let cursor = 0;
+      canon.notes.forEach((expectedNote, idx) => {
+        const hit = leadHits[idx];
+        expect(hit.note).toBe(expectedNote.key);
+        const expectedSec = 0.08 + cursor * beatSec;
+        expect(Math.abs(hit.sec - expectedSec)).toBeLessThan(0.015);
+        cursor += expectedNote.beats;
+      });
+    } finally {
+      vi.useRealTimers();
+      globalThis.window = prevWindow;
+      globalThis.fetch = prevFetch;
+    }
   });
 });

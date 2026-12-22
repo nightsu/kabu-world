@@ -1465,17 +1465,18 @@ export const SONGS: readonly SongSpec[] = [
   {
     id: 'canon',
     label: '卡农',
-    bpm: 72,
+    bpm: 74,
     rhythmPreset: 'lullaby',
     accent: '#78B7B2',
     voiceId: 'music-song-canon',
-    // Strictly transcribed from yopu.co/view/BXjKgagP (Pachelbel Canon Piano Solo, 93 measures, D->C major,
-    // shifted down 1 octave where needed to fit pure white keys G3-C5):
-    // Part A (m.5-8 Theme) -> Part B (m.13-24 Lyrical Solo) -> Part C-1 (m.25-32 Syncopated Melody)
-    // -> Part D-1 (m.33-36 Iconic 16th-Note Climax) -> Part D-2 (m.41-48 Full 16th-Note Climax Reprise)
-    // -> Part E-1 (m.69-72 Virtuoso Bounce) -> Part F (m.85-93 Serene Return & Finale)
+    // Strictly verified against Pachelbel's public-domain Canon per 3 Violini e Basso (P.37, Mutopia Project
+    // violin_common.ily), transposed from D major to C major (pure white keys G3-C5, 100 beats = 25 bars):
+    // Cycle 1 (Var 1): Half-Note Theme -> Cycle 2 (Var 3): Quarter-Note Counterpoint
+    // -> Cycle 3 (Var 6): Flowing 8th-Note Variation -> Cycle 4 (Var 9): Famous 16th-Note Climax
+    // -> Cycle 5 (Var 10): Second 16th-Note Climax -> Cycle 6 (Var 2 + Finale): Upper Return & C5 Resolution
     notes: [
-      // === Part A (m.5-8): Classic Half-Note Theme (E-D-C-B-A-G-A-B) ===
+      // === Cycle 1 (Pachelbel Var 1, 16 beats): 经典二分音符主题 [C | G | Am | Em | F | C | F | G] ===
+      // Original D major: fis4 e d cis | b a b cis -> C major (1 octave down): E4 D4 C4 B3 | A3 G3 A3 B3
       { key: 'E4', beats: 2 },
       { key: 'D4', beats: 2 },
       { key: 'C4', beats: 2 },
@@ -1485,84 +1486,63 @@ export const SONGS: readonly SongSpec[] = [
       { key: 'A3', beats: 2 },
       { key: 'B3', beats: 2 },
 
-      // === Part B (m.13-20): Lyrical Piano Solo ===
-      // m.13-16: C5-B4-F4 | C5-E5-G5-A5 -> down 1 octave: C4-E4-G4-A4 | F4-C4-E4 | F4-C4-B3
-      { key: 'C5', beats: 2 },
-      { key: 'B4', beats: 1 },
-      { key: 'F4', beats: 1 },
-      { key: 'C4', beats: 0.5 },
-      { key: 'E4', beats: 0.5 },
-      { key: 'G4', beats: 0.5 },
-      { key: 'A4', beats: 0.5 },
-      { key: 'F4', beats: 1 },
-      { key: 'C4', beats: 0.5 },
-      { key: 'E4', beats: 0.5 },
-      { key: 'F4', beats: 0.5 },
-      { key: 'C4', beats: 0.5 },
-      { key: 'C4', beats: 0.5 },
-      { key: 'B3', beats: 0.5 },
-      // m.17-20: C4-B3-C4-G3-B3 | C4-E4-G4-E4-G4-A4 | F4-E4-D4-F4 | E4-D4-C4-B3 | A3-F4-C5-B4
-      { key: 'C4', beats: 0.5 },
-      { key: 'B3', beats: 0.5 },
+      // === Cycle 2 (Pachelbel Var 3, 16 beats): 原版四分音符对位 [C | G | Am | Em | F | C | F | G] ===
+      // Original D major: d8 fis a g fis d fis e | d b d a' g b a g
       { key: 'C4', beats: 1 },
-      { key: 'G3', beats: 0.5 },
-      { key: 'B3', beats: 0.5 },
-      { key: 'C4', beats: 0.5 },
-      { key: 'E4', beats: 0.5 },
-      { key: 'G4', beats: 0.5 },
-      { key: 'E4', beats: 0.5 },
-      { key: 'G4', beats: 0.5 },
-      { key: 'A4', beats: 0.5 },
-      { key: 'F4', beats: 0.5 },
-      { key: 'E4', beats: 0.5 },
-      { key: 'D4', beats: 0.5 },
-      { key: 'F4', beats: 0.5 },
-      { key: 'E4', beats: 0.5 },
-      { key: 'D4', beats: 0.5 },
-      { key: 'C4', beats: 0.5 },
-      { key: 'B3', beats: 0.5 },
-      { key: 'A3', beats: 0.5 },
-      { key: 'F4', beats: 0.5 },
-      { key: 'C5', beats: 1 },
-      { key: 'F4', beats: 0.5 },
-      { key: 'C5', beats: 0.5 },
-      { key: 'B4', beats: 1 },
-
-      // === Part C-1 (m.25-32): Iconic Syncopated Melody ===
-      // m.25-28: E4-G4-E4-C4 | D4-E4-F4-E4-D4 | C4-C4-B3-C4 | B3-G3-E4-G4 | A3-B3-C4-G3 | A3-F4-A4-C5 | B4-C5-D4-G4
-      { key: 'E4', beats: 0.5 },
-      { key: 'G4', beats: 0.5 },
-      { key: 'E4', beats: 0.5 },
-      { key: 'C4', beats: 0.5 },
-      { key: 'D4', beats: 0.5 },
-      { key: 'E4', beats: 0.5 },
-      { key: 'F4', beats: 0.5 },
-      { key: 'D4', beats: 0.5 },
-      { key: 'C4', beats: 0.5 },
-      { key: 'C4', beats: 0.5 },
-      { key: 'B3', beats: 0.5 },
-      { key: 'C4', beats: 0.5 },
-      { key: 'B3', beats: 0.5 },
-      { key: 'G3', beats: 0.5 },
-      { key: 'E4', beats: 0.5 },
-      { key: 'G4', beats: 0.5 },
-      { key: 'A3', beats: 0.5 },
-      { key: 'B3', beats: 0.5 },
-      { key: 'B3', beats: 0.5 },
-      { key: 'C4', beats: 0.5 },
+      { key: 'E4', beats: 1 },
+      { key: 'G4', beats: 1 },
+      { key: 'F4', beats: 1 },
+      { key: 'E4', beats: 1 },
+      { key: 'C4', beats: 1 },
+      { key: 'E4', beats: 1 },
+      { key: 'D4', beats: 1 },
+      { key: 'C4', beats: 1 },
+      { key: 'A3', beats: 1 },
       { key: 'C4', beats: 1 },
       { key: 'G4', beats: 1 },
-      { key: 'A3', beats: 0.5 },
-      { key: 'F4', beats: 0.5 },
-      { key: 'A4', beats: 0.5 },
-      { key: 'C5', beats: 0.5 },
-      { key: 'B4', beats: 0.5 },
-      { key: 'B4', beats: 0.5 },
-      { key: 'C5', beats: 0.5 },
-      { key: 'G4', beats: 0.5 },
+      { key: 'F4', beats: 1 },
+      { key: 'A4', beats: 1 },
+      { key: 'G4', beats: 1 },
+      { key: 'F4', beats: 1 },
 
-      // === Part D-1 (m.33-36): The Famous 16th-Note Chorus (yopu exact notes, 1 octave down) ===
-      // m.33 [C | G]: G4 E4 F4 G4 E4 F4 G4 | G3 A3 B3 C4 D4 E4 F4
+      // === Cycle 3 (Pachelbel Var 6, 16 beats): 原版八分音符流动变奏 [C | G | Am | Em | F | C | F | G] ===
+      // Original D major: d16 e fis g a e a g fis b a g a g fis e | d b b' cis d cis b a g fis e b' a b a g
+      // Exact 1:1 pitch-exact transcription in C major (all 32 notes naturally inside A3-C5!)
+      { key: 'C4', beats: 0.5 },
+      { key: 'D4', beats: 0.5 },
+      { key: 'E4', beats: 0.5 },
+      { key: 'F4', beats: 0.5 },
+      { key: 'G4', beats: 0.5 },
+      { key: 'D4', beats: 0.5 },
+      { key: 'G4', beats: 0.5 },
+      { key: 'F4', beats: 0.5 },
+      { key: 'E4', beats: 0.5 },
+      { key: 'A4', beats: 0.5 },
+      { key: 'G4', beats: 0.5 },
+      { key: 'F4', beats: 0.5 },
+      { key: 'G4', beats: 0.5 },
+      { key: 'F4', beats: 0.5 },
+      { key: 'E4', beats: 0.5 },
+      { key: 'D4', beats: 0.5 },
+      { key: 'C4', beats: 0.5 },
+      { key: 'A3', beats: 0.5 },
+      { key: 'A4', beats: 0.5 },
+      { key: 'B4', beats: 0.5 },
+      { key: 'C5', beats: 0.5 },
+      { key: 'B4', beats: 0.5 },
+      { key: 'A4', beats: 0.5 },
+      { key: 'G4', beats: 0.5 },
+      { key: 'F4', beats: 0.5 },
+      { key: 'E4', beats: 0.5 },
+      { key: 'D4', beats: 0.5 },
+      { key: 'A4', beats: 0.5 },
+      { key: 'G4', beats: 0.5 },
+      { key: 'A4', beats: 0.5 },
+      { key: 'G4', beats: 0.5 },
+      { key: 'F4', beats: 0.5 },
+
+      // === Cycle 4 (Pachelbel Var 9, 16 beats): 原版最著名十六分音符高潮第一段 ===
+      // Original Bar 1 [C | G]: a16 fis32 g a16 fis32 g a a, b cis d e fis g (1 octave down -> G3-G4)
       { key: 'G4', beats: 0.5 },
       { key: 'E4', beats: 0.25 },
       { key: 'F4', beats: 0.25 },
@@ -1577,7 +1557,8 @@ export const SONGS: readonly SongSpec[] = [
       { key: 'D4', beats: 0.25 },
       { key: 'E4', beats: 0.25 },
       { key: 'F4', beats: 0.25 },
-      // m.34 [Am | Em]: E4 C4 D4 E4 | E4 F4 G4 A4 G4 F4 G4 C5 B4 C5
+      // Original Bar 1b [Am | Em]: fis16 d32 e fis16 fis,32 g a b a g a fis g a
+      // -> E4 - C4 D4 E4 - E4 F4 | G4 A4 G4 F4 G4 E4 F4 G4
       { key: 'E4', beats: 0.5 },
       { key: 'C4', beats: 0.25 },
       { key: 'D4', beats: 0.25 },
@@ -1589,42 +1570,43 @@ export const SONGS: readonly SongSpec[] = [
       { key: 'G4', beats: 0.25 },
       { key: 'F4', beats: 0.25 },
       { key: 'G4', beats: 0.25 },
-      { key: 'C5', beats: 0.25 },
-      { key: 'B4', beats: 0.25 },
-      { key: 'C5', beats: 0.25 },
-      // m.35 [F | C]: A4 C5 B4 A4 | G4 F4 G4 F4 E4 F4 G4 A4 B4 C5
-      { key: 'A4', beats: 0.5 },
-      { key: 'C5', beats: 0.25 },
-      { key: 'B4', beats: 0.25 },
-      { key: 'A4', beats: 0.5 },
-      { key: 'G4', beats: 0.25 },
+      { key: 'E4', beats: 0.25 },
       { key: 'F4', beats: 0.25 },
       { key: 'G4', beats: 0.25 },
-      { key: 'F4', beats: 0.25 },
+      // Original Bar 2a [F | C]: g16 b32 a g16 fis32 e fis e d e fis g a b
+      // -> F4 - A4 G4 F4 - E4 D4 | E4 D4 C4 D4 E4 F4 G4 A4
+      { key: 'F4', beats: 0.5 },
+      { key: 'A4', beats: 0.25 },
+      { key: 'G4', beats: 0.25 },
+      { key: 'F4', beats: 0.5 },
+      { key: 'E4', beats: 0.25 },
+      { key: 'D4', beats: 0.25 },
+      { key: 'E4', beats: 0.25 },
+      { key: 'D4', beats: 0.25 },
+      { key: 'C4', beats: 0.25 },
+      { key: 'D4', beats: 0.25 },
       { key: 'E4', beats: 0.25 },
       { key: 'F4', beats: 0.25 },
       { key: 'G4', beats: 0.25 },
       { key: 'A4', beats: 0.25 },
-      { key: 'B4', beats: 0.25 },
-      { key: 'C5', beats: 0.25 },
-      // m.36 [F | G]: A4 C5 B4 C5 | B4 C5 B4 A4 B4 C5 D4 E4 F4 G4
-      { key: 'A4', beats: 0.5 },
-      { key: 'C5', beats: 0.25 },
-      { key: 'B4', beats: 0.25 },
-      { key: 'C5', beats: 0.5 },
-      { key: 'B4', beats: 0.25 },
-      { key: 'C5', beats: 0.25 },
-      { key: 'B4', beats: 0.25 },
+      // Original Bar 2b [F | G]: g16 b32 a b16 cis32 d a b cis d e fis g a (1 octave down on G run -> G3..G4 -> E4!)
+      { key: 'F4', beats: 0.5 },
       { key: 'A4', beats: 0.25 },
+      { key: 'G4', beats: 0.25 },
+      { key: 'A4', beats: 0.5 },
       { key: 'B4', beats: 0.25 },
       { key: 'C5', beats: 0.25 },
+      { key: 'G3', beats: 0.25 },
+      { key: 'A3', beats: 0.25 },
+      { key: 'B3', beats: 0.25 },
+      { key: 'C4', beats: 0.25 },
       { key: 'D4', beats: 0.25 },
       { key: 'E4', beats: 0.25 },
       { key: 'F4', beats: 0.25 },
       { key: 'G4', beats: 0.25 },
 
-      // === Part D-2 (m.45-48): Second Climax Variation (yopu exact notes) ===
-      // m.45 [C | G]: E4 C4 D4 E4 D4 C4 D4 | B3 C4 D4 E4 D4 C4 B3
+      // === Cycle 5 (Pachelbel Var 10, 16 beats): 原版十六分音符高潮第二段 ===
+      // Original Bar 3a [C | G]: fis16 d32 e fis16 e32 d e cis d e fis e d cis (1 octave down -> B3-E4)
       { key: 'E4', beats: 0.5 },
       { key: 'C4', beats: 0.25 },
       { key: 'D4', beats: 0.25 },
@@ -1639,8 +1621,9 @@ export const SONGS: readonly SongSpec[] = [
       { key: 'D4', beats: 0.25 },
       { key: 'C4', beats: 0.25 },
       { key: 'B3', beats: 0.25 },
-      // m.46 [Am | Em]: C5 A4 B4 C5 | C4 D4 E4 F4 E4 D4 E4 C5 B4 C5
-      { key: 'C5', beats: 0.5 },
+      // Original Bar 3b [Am | Em]: d16 b32 cis d16 d,32 e fis g fis e fis d' cis d
+      // -> C4(first note matches B3->C4 step, then climbs to C5): C4 - A4 B4 C5 - C4 D4 | E4 F4 E4 D4 E4 C5 B4 C5
+      { key: 'C4', beats: 0.5 },
       { key: 'A4', beats: 0.25 },
       { key: 'B4', beats: 0.25 },
       { key: 'C5', beats: 0.5 },
@@ -1654,7 +1637,8 @@ export const SONGS: readonly SongSpec[] = [
       { key: 'C5', beats: 0.25 },
       { key: 'B4', beats: 0.25 },
       { key: 'C5', beats: 0.25 },
-      // m.47 [F | C]: A4 C5 B4 A4 | G4 F4 G4 F4 E4 F4 G4 A4 B4 C5
+      // Original Bar 4a [F | C]: b16 d32 cis b16 a32 g a g fis g a b cis d
+      // -> A4 - C5 B4 A4 - G4 F4 | G4 F4 E4 F4 G4 A4 B4 C5
       { key: 'A4', beats: 0.5 },
       { key: 'C5', beats: 0.25 },
       { key: 'B4', beats: 0.25 },
@@ -1669,7 +1653,8 @@ export const SONGS: readonly SongSpec[] = [
       { key: 'A4', beats: 0.25 },
       { key: 'B4', beats: 0.25 },
       { key: 'C5', beats: 0.25 },
-      // m.48 [F | G]: A4 C5 B4 C5 | B4 A4 B4 C5 D4 C4 B3 C4 A3 B3
+      // Original Bar 4b [F | G]: b16 d32 cis d16 cis32 b cis d e d cis d b cis
+      // -> A4 - C5 B4 C5 - B4 A4 | B4 C5 B4 A4 B4 G4 A4 B4 -> resolves straight into C5!
       { key: 'A4', beats: 0.5 },
       { key: 'C5', beats: 0.25 },
       { key: 'B4', beats: 0.25 },
@@ -1680,25 +1665,27 @@ export const SONGS: readonly SongSpec[] = [
       { key: 'C5', beats: 0.25 },
       { key: 'B4', beats: 0.25 },
       { key: 'A4', beats: 0.25 },
+      { key: 'B4', beats: 0.25 },
       { key: 'G4', beats: 0.25 },
       { key: 'A4', beats: 0.25 },
-      { key: 'B4', beats: 0.5 },
+      { key: 'B4', beats: 0.25 },
 
-      // === Part F (m.85-93): Serene Return & Warm C5 Finale ===
+      // === Cycle 6 + Finale (Pachelbel Var 2 + Tonic Cadence, 20 beats): 原版高音下行回归与终曲 ===
+      // Original Var 2: d4 cis b a | g fis g e -> C5 B4 A4 G4 | F4 E4 F4 D4 -> C5(4)
+      { key: 'C5', beats: 2 },
+      { key: 'B4', beats: 2 },
+      { key: 'A4', beats: 2 },
+      { key: 'G4', beats: 2 },
+      { key: 'F4', beats: 2 },
       { key: 'E4', beats: 2 },
+      { key: 'F4', beats: 2 },
       { key: 'D4', beats: 2 },
-      { key: 'C4', beats: 2 },
-      { key: 'B3', beats: 2 },
-      { key: 'A3', beats: 2 },
-      { key: 'G3', beats: 2 },
-      { key: 'A3', beats: 2 },
-      { key: 'B3', beats: 2 },
       { key: 'C5', beats: 4 },
     ],
-    // Full two-hand single-finger arrangement (49 bars) strictly aligned with yopu.co/view/BXjKgagP:
-    // Part A -> Part B -> Part C-1 -> Part D-1 (16th-note chorus!) -> Part D-2 (16th-note chorus reprise!) -> Part F
+    // Full two-hand single-finger arrangement (49 chord bars, 100 beats, 1:1 aligned with Pachelbel's score above):
+    // C - G - Am - Em - F - C - F - G (x6 cycles) + Warm C major Finale
     chords: [
-      // === Part A (m.5-8): Classic Half-Note Theme ===
+      // === Cycle 1 (Pachelbel Var 1): Half-Note Theme ===
       { key: 'C4', beats: 2, lead: ['E4', null, null, null] },
       { key: 'G3', beats: 2, lead: ['D4', null, null, null] },
       { key: 'A3', beats: 2, lead: ['C4', null, null, null] },
@@ -1708,63 +1695,55 @@ export const SONGS: readonly SongSpec[] = [
       { key: 'F4', beats: 2, lead: ['A3', null, null, null] },
       { key: 'G3', beats: 2, lead: ['B3', null, null, null] },
 
-      // === Part B (m.17-20): Lyrical Piano Solo ===
-      { key: 'C4', beats: 2, lead: ['C4', 'B3', 'C4', null] },
-      { key: 'G3', beats: 2, lead: ['G3', 'B3', 'C4', 'E4'] },
-      { key: 'A3', beats: 2, lead: ['G4', 'E4', 'G4', 'A4'] },
-      { key: 'E4', beats: 2, lead: ['F4', 'E4', 'D4', 'F4'] },
-      { key: 'F4', beats: 2, lead: ['E4', 'D4', 'C4', 'B3'] },
-      { key: 'C4', beats: 2, lead: ['A3', 'F4', 'C5', null] },
-      { key: 'F4', beats: 2, lead: ['F4', 'C5', 'B4', null] },
-      { key: 'G3', beats: 2, lead: ['B4', 'C5', 'D4', 'G4'] },
-
-      // === Part C-1 (m.25-28): Syncopated Melody ===
-      { key: 'C4', beats: 2, lead: ['E4', 'G4', 'E4', 'C4'] },
-      { key: 'G3', beats: 2, lead: ['D4', 'E4', 'F4', 'D4'] },
-      { key: 'A3', beats: 2, lead: ['C4', 'C4', 'B3', 'C4'] },
-      { key: 'E4', beats: 2, lead: ['B3', 'G3', 'E4', 'G4'] },
-      { key: 'F4', beats: 2, lead: ['A3', 'B3', 'B3', 'C4'] },
+      // === Cycle 2 (Pachelbel Var 3): Quarter-Note Counterpoint ===
+      { key: 'C4', beats: 2, lead: ['C4', null, 'E4', null] },
+      { key: 'G3', beats: 2, lead: ['G4', null, 'F4', null] },
+      { key: 'A3', beats: 2, lead: ['E4', null, 'C4', null] },
+      { key: 'E4', beats: 2, lead: ['E4', null, 'D4', null] },
+      { key: 'F4', beats: 2, lead: ['C4', null, 'A3', null] },
       { key: 'C4', beats: 2, lead: ['C4', null, 'G4', null] },
-      { key: 'F4', beats: 2, lead: ['A3', 'F4', 'A4', 'C5'] },
-      { key: 'G3', beats: 2, lead: ['B4', 'B4', 'C5', 'G4'] },
+      { key: 'F4', beats: 2, lead: ['F4', null, 'A4', null] },
+      { key: 'G3', beats: 2, lead: ['G4', null, 'F4', null] },
 
-      // === Part D-1 (m.33-36): The Famous 16th-Note Chorus (8 slots per 2-beat chord!) ===
-      // m.33 [C | G]: 5 - 3 4 5 - 3 4 | 5 5, 6, 7, 1 2 3 4
+      // === Cycle 3 (Pachelbel Var 6): Exact 8th-Note Flowing Variation ===
+      { key: 'C4', beats: 2, lead: ['C4', 'D4', 'E4', 'F4'] },
+      { key: 'G3', beats: 2, lead: ['G4', 'D4', 'G4', 'F4'] },
+      { key: 'A3', beats: 2, lead: ['E4', 'A4', 'G4', 'F4'] },
+      { key: 'E4', beats: 2, lead: ['G4', 'F4', 'E4', 'D4'] },
+      { key: 'F4', beats: 2, lead: ['C4', 'A3', 'A4', 'B4'] },
+      { key: 'C4', beats: 2, lead: ['C5', 'B4', 'A4', 'G4'] },
+      { key: 'F4', beats: 2, lead: ['F4', 'E4', 'D4', 'A4'] },
+      { key: 'G3', beats: 2, lead: ['G4', 'A4', 'G4', 'F4'] },
+
+      // === Cycle 4 (Pachelbel Var 9): Famous 16th-Note Climax I ===
       { key: 'C4', beats: 2, lead: ['G4', null, 'E4', 'F4', 'G4', null, 'E4', 'F4'] },
       { key: 'G3', beats: 2, lead: ['G4', 'G3', 'A3', 'B3', 'C4', 'D4', 'E4', 'F4'] },
-      // m.34 [Am | Em]: 3 - 1 2 3 - 3 4 | 5 6 5 4 5 1+ 7 1+
       { key: 'A3', beats: 2, lead: ['E4', null, 'C4', 'D4', 'E4', null, 'E4', 'F4'] },
-      { key: 'E4', beats: 2, lead: ['G4', 'A4', 'G4', 'F4', 'G4', 'C5', 'B4', 'C5'] },
-      // m.35 [F | C]: 6 - 1+ 7 6 - 5 4 | 5 4 3 4 5 6 7 1+
-      { key: 'F4', beats: 2, lead: ['A4', null, 'C5', 'B4', 'A4', null, 'G4', 'F4'] },
-      { key: 'C4', beats: 2, lead: ['G4', 'F4', 'E4', 'F4', 'G4', 'A4', 'B4', 'C5'] },
-      // m.36 [F | G]: 6 - 1+ 7 1+ - 7 1+ | 7 6 7 1+ 2 3 4 5
-      { key: 'F4', beats: 2, lead: ['A4', null, 'C5', 'B4', 'C5', null, 'B4', 'C5'] },
-      { key: 'G3', beats: 2, lead: ['B4', 'A4', 'B4', 'C5', 'D4', 'E4', 'F4', 'G4'] },
+      { key: 'E4', beats: 2, lead: ['G4', 'A4', 'G4', 'F4', 'G4', 'E4', 'F4', 'G4'] },
+      { key: 'F4', beats: 2, lead: ['F4', null, 'A4', 'G4', 'F4', null, 'E4', 'D4'] },
+      { key: 'C4', beats: 2, lead: ['E4', 'D4', 'C4', 'D4', 'E4', 'F4', 'G4', 'A4'] },
+      { key: 'F4', beats: 2, lead: ['F4', null, 'A4', 'G4', 'A4', null, 'B4', 'C5'] },
+      { key: 'G3', beats: 2, lead: ['G3', 'A3', 'B3', 'C4', 'D4', 'E4', 'F4', 'G4'] },
 
-      // === Part D-2 (m.45-48): Second 16th-Note Chorus Variation ===
-      // m.45 [C | G]: 3 - 1 2 3 - 2 1 | 2 7, 1 2 3 2 1 7,
+      // === Cycle 5 (Pachelbel Var 10): Famous 16th-Note Climax II ===
       { key: 'C4', beats: 2, lead: ['E4', null, 'C4', 'D4', 'E4', null, 'D4', 'C4'] },
       { key: 'G3', beats: 2, lead: ['D4', 'B3', 'C4', 'D4', 'E4', 'D4', 'C4', 'B3'] },
-      // m.46 [Am | Em]: 1+ - 6 7 1+ - 1 2 | 3 4 3 2 3 1+ 7 1+
-      { key: 'A3', beats: 2, lead: ['C5', null, 'A4', 'B4', 'C5', null, 'C4', 'D4'] },
+      { key: 'A3', beats: 2, lead: ['C4', null, 'A4', 'B4', 'C5', null, 'C4', 'D4'] },
       { key: 'E4', beats: 2, lead: ['E4', 'F4', 'E4', 'D4', 'E4', 'C5', 'B4', 'C5'] },
-      // m.47 [F | C]: 6 - 1+ 7 6 - 5 4 | 5 4 3 4 5 6 7 1+
       { key: 'F4', beats: 2, lead: ['A4', null, 'C5', 'B4', 'A4', null, 'G4', 'F4'] },
       { key: 'C4', beats: 2, lead: ['G4', 'F4', 'E4', 'F4', 'G4', 'A4', 'B4', 'C5'] },
-      // m.48 [F | G]: 6 - 1+ 7 1+ - 7 6 | 7 1+ 7 6 5 6 7 -
       { key: 'F4', beats: 2, lead: ['A4', null, 'C5', 'B4', 'C5', null, 'B4', 'A4'] },
-      { key: 'G3', beats: 2, lead: ['B4', 'C5', 'B4', 'A4', 'G4', 'A4', 'B4', null] },
+      { key: 'G3', beats: 2, lead: ['B4', 'C5', 'B4', 'A4', 'B4', 'G4', 'A4', 'B4'] },
 
-      // === Part F (m.85-93): Serene Return & Warm Finale ===
+      // === Cycle 6 + Finale (Pachelbel Var 2 + Cadence): Upper Return & Warm C5 Finale ===
+      { key: 'C4', beats: 2, lead: ['C5', null, null, null] },
+      { key: 'G3', beats: 2, lead: ['B4', null, null, null] },
+      { key: 'A3', beats: 2, lead: ['A4', null, null, null] },
+      { key: 'E4', beats: 2, lead: ['G4', null, null, null] },
+      { key: 'F4', beats: 2, lead: ['F4', null, null, null] },
       { key: 'C4', beats: 2, lead: ['E4', null, null, null] },
+      { key: 'F4', beats: 2, lead: ['F4', null, null, null] },
       { key: 'G3', beats: 2, lead: ['D4', null, null, null] },
-      { key: 'A3', beats: 2, lead: ['C4', null, null, null] },
-      { key: 'E4', beats: 2, lead: ['B3', null, null, null] },
-      { key: 'F4', beats: 2, lead: ['A3', null, null, null] },
-      { key: 'C4', beats: 2, lead: ['G3', null, null, null] },
-      { key: 'F4', beats: 2, lead: ['A3', null, null, null] },
-      { key: 'G3', beats: 2, lead: ['B3', null, null, null] },
       { key: 'C4', beats: 4, lead: ['C5', null, null, null, null, null, null, null] },
     ],
   },

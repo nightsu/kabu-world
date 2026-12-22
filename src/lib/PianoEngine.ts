@@ -712,7 +712,8 @@ export class PianoEngine {
     const steps: PatternStep[] =
       leadSubdivision === 2 ? rawSteps.flatMap((s) => [s, { keys: [], gain: 0 }]) : rawSteps;
     const effectiveBarSteps = normalizedBarSteps * leadSubdivision;
-    const effectiveStepMs = Math.round((customStepMs ?? stepMs) / leadSubdivision);
+    const effectiveStepMs = (customStepMs ?? stepMs) / leadSubdivision;
+    const startMs = performance.now();
     const runner: ArpeggioRunner = {
       sessionId: ++this.arpeggioSessionId,
       triggerKeyId: rootKey,
@@ -843,6 +844,10 @@ export class PianoEngine {
       });
 
       runner.stepIndex += 1;
+      const nextDelayMs = Math.max(
+        1,
+        Math.round(startMs + runner.stepIndex * runner.stepMs - performance.now()),
+      );
 
       // Arranger-style one-tap completion: tapping once finishes the full bar
       // (8 steps for 4/4, 6 steps for 3/4 waltz, 4 steps for 2-beat chords).
@@ -858,11 +863,11 @@ export class PianoEngine {
             this.activeArpeggio = null;
             this.accompanimentListener?.(null);
           }
-        }, runner.stepMs);
+        }, nextDelayMs);
         return;
       }
 
-      runner.timerId = window.setTimeout(tick, runner.stepMs);
+      runner.timerId = window.setTimeout(tick, nextDelayMs);
     };
 
     tick();
@@ -959,13 +964,17 @@ export class PianoEngine {
     const isChordDemo = Boolean(options?.chordMode);
     const track = isChordDemo ? song.chords : song.notes;
 
-    let offsetMs = 80;
+    let beatCursor = 0;
+    const startOffsetMs = 80;
     for (const note of track) {
-      const noteMs = Math.max(120, Math.round(note.beats * beatMs));
+      const startMs = startOffsetMs + Math.round(beatCursor * beatMs);
+      beatCursor += note.beats;
+      const endMs = startOffsetMs + Math.round(beatCursor * beatMs);
+      const noteMs = Math.max(60, endMs - startMs);
       const holdMs = isChordDemo
-        ? Math.max(160, Math.round(noteMs * 0.88))
-        : Math.max(90, Math.round(noteMs * 0.84));
-      const arpStepMs = Math.max(180, Math.min(400, Math.round(beatMs / 2)));
+        ? Math.max(80, Math.min(noteMs - 20, Math.round(noteMs * 0.72)))
+        : Math.max(60, Math.round(noteMs * 0.85));
+      const arpStepMs = beatMs / 2;
 
       const onTimer = window.setTimeout(() => {
         this.demoTimers.delete(onTimer);
@@ -979,7 +988,7 @@ export class PianoEngine {
           leadNotes: isChordDemo ? note.lead : undefined,
         });
         callbacks.onNoteOn(note.key);
-      }, offsetMs);
+      }, startMs);
       this.demoTimers.add(onTimer);
 
       const offTimer = window.setTimeout(() => {
@@ -987,18 +996,17 @@ export class PianoEngine {
         if (session !== this.demoSessionId) return;
         this.noteOff(note.key);
         callbacks.onNoteOff(note.key);
-      }, offsetMs + holdMs);
+      }, startMs + holdMs);
       this.demoTimers.add(offTimer);
-
-      offsetMs += noteMs;
     }
 
+    const totalEndMs = startOffsetMs + Math.round(beatCursor * beatMs);
     const doneTimer = window.setTimeout(() => {
       this.demoTimers.delete(doneTimer);
       if (session !== this.demoSessionId) return;
       this.stopArpeggio();
       callbacks.onComplete();
-    }, offsetMs + 220);
+    }, totalEndMs + 220);
     this.demoTimers.add(doneTimer);
   }
 
