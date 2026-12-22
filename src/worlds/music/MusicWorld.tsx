@@ -26,7 +26,6 @@ import {
 } from './model';
 import {
   ChordModeIcon,
-  ChordStyleIcon,
   DemoPlayIcon,
   FreePlayIcon,
   ReplayIcon,
@@ -162,10 +161,6 @@ export default function MusicWorld({
       engine.noteOn(key, current.timbre, {
         fromGlissando: meta.fromGlissando,
         chordMode: current.chordMode,
-        chordStyle:
-          isMatchingChordEntry && activeChordEntry?.styleOverride
-            ? activeChordEntry.styleOverride
-            : current.chordStyle,
         rhythmPreset:
           (isMatchingChordEntry && activeChordEntry?.presetOverride) ||
           activeSong?.rhythmPreset ||
@@ -234,18 +229,6 @@ export default function MusicWorld({
     audio.speakById(nextEnabled ? 'music-chord-on' : 'music-chord-off', { restart: true });
   }, [audio, ensureEngine]);
 
-  const handleToggleChordStyle = useCallback(() => {
-    const current = stateRef.current;
-    const engine = ensureEngine();
-    engine.stopDemo();
-    engine.stopAll(0.03);
-    const nextStyle = current.chordStyle === 'arpeggio' ? 'strum' : 'arpeggio';
-    dispatch({ type: 'TOGGLE_CHORD_STYLE' });
-    audio.speakById(nextStyle === 'arpeggio' ? 'music-style-arp' : 'music-style-strum', {
-      restart: true,
-    });
-  }, [audio, ensureEngine]);
-
   const handleToggleDemo = useCallback(() => {
     const current = stateRef.current;
     if (!current.selectedSongId) return;
@@ -277,7 +260,7 @@ export default function MusicWorld({
           dispatch({ type: 'STOP_DEMO' });
         },
       },
-      { chordMode: current.chordMode, chordStyle: current.chordStyle },
+      { chordMode: current.chordMode },
     );
   }, [audio, ensureEngine, triggerConsolePulse]);
 
@@ -398,22 +381,7 @@ export default function MusicWorld({
               </button>
             </div>
 
-            {/* Fixed dual utility slots (always occupy space so the dock never shifts horizontally) */}
-            <button
-              type="button"
-              className={`music-pill music-pill-style ${state.chordMode ? '' : 'is-hidden'}`}
-              onClick={handleToggleChordStyle}
-              disabled={!state.chordMode}
-              aria-hidden={!state.chordMode}
-              tabIndex={state.chordMode ? 0 : -1}
-              aria-label={state.chordStyle === 'arpeggio' ? '切换为扫弦伴奏' : '切换为5323分解伴奏'}
-              aria-pressed={state.chordStyle === 'arpeggio'}
-              data-chord-style-btn
-              data-chord-style={state.chordStyle}
-            >
-              <ChordStyleIcon style={state.chordStyle} />
-            </button>
-
+            {/* Fixed demo button slot (always occupies space so the dock never shifts horizontally) */}
             <button
               type="button"
               className={`music-pill music-pill-demo ${state.demoPlaying ? 'is-active' : ''} ${state.mode === 'guided' && state.selectedSongId ? '' : 'is-hidden'}`}

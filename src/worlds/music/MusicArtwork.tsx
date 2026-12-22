@@ -1,4 +1,4 @@
-import type { ChordStyle, SongId, TimbreId } from './songs';
+import type { SongId, TimbreId } from './songs';
 
 export function FreePlayIcon() {
   return (
@@ -387,67 +387,6 @@ export function ChordModeIcon() {
         stroke="#6B4D38"
         strokeWidth="2.1"
         strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
-export function ChordStyleIcon({ style }: { style: ChordStyle }) {
-  if (style === 'arpeggio') {
-    // 4-step flowing wave dots symbolizing 5-3-2-3 fingerpicking arpeggio
-    return (
-      <svg viewBox="0 0 36 36" className="music-svg-icon" aria-hidden="true">
-        <path
-          d="M7 24C11 24 12 16 16 16C20 16 20 11 24 11C27 11 28 17 30 17"
-          fill="none"
-          stroke="#C27D38"
-          strokeWidth="2.3"
-          strokeLinecap="round"
-        />
-        <circle cx="8" cy="24" r="3" fill="#F39C82" stroke="#8C4834" strokeWidth="1.5" />
-        <circle cx="15.5" cy="16.5" r="2.8" fill="#F5D678" stroke="#8C6D1E" strokeWidth="1.5" />
-        <circle cx="23" cy="11.5" r="2.8" fill="#93CE9A" stroke="#447D4C" strokeWidth="1.5" />
-        <circle cx="29" cy="17" r="2.6" fill="#7EC4D9" stroke="#3B7285" strokeWidth="1.5" />
-      </svg>
-    );
-  }
-  // Full vertical chord strum arrow
-  return (
-    <svg viewBox="0 0 36 36" className="music-svg-icon" aria-hidden="true">
-      <line
-        x1="9"
-        y1="11"
-        x2="22"
-        y2="11"
-        stroke="#B68B56"
-        strokeWidth="2.2"
-        strokeLinecap="round"
-      />
-      <line
-        x1="9"
-        y1="18"
-        x2="22"
-        y2="18"
-        stroke="#B68B56"
-        strokeWidth="2.2"
-        strokeLinecap="round"
-      />
-      <line
-        x1="9"
-        y1="25"
-        x2="22"
-        y2="25"
-        stroke="#B68B56"
-        strokeWidth="2.2"
-        strokeLinecap="round"
-      />
-      <path
-        d="M26.5 9v17M22.5 22l4 4.5 4-4.5"
-        fill="none"
-        stroke="#C26A52"
-        strokeWidth="2.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
       />
     </svg>
   );

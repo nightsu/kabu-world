@@ -19,7 +19,6 @@ export type KeyId =
   | 'C5';
 
 export type TimbreId = 'piano' | 'violin' | 'guitar' | 'ukulele';
-export type ChordStyle = 'arpeggio' | 'strum';
 export type RhythmPreset = 'folk' | 'bouncy' | 'playful' | 'lullaby' | 'march' | 'waltz';
 export type SongId = 'ode' | 'hands' | 'daoxiang' | 'young' | 'canon' | 'twinkle' | 'tiger';
 export type InstrumentId = 'piano';
@@ -362,8 +361,6 @@ export interface SongNote {
    * or guitar intros like 稻香 so single-finger chord taps sound like a full arrangement.
    */
   lead?: readonly (KeyId | null)[];
-  /** Optional per-bar accompaniment override (e.g. Verse fingerpicking vs Chorus strumming) */
-  styleOverride?: ChordStyle;
   /** Optional per-bar rhythm preset override */
   presetOverride?: RhythmPreset;
 }
@@ -832,78 +829,68 @@ export const SONGS: readonly SongSpec[] = [
     chords: [
       // === 前奏 Intro (Bars 1-8): 2x [C - G/B | Am - Em | Dm - G | C(3) - G(1)] with signature guitar riff ===
       // Bars 1-4
-      { key: 'C4', beats: 2, styleOverride: 'arpeggio', lead: [null, null, 'A4', 'G4'] },
-      { key: 'B3', beats: 2, styleOverride: 'arpeggio', lead: [null, null, null, 'G4'] },
-      { key: 'A3', beats: 2, styleOverride: 'arpeggio', lead: [null, null, 'E4', 'G4'] },
-      { key: 'E4', beats: 2, styleOverride: 'arpeggio', lead: [null, null, 'G4', 'B4'] },
-      { key: 'D4', beats: 2, styleOverride: 'arpeggio', lead: [null, null, 'A4', null] },
-      { key: 'G3', beats: 2, styleOverride: 'arpeggio', lead: [null, null, 'D4', 'G4'] },
-      {
-        key: 'C4',
-        beats: 3,
-        styleOverride: 'arpeggio',
-        lead: [null, null, 'A4', 'G4', 'A4', 'G4'],
-      },
-      { key: 'G3', beats: 1, styleOverride: 'strum' },
+      { key: 'C4', beats: 2, lead: [null, null, 'A4', 'G4'] },
+      { key: 'B3', beats: 2, lead: [null, null, null, 'G4'] },
+      { key: 'A3', beats: 2, lead: [null, null, 'E4', 'G4'] },
+      { key: 'E4', beats: 2, lead: [null, null, 'G4', 'B4'] },
+      { key: 'D4', beats: 2, lead: [null, null, 'A4', null] },
+      { key: 'G3', beats: 2, lead: [null, null, 'D4', 'G4'] },
+      { key: 'C4', beats: 3, lead: [null, null, 'A4', 'G4', 'A4', 'G4'] },
+      { key: 'G3', beats: 1 },
       // Bars 5-8
-      { key: 'C4', beats: 2, styleOverride: 'arpeggio', lead: [null, null, 'A4', 'G4'] },
-      { key: 'B3', beats: 2, styleOverride: 'arpeggio', lead: [null, null, null, 'G4'] },
-      { key: 'A3', beats: 2, styleOverride: 'arpeggio', lead: [null, null, 'E4', 'G4'] },
-      { key: 'E4', beats: 2, styleOverride: 'arpeggio', lead: [null, null, 'G4', 'B4'] },
-      { key: 'D4', beats: 2, styleOverride: 'arpeggio', lead: [null, null, 'A4', null] },
-      { key: 'G3', beats: 2, styleOverride: 'arpeggio', lead: [null, null, 'D4', 'G4'] },
-      {
-        key: 'C4',
-        beats: 3,
-        styleOverride: 'arpeggio',
-        lead: [null, null, 'A4', 'G4', 'A4', 'G4'],
-      },
-      { key: 'G3', beats: 1, styleOverride: 'strum' },
+      { key: 'C4', beats: 2, lead: [null, null, 'A4', 'G4'] },
+      { key: 'B3', beats: 2, lead: [null, null, null, 'G4'] },
+      { key: 'A3', beats: 2, lead: [null, null, 'E4', 'G4'] },
+      { key: 'E4', beats: 2, lead: [null, null, 'G4', 'B4'] },
+      { key: 'D4', beats: 2, lead: [null, null, 'A4', null] },
+      { key: 'G3', beats: 2, lead: [null, null, 'D4', 'G4'] },
+      { key: 'C4', beats: 3, lead: [null, null, 'A4', 'G4', 'A4', 'G4'] },
+      { key: 'G3', beats: 1 },
 
       // === 主歌 Verse 1 (Bars 9-12): 对这个世界如果你有太多的抱怨…为什么人要这么的脆弱堕落 ===
-      { key: 'C4', beats: 2, styleOverride: 'arpeggio' },
-      { key: 'B3', beats: 2, styleOverride: 'arpeggio' },
-      { key: 'A3', beats: 2, styleOverride: 'arpeggio' },
-      { key: 'E4', beats: 2, styleOverride: 'arpeggio' },
-      { key: 'F4', beats: 2, styleOverride: 'arpeggio' },
-      { key: 'G3', beats: 2, styleOverride: 'arpeggio' },
-      { key: 'C4', beats: 4, styleOverride: 'arpeggio' },
+      { key: 'C4', beats: 2 },
+      { key: 'B3', beats: 2 },
+      { key: 'A3', beats: 2 },
+      { key: 'E4', beats: 2 },
+      { key: 'F4', beats: 2 },
+      { key: 'G3', beats: 2 },
+      { key: 'C4', beats: 4 },
 
       // === 主歌 Verse 2 (Bars 13-16): 请你打开电视看看…珍惜一切就算没有拥有 ===
-      { key: 'C4', beats: 2, styleOverride: 'arpeggio' },
-      { key: 'B3', beats: 2, styleOverride: 'arpeggio' },
-      { key: 'A3', beats: 2, styleOverride: 'arpeggio' },
-      { key: 'E4', beats: 2, styleOverride: 'arpeggio' },
-      { key: 'F4', beats: 2, styleOverride: 'arpeggio' },
-      { key: 'G3', beats: 2, styleOverride: 'arpeggio' },
-      { key: 'C4', beats: 4, styleOverride: 'arpeggio' },
+      { key: 'C4', beats: 2 },
+      { key: 'B3', beats: 2 },
+      { key: 'A3', beats: 2 },
+      { key: 'E4', beats: 2 },
+      { key: 'F4', beats: 2 },
+      { key: 'G3', beats: 2 },
+      { key: 'C4', beats: 4 },
 
-      // === 副歌 Chorus 1 (Bars 17-20): 还记得你说家是唯一的城堡…小时候的梦我知道 (扫弦) ===
-      { key: 'C4', beats: 2, styleOverride: 'strum' },
-      { key: 'G3', beats: 2, styleOverride: 'strum' },
-      { key: 'A3', beats: 2, styleOverride: 'strum' },
-      { key: 'E4', beats: 2, styleOverride: 'strum' },
-      { key: 'F4', beats: 2, styleOverride: 'strum' },
-      { key: 'G3', beats: 2, styleOverride: 'strum' },
-      { key: 'C4', beats: 4, styleOverride: 'strum' },
+      // === 副歌 Chorus 1 (Bars 17-20): 还记得你说家是唯一的城堡…小时候的梦我知道 ===
+      { key: 'C4', beats: 2 },
+      { key: 'G3', beats: 2 },
+      { key: 'A3', beats: 2 },
+      { key: 'E4', beats: 2 },
+      { key: 'F4', beats: 2 },
+      { key: 'G3', beats: 2 },
+      { key: 'C4', beats: 4 },
 
-      // === 副歌 Chorus 2 (Bars 21-24): 不要哭让萤火虫带着你逃跑…回家吧回到最初的美好 (扫弦) ===
-      { key: 'C4', beats: 2, styleOverride: 'strum' },
-      { key: 'G3', beats: 2, styleOverride: 'strum' },
-      { key: 'A3', beats: 2, styleOverride: 'strum' },
-      { key: 'E4', beats: 2, styleOverride: 'strum' },
-      { key: 'F4', beats: 2, styleOverride: 'strum' },
-      { key: 'G3', beats: 2, styleOverride: 'strum' },
-      { key: 'C4', beats: 4, styleOverride: 'strum' },
+      // === 副歌 Chorus 2 (Bars 21-24): 不要哭让萤火虫带着你逃跑…回家吧回到最初的美好 ===
+      { key: 'C4', beats: 2 },
+      { key: 'G3', beats: 2 },
+      { key: 'A3', beats: 2 },
+      { key: 'E4', beats: 2 },
+      { key: 'F4', beats: 2 },
+      { key: 'G3', beats: 2 },
+      { key: 'C4', beats: 4 },
 
-      // === 尾奏 Outro (Bars 46-49): C - G/B | Am - Em | F - G | C (轻柔分解收尾) ===
-      { key: 'C4', beats: 2, styleOverride: 'arpeggio' },
-      { key: 'B3', beats: 2, styleOverride: 'arpeggio' },
-      { key: 'A3', beats: 2, styleOverride: 'arpeggio' },
-      { key: 'E4', beats: 2, styleOverride: 'arpeggio' },
-      { key: 'F4', beats: 2, styleOverride: 'arpeggio' },
-      { key: 'G3', beats: 2, styleOverride: 'arpeggio' },
-      { key: 'C4', beats: 4, styleOverride: 'arpeggio' },
+      // === 尾奏 Outro (Bars 46-49): C - G/B | Am - Em | F - G | C ===
+      { key: 'C4', beats: 2 },
+      { key: 'B3', beats: 2 },
+      { key: 'A3', beats: 2 },
+      { key: 'E4', beats: 2 },
+      { key: 'F4', beats: 2 },
+      { key: 'G3', beats: 2 },
+      { key: 'C4', beats: 4 },
     ],
   },
   {

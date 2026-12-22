@@ -3,7 +3,6 @@ import {
   SONG_BY_ID,
   WHITE_KEYS,
   WHITE_KEY_COUNT,
-  type ChordStyle,
   type InstrumentId,
   type KeyId,
   type SongId,
@@ -17,7 +16,6 @@ export interface MusicState {
   instrument: InstrumentId;
   mode: MusicMode;
   chordMode: boolean;
-  chordStyle: ChordStyle;
   selectedSongId: SongId | null;
   stepIndex: number;
   demoPlaying: boolean;
@@ -31,7 +29,6 @@ export type MusicAction =
   | { type: 'SELECT_SONG'; songId: SongId }
   | { type: 'SET_FREE_MODE' }
   | { type: 'TOGGLE_CHORD_MODE' }
-  | { type: 'TOGGLE_CHORD_STYLE' }
   | { type: 'SET_TIMBRE'; timbre: TimbreId }
   | { type: 'START_DEMO' }
   | { type: 'DEMO_NOTE'; key: KeyId | null }
@@ -45,7 +42,6 @@ export function initialMusicState(): MusicState {
     instrument: 'piano',
     mode: 'free',
     chordMode: false,
-    chordStyle: 'arpeggio',
     selectedSongId: null,
     stepIndex: 0,
     demoPlaying: false,
@@ -143,12 +139,6 @@ export function updateMusicState(state: MusicState, action: MusicAction): MusicS
         celebrating: false,
       };
     }
-
-    case 'TOGGLE_CHORD_STYLE':
-      return {
-        ...state,
-        chordStyle: state.chordStyle === 'arpeggio' ? 'strum' : 'arpeggio',
-      };
 
     case 'SET_TIMBRE':
       return {

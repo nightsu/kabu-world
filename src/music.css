@@ -110,16 +110,6 @@
     0 2px 8px rgba(84, 62, 42, 0.14);
 }
 
-.music-pill-style {
-  width: 46px;
-  height: 46px;
-  border: 2.4px solid #d99b56;
-  background: #fff7ea;
-  color: #9e6122;
-  box-shadow: 0 4px 0 #c48742;
-}
-
-.music-pill-style.is-hidden,
 .music-pill-demo.is-hidden {
   opacity: 0;
   visibility: hidden;

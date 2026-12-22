@@ -224,16 +224,6 @@ try {
       'true',
       `[${vp.name}] Chord mode + selected song stays compatible and highlights first chord root C4`,
     );
-    // Toggle arpeggio <-> strum style button
-    assert.equal(
-      await page.locator('[data-chord-style-btn]').getAttribute('data-chord-style'),
-      'arpeggio',
-    );
-    await page.locator('[data-chord-style-btn]').click();
-    assert.equal(
-      await page.locator('[data-chord-style-btn]').getAttribute('data-chord-style'),
-      'strum',
-    );
     const c4Box = await page.locator('[data-key-id="C4"]').boundingBox();
     await page.mouse.move(c4Box.x + c4Box.width / 2, c4Box.y + c4Box.height * 0.8);
     await page.mouse.down();

@@ -6,7 +6,6 @@ import {
 import {
   KEY_BY_ID,
   getChordKeys,
-  type ChordStyle,
   type KeyId,
   type RhythmPreset,
   type SongSpec,
@@ -22,8 +21,8 @@ interface PatternStep {
   keys: readonly KeyId[];
   /** Velocity / loudness accent (Beat 1 strong, weak eighths soft) */
   gain: number;
-  /** Optional strum roll direction when multiple tones sound together */
-  strumDir?: 'down' | 'up' | 'none';
+  /** Gentle upward arpeggiated roll for resonant transition chords (e.g. 1-beat chord) */
+  roll?: boolean;
 }
 
 interface ArpeggioRunner {
@@ -333,14 +332,13 @@ export class PianoEngine {
   }
 
   /**
-   * Builds a song-matched accompaniment pattern (either arpeggio or rhythmic strum)
-   * on an eighth-note grid (8 steps = 4/4 full bar, 6 steps = 3/4 waltz, 4 steps = 2 beats, 2 steps = 1 beat).
+   * Builds a song-matched fingerpicking/arpeggio accompaniment pattern on an eighth-note grid
+   * (8 steps = 4/4 full bar, 6 steps = 3/4 waltz, 4 steps = 2 beats, 2 steps = 1 beat).
    * Strong Beat 1 bass accents make it effortless for kids & parents to lock onto the sing-along pulse.
    */
   private buildAccompanimentPattern(
     rootKey: KeyId,
     timbre: TimbreId,
-    chordStyle: ChordStyle,
     preset: RhythmPreset,
     barSteps: number,
   ): { steps: PatternStep[]; stepMs: number } {
@@ -351,93 +349,15 @@ export class PianoEngine {
     const n3 = tones[3] ?? n2; // 1-string / bright top tone
     const rest: PatternStep = { keys: [], gain: 0 };
     const topTwo: readonly KeyId[] = [n2, n3];
-    const upperThree: readonly KeyId[] = [n1, n2, n3];
-    const fullDown: readonly KeyId[] = [n0, n1, n2, n3];
+    const fullChord: readonly KeyId[] = [n0, n1, n2, n3];
     const stepMs = timbre === 'violin' ? Math.round(ARPEGGIO_STEP_MS * 1.12) : ARPEGGIO_STEP_MS;
 
-    if (chordStyle === 'strum') {
-      // === Rhythmic Strum Patterns (Down / Up strokes + bass thump with clear Beat 1 pulse) ===
-      if (preset === 'waltz') {
-        // 3/4 Waltz: Boom - Chuck - Chuck (Beat 1 bass root, Beats 2 & 3 gentle upper-string brush)
-        const steps: PatternStep[] = [
-          { keys: [n0], gain: 1.06, strumDir: 'none' },
-          rest,
-          { keys: upperThree, gain: 0.72, strumDir: 'down' },
-          rest,
-          { keys: upperThree, gain: 0.64, strumDir: 'down' },
-          rest,
-        ];
-        return { steps: steps.slice(0, barSteps), stepMs };
-      }
-
-      if (barSteps === 2) {
-        // 1-beat chord (e.g. Daoxiang Intro Bar 4 & 8 G chord sweep): warm resonant down-strum
-        return {
-          steps: [{ keys: fullDown, gain: 0.96, strumDir: 'down' }, rest],
-          stepMs,
-        };
-      }
-
-      if (preset === 'lullaby') {
-        // Gentle lullaby strum (小星星): warm Beat 1 down-strum + soft Beat 3 lift
-        const steps: PatternStep[] = [
-          { keys: fullDown, gain: 0.95, strumDir: 'down' },
-          rest,
-          rest,
-          { keys: topTwo, gain: 0.56, strumDir: 'up' },
-          { keys: upperThree, gain: 0.76, strumDir: 'down' },
-          rest,
-          rest,
-          { keys: topTwo, gain: 0.54, strumDir: 'up' },
-        ];
-        return { steps: steps.slice(0, barSteps), stepMs };
-      }
-
-      if (preset === 'march') {
-        // Steady 4-beat hymn/march strum (欢乐颂): Strong - light - Medium - light
-        const steps: PatternStep[] = [
-          { keys: fullDown, gain: 1.02, strumDir: 'down' },
-          rest,
-          { keys: upperThree, gain: 0.68, strumDir: 'down' },
-          rest,
-          { keys: fullDown, gain: 0.84, strumDir: 'down' },
-          rest,
-          { keys: upperThree, gain: 0.66, strumDir: 'down' },
-          rest,
-        ];
-        return { steps: steps.slice(0, barSteps), stepMs };
-      }
-
-      if (preset === 'playful') {
-        // Nursery-rhyme bouncy strum (两只老虎): Bass - Chuck - Bass - Chuck
-        const steps: PatternStep[] = [
-          { keys: [n0], gain: 1.04, strumDir: 'none' },
-          rest,
-          { keys: upperThree, gain: 0.78, strumDir: 'down' },
-          { keys: topTwo, gain: 0.55, strumDir: 'up' },
-          { keys: [n0], gain: 0.9, strumDir: 'none' },
-          rest,
-          { keys: upperThree, gain: 0.76, strumDir: 'down' },
-          { keys: topTwo, gain: 0.54, strumDir: 'up' },
-        ];
-        return { steps: steps.slice(0, barSteps), stepMs };
-      }
-
-      // 'folk' (稻香 & free play) & 'bouncy' (小手拉大手):
-      // Breathable acoustic folk strum `D - D U - U D U` (half-bar: `D - D U`)
-      // Letting Beat 1& and Beat 3 ring naturally avoids machine-gun MIDI choppiness.
-      const isBouncy = preset === 'bouncy';
-      const steps: PatternStep[] = [
-        { keys: fullDown, gain: isBouncy ? 1.04 : 1.0, strumDir: 'down' }, // 1: warm full down-strum
-        rest, // 1&: let acoustic body ring naturally
-        { keys: upperThree, gain: isBouncy ? 0.82 : 0.78, strumDir: 'down' }, // 2: mid-high down-strum
-        { keys: topTwo, gain: isBouncy ? 0.6 : 0.56, strumDir: 'up' }, // 2&: silky upbeat brush
-        rest, // 3: syncopated ring
-        { keys: topTwo, gain: isBouncy ? 0.64 : 0.6, strumDir: 'up' }, // 3&: gentle upbeat lift
-        { keys: upperThree, gain: isBouncy ? 0.84 : 0.8, strumDir: 'down' }, // 4: Beat 4 down-strum
-        { keys: topTwo, gain: isBouncy ? 0.56 : 0.52, strumDir: 'up' }, // 4&: soft lead-in up-strum
-      ];
-      return { steps: steps.slice(0, barSteps), stepMs };
+    // 1-beat transition chord (e.g. Daoxiang Intro Bar 4 & 8 G chord): warm rolled arpeggio + sustain
+    if (barSteps === 2) {
+      return {
+        steps: [{ keys: fullChord, gain: 0.96, roll: true }, rest],
+        stepMs,
+      };
     }
 
     // === Song-Matched Arpeggio Patterns (with pronounced Beat 1 & Beat 3 accents) ===
@@ -459,11 +379,11 @@ export class PianoEngine {
       const steps: PatternStep[] = [
         { keys: [n0], gain: 1.08 },
         { keys: [n1], gain: 0.64 },
-        { keys: topTwo, gain: 0.86, strumDir: 'none' },
+        { keys: topTwo, gain: 0.86 },
         { keys: [n1], gain: 0.6 },
         { keys: [n0], gain: 0.92 },
         { keys: [n1], gain: 0.62 },
-        { keys: topTwo, gain: 0.82, strumDir: 'none' },
+        { keys: topTwo, gain: 0.82 },
         { keys: [n1], gain: 0.58 },
       ];
       return { steps: steps.slice(0, barSteps), stepMs };
@@ -474,11 +394,11 @@ export class PianoEngine {
       const steps: PatternStep[] = [
         { keys: [n0], gain: 1.08 },
         rest,
-        { keys: [n1, n2], gain: 0.82, strumDir: 'none' },
+        { keys: [n1, n2], gain: 0.82 },
         rest,
         { keys: [n0], gain: 0.92 },
         rest,
-        { keys: topTwo, gain: 0.8, strumDir: 'none' },
+        { keys: topTwo, gain: 0.8 },
         rest,
       ];
       return { steps: steps.slice(0, barSteps), stepMs };
@@ -500,7 +420,7 @@ export class PianoEngine {
     }
 
     if (preset === 'lullaby') {
-      // Soft music-box lullaby (小星星): gentle 5 - 3 - 2 - 3 with airy dynamics
+      // Soft music-box lullaby (小星星 / 卡农 / 年少有为): gentle 5 - 3 - 2 - 3 with airy dynamics
       const steps: PatternStep[] = [
         { keys: [n0], gain: 1.0 },
         { keys: [n1], gain: 0.58 },
@@ -516,28 +436,14 @@ export class PianoEngine {
 
     // Default 'folk' (稻香 & free play): Matches Ask's guitar tab fingerpicking:
     // Bass -> 3rd-string -> (1st+2nd double-stop) -> 3rd-string (per 2-beat chord, repeated for 4-beat bar)
-    if (timbre === 'piano') {
-      const steps: PatternStep[] = [
-        { keys: [n0], gain: 1.08 },
-        { keys: [n1], gain: 0.58 },
-        { keys: topTwo, gain: 0.84, strumDir: 'none' },
-        { keys: [n1], gain: 0.56 },
-        { keys: [n0], gain: 0.94 },
-        { keys: [n1], gain: 0.58 },
-        { keys: topTwo, gain: 0.82, strumDir: 'none' },
-        { keys: [n1], gain: 0.56 },
-      ];
-      return { steps: steps.slice(0, barSteps), stepMs };
-    }
-
     const steps: PatternStep[] = [
       { keys: [n0], gain: 1.08 }, // 1: Bass root (6/5/4 string)
       { keys: [n1], gain: 0.58 }, // 1&: 3-string
-      { keys: topTwo, gain: 0.86, strumDir: 'none' }, // 2: 1+2 string double-stop pinch
+      { keys: topTwo, gain: 0.86 }, // 2: 1+2 string double-stop pinch
       { keys: [n1], gain: 0.56 }, // 2&: 3-string
       { keys: [n0], gain: 0.94 }, // 3: Bass root
       { keys: [n1], gain: 0.58 }, // 3&: 3-string
-      { keys: topTwo, gain: 0.84, strumDir: 'none' }, // 4: 1+2 string double-stop pinch
+      { keys: topTwo, gain: 0.84 }, // 4: 1+2 string double-stop pinch
       { keys: [n1], gain: 0.56 }, // 4&: 3-string
     ];
     return { steps: steps.slice(0, barSteps), stepMs };
@@ -594,7 +500,6 @@ export class PianoEngine {
   private startChordAccompaniment(
     rootKey: KeyId,
     timbre: TimbreId,
-    chordStyle: ChordStyle,
     preset: RhythmPreset,
     customStepMs?: number,
     barSteps = 8,
@@ -617,7 +522,6 @@ export class PianoEngine {
     const { steps: rawSteps, stepMs } = this.buildAccompanimentPattern(
       rootKey,
       timbre,
-      chordStyle,
       preset,
       normalizedBarSteps,
     );
@@ -668,18 +572,11 @@ export class PianoEngine {
         : null;
 
       if (step.keys.length > 0) {
-        const isUp = step.strumDir === 'up';
-        const isStrum = step.strumDir === 'down' || isUp;
-        const orderedKeys = isUp ? [...step.keys].reverse() : step.keys;
+        const orderedKeys = step.keys;
         const polyScale = orderedKeys.length > 1 ? 1 / Math.sqrt(orderedKeys.length * 0.84) : 1;
-        const rollSec =
-          step.strumDir === 'down'
-            ? profile.chordStrumSec
-            : isUp
-              ? profile.chordStrumSec * 0.76
-              : 0;
+        const rollSec = step.roll ? profile.chordStrumSec * 1.4 : 0;
 
-        // Softly crossfade same-pitch ringing before re-strumming so acoustic sustain breathes
+        // Softly crossfade same-pitch ringing before re-plucking so acoustic sustain breathes
         for (let i = this.voices.length - 1; i >= 0; i--) {
           const v = this.voices[i];
           if (v && orderedKeys.includes(v.keyId)) {
@@ -688,33 +585,13 @@ export class PianoEngine {
           }
         }
 
-        // Velocity-to-brightness filter: strong down-strums open up, soft brushes stay silky warm
-        const strokeLowpassHz = isStrum
-          ? step.gain >= 0.92
-            ? 8200
-            : step.gain >= 0.72
-              ? 4400
-              : 2300
-          : step.gain >= 0.9
-            ? undefined
-            : 4800;
+        const strokeLowpassHz = step.gain >= 0.9 ? undefined : 4800;
 
         for (let k = 0; k < orderedKeys.length; k++) {
           const noteKey = orderedKeys[k]!;
           // Avoid double-triggering the exact same pitch on the same step if lead already plays it
           if (leadKey && noteKey === leadKey) continue;
           const isBass = noteKey === bassKey && bassMidiShift !== 0;
-          // Natural hand-stroke taper: down-strum leans slightly warmer on bass, up-strum grazes lightly
-          const stringTaper = isStrum
-            ? isUp
-              ? 0.94 - k * 0.06
-              : isBass
-                ? 1.06
-                : 0.96 - k * 0.03
-            : 1;
-          const humanJitterSec = isStrum && k > 0 ? (Math.random() - 0.5) * 0.0022 : 0;
-          const delaySec = Math.max(0, k * rollSec + humanJitterSec);
-          const detuneCents = isStrum ? (Math.random() - 0.5) * 5 : 0;
           this.playSingleTone(
             activeBus.ctx,
             activeBus.dryDestination,
@@ -722,12 +599,11 @@ export class PianoEngine {
             rootKey,
             noteKey,
             timbre,
-            delaySec,
-            step.gain * polyScale * accompBalance * stringTaper,
+            k * rollSec,
+            step.gain * polyScale * accompBalance,
             {
               midiShift: isBass ? bassMidiShift : 0,
               lowpassHz: strokeLowpassHz,
-              detuneCents,
             },
           );
         }
@@ -799,7 +675,6 @@ export class PianoEngine {
     options?: {
       fromGlissando?: boolean;
       chordMode?: boolean;
-      chordStyle?: ChordStyle;
       rhythmPreset?: RhythmPreset;
       arpeggioStepMs?: number;
       arpeggioSteps?: number;
@@ -827,7 +702,6 @@ export class PianoEngine {
       this.startChordAccompaniment(
         keyId,
         timbre,
-        options.chordStyle ?? 'arpeggio',
         options.rhythmPreset ?? 'folk',
         options.arpeggioStepMs,
         options.arpeggioSteps ?? 8,
@@ -876,14 +750,13 @@ export class PianoEngine {
     song: SongSpec,
     timbre: TimbreId,
     callbacks: DemoCallbacks,
-    options?: { chordMode?: boolean; chordStyle?: ChordStyle },
+    options?: { chordMode?: boolean },
   ): void {
     this.stopDemo();
     this.stopAll(0.03);
     const session = ++this.demoSessionId;
     const beatMs = (60 / song.bpm) * 1000;
     const isChordDemo = Boolean(options?.chordMode);
-    const chordStyle: ChordStyle = options?.chordStyle ?? 'arpeggio';
     const track = isChordDemo ? song.chords : song.notes;
 
     let offsetMs = 80;
@@ -900,7 +773,6 @@ export class PianoEngine {
         const barSteps = note.beats <= 1 ? 2 : note.beats <= 2 ? 4 : note.beats === 3 ? 6 : 8;
         this.noteOn(note.key, timbre, {
           chordMode: isChordDemo,
-          chordStyle: isChordDemo && note.styleOverride ? note.styleOverride : chordStyle,
           rhythmPreset: (isChordDemo && note.presetOverride) || song.rhythmPreset,
           arpeggioStepMs: arpStepMs,
           arpeggioSteps: barSteps,
