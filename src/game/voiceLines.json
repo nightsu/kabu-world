@@ -1140,6 +1140,12 @@
     "text": "Young and Beautiful！跟着小星星一起弹吧！"
   },
   {
+    "id": "music-song-canon",
+    "role": "narrator",
+    "message": "卡农！跟着小星星，弹出温柔又优美的卡农吧！",
+    "text": "卡农！跟着小星星一起弹吧！"
+  },
+  {
     "id": "music-timbre-piano",
     "role": "narrator",
     "message": "换成小钢琴的声音啦！",

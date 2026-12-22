@@ -53,13 +53,16 @@ try {
     await page.getByRole('heading', { name: /扫地机器人.*野餐.*电子琴/ }).waitFor();
     await assertSingleScreen(page);
 
-    // 1. Verify Home screen has 3 non-overlapping world cards
+    // 1. Verify Home screen has 3 non-overlapping, non-collapsed world cards
     const cards = await page.locator('.home-choice-grid .world-choice-card').all();
     assert.equal(cards.length, 3, `[${vp.name}] HomeWorld shows 3 world cards`);
     const cardBoxes = [];
     for (const card of cards) {
       const box = await card.boundingBox();
-      assert.ok(box && box.width > 40 && box.height > 40, `[${vp.name}] Card has non-zero bounds`);
+      assert.ok(
+        box && box.width > 40 && box.height > 90,
+        `[${vp.name}] Card has non-collapsed bounds (${box?.height}px)`,
+      );
       for (const prev of cardBoxes) {
         assert.equal(
           boxesOverlap(prev, box),

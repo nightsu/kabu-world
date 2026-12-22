@@ -21,7 +21,7 @@ export type KeyId =
 export type TimbreId = 'piano' | 'violin' | 'guitar' | 'ukulele';
 export type ChordStyle = 'arpeggio' | 'strum';
 export type RhythmPreset = 'folk' | 'bouncy' | 'playful' | 'lullaby' | 'march' | 'waltz';
-export type SongId = 'ode' | 'hands' | 'daoxiang' | 'young' | 'twinkle' | 'tiger';
+export type SongId = 'ode' | 'hands' | 'daoxiang' | 'young' | 'canon' | 'twinkle' | 'tiger';
 export type InstrumentId = 'piano';
 
 export interface PianoKeySpec {
@@ -356,6 +356,12 @@ export const INSTRUMENTS: readonly InstrumentSpec[] = [{ id: 'piano', label: '�
 export interface SongNote {
   key: KeyId;
   beats: number;
+  /**
+   * Optional right-hand lead melody played over this chord bar on the eighth-note grid
+   * (length = barSteps, null = sustain/rest). Used for instrumental pieces like Canon in C
+   * so single-finger chord taps sound like a full two-hand piano/strings arrangement.
+   */
+  lead?: readonly (KeyId | null)[];
 }
 
 export interface SongSpec {
@@ -613,7 +619,7 @@ export const SONGS: readonly SongSpec[] = [
   {
     id: 'daoxiang',
     label: '稻香',
-    bpm: 100,
+    bpm: 92,
     rhythmPreset: 'folk',
     accent: '#D8B154',
     voiceId: 'music-song-daoxiang',
@@ -785,39 +791,46 @@ export const SONGS: readonly SongSpec[] = [
       { key: 'D4', beats: 1.5 },
       { key: 'C4', beats: 2 },
     ],
-    // Full song chords: Verse (x2 cycles of C-G-Am-Em-F-G-C) + Double Chorus (x2 cycles of C-G-Am-Em-F-G-C)
+    // Full song chords: Square 8-bar pop/canon cycles (C-G-Am-Em-F-C-F-G) matching real "稻香" phrasing
+    // Verse (x2 8-bar cycles) + Double Chorus (x2 8-bar cycles) + warm final C resolution
     chords: [
-      // Verse part 1
+      // Verse part 1 (对这个世界如果你有太多的抱怨…为什么人要这么的脆弱堕落)
       { key: 'C4', beats: 4 },
       { key: 'G3', beats: 4 },
       { key: 'A3', beats: 4 },
       { key: 'E4', beats: 4 },
       { key: 'F4', beats: 4 },
-      { key: 'G3', beats: 4 },
       { key: 'C4', beats: 4 },
-      // Verse part 2
+      { key: 'F4', beats: 4 },
+      { key: 'G3', beats: 4 },
+      // Verse part 2 (请你打开电视看看…珍惜一切就算没有拥有)
       { key: 'C4', beats: 4 },
       { key: 'G3', beats: 4 },
       { key: 'A3', beats: 4 },
       { key: 'E4', beats: 4 },
       { key: 'F4', beats: 4 },
-      { key: 'G3', beats: 4 },
       { key: 'C4', beats: 4 },
-      // Chorus part 1
+      { key: 'F4', beats: 4 },
+      { key: 'G3', beats: 4 },
+      // Chorus part 1 (还记得你说家是唯一的城堡…小时候的梦我知道)
       { key: 'C4', beats: 4 },
       { key: 'G3', beats: 4 },
       { key: 'A3', beats: 4 },
       { key: 'E4', beats: 4 },
       { key: 'F4', beats: 4 },
-      { key: 'G3', beats: 4 },
       { key: 'C4', beats: 4 },
-      // Chorus part 2
+      { key: 'F4', beats: 4 },
+      { key: 'G3', beats: 4 },
+      // Chorus part 2 (不要哭让萤火虫带着你逃跑…回家吧回到最初的美好)
       { key: 'C4', beats: 4 },
       { key: 'G3', beats: 4 },
       { key: 'A3', beats: 4 },
       { key: 'E4', beats: 4 },
       { key: 'F4', beats: 4 },
+      { key: 'C4', beats: 4 },
+      { key: 'F4', beats: 4 },
       { key: 'G3', beats: 4 },
+      // Warm tonic ending on C
       { key: 'C4', beats: 4 },
     ],
   },
@@ -1156,6 +1169,212 @@ export const SONGS: readonly SongSpec[] = [
       { key: 'A3', beats: 4 },
     ],
   },
+  {
+    id: 'canon',
+    label: '卡农',
+    bpm: 86,
+    rhythmPreset: 'lullaby',
+    accent: '#78B7B2',
+    voiceId: 'music-song-canon',
+    // Full Pachelbel's Canon transposed to C major (pure white keys, G3-C5):
+    // 6 classic variations (Long Theme -> Upper Descending -> Quarter-Note Echo ->
+    // Flowing Eighth-Note -> Iconic Joyful Climax -> Lyrical Return) + Warm Finale
+    notes: [
+      // === 第 1 轮：经典长音主题 (3 - 2 - 1 - 7- - 6- - 5- - 6- - 7-) ===
+      { key: 'E4', beats: 2 },
+      { key: 'D4', beats: 2 },
+      { key: 'C4', beats: 2 },
+      { key: 'B3', beats: 2 },
+      { key: 'A3', beats: 2 },
+      { key: 'G3', beats: 2 },
+      { key: 'A3', beats: 2 },
+      { key: 'B3', beats: 2 },
+
+      // === 第 2 轮：温柔高音下行 (1+ 7 6 5 4 3 4 5) ===
+      { key: 'C5', beats: 2 },
+      { key: 'B4', beats: 2 },
+      { key: 'A4', beats: 2 },
+      { key: 'G4', beats: 2 },
+      { key: 'F4', beats: 2 },
+      { key: 'E4', beats: 2 },
+      { key: 'F4', beats: 2 },
+      { key: 'G4', beats: 2 },
+
+      // === 第 3 轮：四分音符呼应变奏 ===
+      { key: 'E4', beats: 1 },
+      { key: 'G4', beats: 1 },
+      { key: 'D4', beats: 1 },
+      { key: 'G4', beats: 1 },
+      { key: 'C4', beats: 1 },
+      { key: 'E4', beats: 1 },
+      { key: 'B3', beats: 1 },
+      { key: 'E4', beats: 1 },
+      { key: 'A3', beats: 1 },
+      { key: 'C4', beats: 1 },
+      { key: 'G3', beats: 1 },
+      { key: 'C4', beats: 1 },
+      { key: 'A3', beats: 1 },
+      { key: 'F4', beats: 1 },
+      { key: 'B3', beats: 1 },
+      { key: 'G4', beats: 1 },
+
+      // === 第 4 轮：标志性八分音符流动变奏 ===
+      { key: 'E4', beats: 0.5 },
+      { key: 'C4', beats: 0.5 },
+      { key: 'D4', beats: 0.5 },
+      { key: 'E4', beats: 0.5 },
+      { key: 'D4', beats: 0.5 },
+      { key: 'B3', beats: 0.5 },
+      { key: 'C4', beats: 0.5 },
+      { key: 'D4', beats: 0.5 },
+      { key: 'C4', beats: 0.5 },
+      { key: 'A3', beats: 0.5 },
+      { key: 'B3', beats: 0.5 },
+      { key: 'C4', beats: 0.5 },
+      { key: 'B3', beats: 0.5 },
+      { key: 'G3', beats: 0.5 },
+      { key: 'A3', beats: 0.5 },
+      { key: 'B3', beats: 0.5 },
+      { key: 'A3', beats: 0.5 },
+      { key: 'F4', beats: 0.5 },
+      { key: 'E4', beats: 0.5 },
+      { key: 'D4', beats: 0.5 },
+      { key: 'C4', beats: 0.5 },
+      { key: 'E4', beats: 0.5 },
+      { key: 'G4', beats: 0.5 },
+      { key: 'A4', beats: 0.5 },
+      { key: 'F4', beats: 0.5 },
+      { key: 'A4', beats: 0.5 },
+      { key: 'G4', beats: 0.5 },
+      { key: 'F4', beats: 0.5 },
+      { key: 'G4', beats: 0.5 },
+      { key: 'F4', beats: 0.5 },
+      { key: 'E4', beats: 0.5 },
+      { key: 'D4', beats: 0.5 },
+
+      // === 第 5 轮：最经典的欢快跳跃高潮 ===
+      { key: 'C5', beats: 0.5 },
+      { key: 'B4', beats: 0.5 },
+      { key: 'C5', beats: 0.5 },
+      { key: 'G4', beats: 0.5 },
+      { key: 'B4', beats: 0.5 },
+      { key: 'A4', beats: 0.5 },
+      { key: 'G4', beats: 0.5 },
+      { key: 'B4', beats: 0.5 },
+      { key: 'A4', beats: 0.5 },
+      { key: 'G4', beats: 0.5 },
+      { key: 'A4', beats: 0.5 },
+      { key: 'E4', beats: 0.5 },
+      { key: 'G4', beats: 0.5 },
+      { key: 'F4', beats: 0.5 },
+      { key: 'E4', beats: 0.5 },
+      { key: 'G4', beats: 0.5 },
+      { key: 'F4', beats: 0.5 },
+      { key: 'E4', beats: 0.5 },
+      { key: 'F4', beats: 0.5 },
+      { key: 'A4', beats: 0.5 },
+      { key: 'G4', beats: 0.5 },
+      { key: 'E4', beats: 0.5 },
+      { key: 'G4', beats: 0.5 },
+      { key: 'C5', beats: 0.5 },
+      { key: 'A4', beats: 0.5 },
+      { key: 'F4', beats: 0.5 },
+      { key: 'A4', beats: 0.5 },
+      { key: 'G4', beats: 0.5 },
+      { key: 'B4', beats: 0.5 },
+      { key: 'A4', beats: 0.5 },
+      { key: 'G4', beats: 0.5 },
+      { key: 'F4', beats: 0.5 },
+
+      // === 第 6 轮：抒情回旋高潮 + 温暖终曲 ===
+      { key: 'C5', beats: 1 },
+      { key: 'B4', beats: 0.5 },
+      { key: 'C5', beats: 0.5 },
+      { key: 'G4', beats: 1 },
+      { key: 'A4', beats: 0.5 },
+      { key: 'B4', beats: 0.5 },
+      { key: 'A4', beats: 1 },
+      { key: 'G4', beats: 0.5 },
+      { key: 'F4', beats: 0.5 },
+      { key: 'E4', beats: 1 },
+      { key: 'F4', beats: 0.5 },
+      { key: 'G4', beats: 0.5 },
+      { key: 'F4', beats: 1 },
+      { key: 'E4', beats: 0.5 },
+      { key: 'D4', beats: 0.5 },
+      { key: 'C4', beats: 1 },
+      { key: 'E4', beats: 0.5 },
+      { key: 'G4', beats: 0.5 },
+      { key: 'F4', beats: 0.5 },
+      { key: 'G4', beats: 0.5 },
+      { key: 'A4', beats: 0.5 },
+      { key: 'F4', beats: 0.5 },
+      { key: 'G4', beats: 0.5 },
+      { key: 'A4', beats: 0.5 },
+      { key: 'B4', beats: 1 },
+      { key: 'C5', beats: 3 },
+    ],
+    // Full 6-variation two-hand single-finger arrangement (49 bars):
+    // C - G - Am - Em - F - C - F - G (x6 cycles) + Warm C major Finale
+    chords: [
+      // Cycle 1: Classic Long-Note Theme
+      { key: 'C4', beats: 2, lead: ['E4', null, null, null] },
+      { key: 'G3', beats: 2, lead: ['D4', null, null, null] },
+      { key: 'A3', beats: 2, lead: ['C4', null, null, null] },
+      { key: 'E4', beats: 2, lead: ['B3', null, null, null] },
+      { key: 'F4', beats: 2, lead: ['A3', null, null, null] },
+      { key: 'C4', beats: 2, lead: ['G3', null, null, null] },
+      { key: 'F4', beats: 2, lead: ['A3', null, null, null] },
+      { key: 'G3', beats: 2, lead: ['B3', null, null, null] },
+      // Cycle 2: Soaring Upper Descending Theme
+      { key: 'C4', beats: 2, lead: ['C5', null, 'G4', null] },
+      { key: 'G3', beats: 2, lead: ['B4', null, 'G4', null] },
+      { key: 'A3', beats: 2, lead: ['A4', null, 'E4', null] },
+      { key: 'E4', beats: 2, lead: ['G4', null, 'E4', null] },
+      { key: 'F4', beats: 2, lead: ['F4', null, 'C4', null] },
+      { key: 'C4', beats: 2, lead: ['E4', null, 'G4', null] },
+      { key: 'F4', beats: 2, lead: ['F4', null, 'A4', null] },
+      { key: 'G3', beats: 2, lead: ['G4', null, 'B4', null] },
+      // Cycle 3: Quarter-Note Echo Variation
+      { key: 'C4', beats: 2, lead: ['E4', null, 'G4', null] },
+      { key: 'G3', beats: 2, lead: ['D4', null, 'G4', null] },
+      { key: 'A3', beats: 2, lead: ['C4', null, 'E4', null] },
+      { key: 'E4', beats: 2, lead: ['B3', null, 'E4', null] },
+      { key: 'F4', beats: 2, lead: ['A3', null, 'C4', null] },
+      { key: 'C4', beats: 2, lead: ['G3', null, 'C4', null] },
+      { key: 'F4', beats: 2, lead: ['A3', null, 'F4', null] },
+      { key: 'G3', beats: 2, lead: ['B3', null, 'G4', null] },
+      // Cycle 4: Iconic Flowing Eighth-Note Variation
+      { key: 'C4', beats: 2, lead: ['E4', 'C4', 'D4', 'E4'] },
+      { key: 'G3', beats: 2, lead: ['D4', 'B3', 'C4', 'D4'] },
+      { key: 'A3', beats: 2, lead: ['C4', 'A3', 'B3', 'C4'] },
+      { key: 'E4', beats: 2, lead: ['B3', 'G3', 'A3', 'B3'] },
+      { key: 'F4', beats: 2, lead: ['A3', 'F4', 'E4', 'D4'] },
+      { key: 'C4', beats: 2, lead: ['C4', 'E4', 'G4', 'A4'] },
+      { key: 'F4', beats: 2, lead: ['F4', 'A4', 'G4', 'F4'] },
+      { key: 'G3', beats: 2, lead: ['G4', 'F4', 'E4', 'D4'] },
+      // Cycle 5: Joyful Climax Eighth-Note Variation
+      { key: 'C4', beats: 2, lead: ['C5', 'B4', 'C5', 'G4'] },
+      { key: 'G3', beats: 2, lead: ['B4', 'A4', 'G4', 'B4'] },
+      { key: 'A3', beats: 2, lead: ['A4', 'G4', 'A4', 'E4'] },
+      { key: 'E4', beats: 2, lead: ['G4', 'F4', 'E4', 'G4'] },
+      { key: 'F4', beats: 2, lead: ['F4', 'E4', 'F4', 'A4'] },
+      { key: 'C4', beats: 2, lead: ['G4', 'E4', 'G4', 'C5'] },
+      { key: 'F4', beats: 2, lead: ['A4', 'F4', 'A4', 'G4'] },
+      { key: 'G3', beats: 2, lead: ['B4', 'A4', 'G4', 'F4'] },
+      // Cycle 6: Lyrical Return
+      { key: 'C4', beats: 2, lead: ['C5', null, 'B4', 'C5'] },
+      { key: 'G3', beats: 2, lead: ['G4', null, 'A4', 'B4'] },
+      { key: 'A3', beats: 2, lead: ['A4', null, 'G4', 'F4'] },
+      { key: 'E4', beats: 2, lead: ['E4', null, 'F4', 'G4'] },
+      { key: 'F4', beats: 2, lead: ['F4', null, 'E4', 'D4'] },
+      { key: 'C4', beats: 2, lead: ['C4', null, 'E4', 'G4'] },
+      { key: 'F4', beats: 2, lead: ['F4', 'G4', 'A4', 'F4'] },
+      { key: 'G3', beats: 2, lead: ['G4', 'A4', 'B4', null] },
+      // Warm Finale on C major
+      { key: 'C4', beats: 4, lead: ['C5', null, 'G4', null, 'E4', null, 'C5', null] },
+    ],
+  },
 ] as const;
 
 export const SONG_BY_ID: Readonly<Record<SongId, SongSpec>> = Object.fromEntries(
@@ -1182,10 +1401,10 @@ export const CHORD_VOICINGS: Readonly<Record<KeyId, readonly KeyId[]>> = {
   B3: ['B3', 'D4', 'G4', 'B4'], // G/B (warm pop chord instead of harsh Bdim)
   C4: ['C4', 'E4', 'G4', 'C5'], // C
   Cs4: ['Cs4', 'F4', 'Gs4', 'C5'], // C#maj7-like warm voicing
-  D4: ['A3', 'D4', 'F4', 'A4'], // Dm (warm folk voicing with bright A4 top)
+  D4: ['D4', 'F4', 'A4', 'C5'], // Dm7 (root-anchored folk voicing)
   Ds4: ['As3', 'Ds4', 'G4', 'As4'], // Eb
-  E4: ['B3', 'E4', 'G4', 'B4'], // Em (smooth voice-leading with bright B4 top)
-  F4: ['A3', 'C4', 'F4', 'A4'], // F (warm 4-note folk voicing inside G3-C5)
+  E4: ['E4', 'G4', 'B4', 'E4'], // Em (root-anchored folk voicing)
+  F4: ['F4', 'A4', 'C5', 'F4'], // F (root-anchored folk voicing)
   Fs4: ['As3', 'Cs4', 'Fs4', 'As4'], // F#
   G4: ['G3', 'B3', 'D4', 'G4'], // Full bright G
   Gs4: ['Gs3', 'C4', 'Ds4', 'Gs4'], // G#

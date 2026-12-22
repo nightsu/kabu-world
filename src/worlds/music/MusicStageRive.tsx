@@ -292,20 +292,20 @@ export function MusicStageRive({
   const [pageHidden, setPageHidden] = useState(false);
   const [lastPitch, setLastPitch] = useState(0.5);
   const [hitCounter, setHitCounter] = useState(0);
-  const [bouncing, setBouncing] = useState<{ bear: number; rabbit: number; squirrel: number }>({
-    bear: 0,
-    rabbit: 0,
-    squirrel: 0,
-  });
   const [floatingNotes, setFloatingNotes] = useState<FloatingNote[]>([]);
 
   const puppetsRef = useRef<Puppets>({});
-  const noteIdRef = useRef(1);
-  const bounceTimers = useRef<{ bear: number; rabbit: number; squirrel: number }>({
-    bear: 0,
-    rabbit: 0,
-    squirrel: 0,
+  const bandmateElRefs = useRef<Record<'bear' | 'rabbit' | 'squirrel', HTMLDivElement | null>>({
+    bear: null,
+    rabbit: null,
+    squirrel: null,
   });
+  const bounceAnims = useRef<Record<'bear' | 'rabbit' | 'squirrel', Animation | null>>({
+    bear: null,
+    rabbit: null,
+    squirrel: null,
+  });
+  const noteIdRef = useRef(1);
   const prevCelebRef = useRef(celebrationCount);
 
   useEffect(() => {
@@ -340,14 +340,36 @@ export function MusicStageRive({
           puppet?.look(clientX, clientY, { touch: true });
         }
 
-        // Beat bounce: low notes -> bear, mid notes -> rabbit, high notes -> squirrel
+        // Natural parabolic squash-and-stretch bounce via WAAPI (never freezes mid-air on rapid notes)
         const triggerBounce = (who: 'bear' | 'rabbit' | 'squirrel') => {
-          setBouncing((prev) => ({ ...prev, [who]: prev[who] + 1 }));
-          if (bounceTimers.current[who]) window.clearTimeout(bounceTimers.current[who]);
-          bounceTimers.current[who] = window.setTimeout(() => {
-            bounceTimers.current[who] = 0;
-            setBouncing((prev) => ({ ...prev, [who]: 0 }));
-          }, 220);
+          if (reducedMotion) return;
+          const el = bandmateElRefs.current[who];
+          if (!el || typeof el.animate !== 'function') return;
+          bounceAnims.current[who]?.cancel();
+          const tilt = who === 'bear' ? -1.4 : who === 'squirrel' ? 1.6 : 1.1;
+          const lift = who === 'bear' ? -8 : who === 'squirrel' ? -11 : -10;
+          bounceAnims.current[who] = el.animate(
+            [
+              { transform: 'translateY(0) scale(1, 1) rotate(0deg)', offset: 0 },
+              {
+                transform: 'translateY(1px) scale(1.03, 0.97) rotate(0deg)',
+                offset: 0.14,
+                easing: 'cubic-bezier(0.23, 1, 0.32, 1)',
+              },
+              {
+                transform: `translateY(${lift}px) scale(0.97, 1.04) rotate(${tilt}deg)`,
+                offset: 0.48,
+                easing: 'cubic-bezier(0.42, 0, 0.58, 1)',
+              },
+              {
+                transform: 'translateY(1px) scale(1.025, 0.975) rotate(0deg)',
+                offset: 0.82,
+                easing: 'cubic-bezier(0.23, 1, 0.32, 1)',
+              },
+              { transform: 'translateY(0) scale(1, 1) rotate(0deg)', offset: 1 },
+            ],
+            { duration: 360, fill: 'none' },
+          );
         };
         if (pitch <= 0.42) triggerBounce('bear');
         if (pitch > 0.28 && pitch < 0.72) triggerBounce('rabbit');
@@ -385,9 +407,9 @@ export function MusicStageRive({
 
   useEffect(
     () => () => {
-      if (bounceTimers.current.bear) window.clearTimeout(bounceTimers.current.bear);
-      if (bounceTimers.current.rabbit) window.clearTimeout(bounceTimers.current.rabbit);
-      if (bounceTimers.current.squirrel) window.clearTimeout(bounceTimers.current.squirrel);
+      bounceAnims.current.bear?.cancel();
+      bounceAnims.current.rabbit?.cancel();
+      bounceAnims.current.squirrel?.cancel();
     },
     [],
   );
@@ -418,8 +440,10 @@ export function MusicStageRive({
       {/* Bandmates: Bear (low), Rabbit (mid), Squirrel (high) */}
       <div className="music-bandmates" aria-hidden="true">
         <div
-          className={`music-bandmate music-bandmate-bear ${bouncing.bear > 0 && !reducedMotion ? 'is-bouncing' : ''}`}
-          data-bounce={bouncing.bear}
+          ref={(el) => {
+            bandmateElRefs.current.bear = el;
+          }}
+          className="music-bandmate music-bandmate-bear"
         >
           <div className="music-bandmate-fallback">
             <AnimalArt animal="bear" happy={isCelebrating} />
@@ -437,8 +461,10 @@ export function MusicStageRive({
         </div>
 
         <div
-          className={`music-bandmate music-bandmate-rabbit ${bouncing.rabbit > 0 && !reducedMotion ? 'is-bouncing' : ''}`}
-          data-bounce={bouncing.rabbit}
+          ref={(el) => {
+            bandmateElRefs.current.rabbit = el;
+          }}
+          className="music-bandmate music-bandmate-rabbit"
         >
           <div className="music-bandmate-fallback">
             <AnimalArt animal="rabbit" happy={isCelebrating} />
@@ -456,8 +482,10 @@ export function MusicStageRive({
         </div>
 
         <div
-          className={`music-bandmate music-bandmate-squirrel ${bouncing.squirrel > 0 && !reducedMotion ? 'is-bouncing' : ''}`}
-          data-bounce={bouncing.squirrel}
+          ref={(el) => {
+            bandmateElRefs.current.squirrel = el;
+          }}
+          className="music-bandmate music-bandmate-squirrel"
         >
           <div className="music-bandmate-fallback">
             <AnimalArt animal="squirrel" happy={isCelebrating} />

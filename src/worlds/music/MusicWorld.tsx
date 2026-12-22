@@ -165,6 +165,7 @@ export default function MusicWorld({
         rhythmPreset: activeSong?.rhythmPreset ?? 'folk',
         arpeggioStepMs: songArpStepMs,
         arpeggioSteps: barSteps,
+        leadNotes: activeChordEntry?.key === key ? activeChordEntry.lead : undefined,
       });
       dispatch({ type: 'PRESS_KEY', key });
       triggerConsolePulse(key);

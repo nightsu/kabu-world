@@ -24,6 +24,8 @@ interface PatternStep {
   gain: number;
   /** Optional strum roll direction when multiple tones sound together */
   strumDir?: 'down' | 'up' | 'none';
+  /** Short muted palm-chuck / backbeat slap (for folk-groove Beat 2 & Beat 4 pocket) */
+  muteSec?: number;
 }
 
 interface ArpeggioRunner {
@@ -36,6 +38,7 @@ interface ArpeggioRunner {
   barSteps: number;
   timerId: number | null;
   steps: readonly PatternStep[];
+  leadNotes?: readonly (KeyId | null)[];
 }
 
 interface TimbrePlaybackProfile {
@@ -424,17 +427,32 @@ export class PianoEngine {
         return { steps: steps.slice(0, barSteps), stepMs };
       }
 
-      // 'folk' (稻香) & 'bouncy' (小手拉大手): Classic universal pop/folk strum `D - D U - U D U`
-      const isBouncy = preset === 'bouncy';
+      // 'bouncy' (小手拉大手): Classic universal pop/folk strum `D - D U - U D U`
+      if (preset === 'bouncy') {
+        const steps: PatternStep[] = [
+          { keys: fullDown, gain: 1.04, strumDir: 'down' }, // 1
+          rest, // 1&
+          { keys: upperThree, gain: 0.82, strumDir: 'down' }, // 2
+          { keys: topTwo, gain: 0.64, strumDir: 'up' }, // 2&
+          rest, // 3 (syncopated tie)
+          { keys: topTwo, gain: 0.68, strumDir: 'up' }, // 3&
+          { keys: upperThree, gain: 0.84, strumDir: 'down' }, // 4
+          { keys: topTwo, gain: 0.6, strumDir: 'up' }, // 4&
+        ];
+        return { steps: steps.slice(0, barSteps), stepMs };
+      }
+
+      // 'folk' (稻香 & free play): Laid-back folk-hiphop backbeat groove with crisp Beat 2 & 4 muted chucks
+      // Pattern: D(root+body) - Chuck(2) U(2&) - U(3&) Chuck(4) U(4&)
       const steps: PatternStep[] = [
-        { keys: fullDown, gain: isBouncy ? 1.04 : 1.0, strumDir: 'down' }, // 1
-        rest, // 1&
-        { keys: upperThree, gain: isBouncy ? 0.82 : 0.76, strumDir: 'down' }, // 2
-        { keys: topTwo, gain: isBouncy ? 0.64 : 0.58, strumDir: 'up' }, // 2&
-        rest, // 3 (syncopated tie for authentic folk groove)
-        { keys: topTwo, gain: isBouncy ? 0.68 : 0.62, strumDir: 'up' }, // 3&
-        { keys: upperThree, gain: isBouncy ? 0.84 : 0.78, strumDir: 'down' }, // 4
-        { keys: topTwo, gain: isBouncy ? 0.6 : 0.54, strumDir: 'up' }, // 4&
+        { keys: fullDown, gain: 1.04, strumDir: 'down' }, // 1: warm full down-strum
+        rest, // 1&: let Beat 1 breathe
+        { keys: upperThree, gain: 0.86, strumDir: 'down', muteSec: 0.085 }, // 2: crisp backbeat chuck
+        { keys: topTwo, gain: 0.62, strumDir: 'up' }, // 2&: upbeat lift
+        { keys: [n0], gain: 0.78, strumDir: 'none' }, // 3: gentle bass anchor so singers never lose Beat 3
+        { keys: topTwo, gain: 0.66, strumDir: 'up' }, // 3&: syncopated push
+        { keys: upperThree, gain: 0.88, strumDir: 'down', muteSec: 0.085 }, // 4: crisp backbeat chuck
+        { keys: topTwo, gain: 0.56, strumDir: 'up' }, // 4&: lead-in to next bar
       ];
       return { steps: steps.slice(0, barSteps), stepMs };
     }
@@ -513,30 +531,30 @@ export class PianoEngine {
       return { steps: steps.slice(0, barSteps), stepMs };
     }
 
-    // Default 'folk' (稻香 & free play): classic 5323 1323 with crisp Beat 1 & Beat 3 accents
+    // Default 'folk' (稻香 & free play): Folk-groove pluck with clear Beat 1/3 bass & Beat 2/4 chord pocket
     if (timbre === 'piano') {
       const steps: PatternStep[] = [
-        { keys: [n0], gain: 1.08 },
-        { keys: [n2], gain: 0.6 },
-        { keys: [n1], gain: 0.76 },
-        { keys: [n2], gain: 0.56 },
-        { keys: [n3], gain: 0.9 },
-        { keys: [n2], gain: 0.6 },
-        { keys: [n1], gain: 0.72 },
-        { keys: [n2], gain: 0.56 },
+        { keys: [n0], gain: 1.08 }, // 1: bass root
+        { keys: [n2], gain: 0.56 }, // 1&
+        { keys: [n1, n2], gain: 0.84, strumDir: 'none' }, // 2: backbeat chord hit
+        { keys: [n1], gain: 0.54 }, // 2&
+        { keys: [n0], gain: 0.94 }, // 3: bass pulse
+        { keys: [n2], gain: 0.58 }, // 3&
+        { keys: topTwo, gain: 0.84, strumDir: 'none' }, // 4: backbeat chord hit
+        { keys: [n1], gain: 0.54 }, // 4&
       ];
       return { steps: steps.slice(0, barSteps), stepMs };
     }
 
     const steps: PatternStep[] = [
-      { keys: [n0], gain: 1.08 }, // 5 (Beat 1 strong bass)
-      { keys: [n1], gain: 0.6 }, // 3
-      { keys: [n2], gain: 0.78 }, // 2 (Beat 2)
-      { keys: [n1], gain: 0.58 }, // 3
-      { keys: [n3], gain: 0.92 }, // 1 (Beat 3 bright accent)
-      { keys: [n1], gain: 0.6 }, // 3
-      { keys: [n2], gain: 0.76 }, // 2 (Beat 4)
-      { keys: [n1], gain: 0.56 }, // 3
+      { keys: [n0], gain: 1.08 }, // 1: bass root
+      { keys: [n1], gain: 0.56 }, // 1&
+      { keys: topTwo, gain: 0.86, strumDir: 'none', muteSec: 0.14 }, // 2: crisp backbeat pluck-chuck
+      { keys: [n1], gain: 0.56 }, // 2&
+      { keys: [n0], gain: 0.94 }, // 3: bass anchor
+      { keys: [n1], gain: 0.56 }, // 3&
+      { keys: topTwo, gain: 0.86, strumDir: 'none', muteSec: 0.14 }, // 4: crisp backbeat pluck-chuck
+      { keys: [n1], gain: 0.54 }, // 4&
     ];
     return { steps: steps.slice(0, barSteps), stepMs };
   }
@@ -550,6 +568,7 @@ export class PianoEngine {
     timbre: TimbreId,
     delaySec = 0,
     gainScale = 1,
+    muteSec?: number,
   ): void {
     this.stealIfNeeded();
     const spec = KEY_BY_ID[noteKey];
@@ -566,6 +585,7 @@ export class PianoEngine {
           sample.playbackRate,
           delaySec,
           gainScale,
+          muteSec,
         )
       : this.spawnFallbackSynthVoice(
           ctx,
@@ -576,6 +596,7 @@ export class PianoEngine {
           spec.freq,
           delaySec,
           gainScale,
+          muteSec,
         );
     this.voices.push(voice);
   }
@@ -587,6 +608,7 @@ export class PianoEngine {
     preset: RhythmPreset,
     customStepMs?: number,
     barSteps = 8,
+    leadNotes?: readonly (KeyId | null)[],
   ): void {
     this.stopArpeggio();
     const bus = this.ensureBus();
@@ -619,10 +641,14 @@ export class PianoEngine {
       barSteps: normalizedBarSteps,
       timerId: null,
       steps,
+      leadNotes,
     };
     this.activeArpeggio = runner;
 
     const profile = TIMBRE_PROFILES[timbre];
+    const hasLead = Boolean(leadNotes && leadNotes.length > 0);
+    // Slightly soften left-hand accompaniment when a right-hand lead melody is layered on top
+    const accompBalance = hasLead ? 0.68 : 1;
 
     const tick = () => {
       if (
@@ -637,6 +663,9 @@ export class PianoEngine {
 
       const idx = runner.stepIndex % runner.steps.length;
       const step = runner.steps[idx]!;
+      const leadKey = hasLead
+        ? (runner.leadNotes?.[runner.stepIndex % runner.leadNotes.length] ?? null)
+        : null;
 
       if (step.keys.length > 0) {
         const orderedKeys = step.strumDir === 'up' ? [...step.keys].reverse() : step.keys;
@@ -659,6 +688,8 @@ export class PianoEngine {
 
         for (let k = 0; k < orderedKeys.length; k++) {
           const noteKey = orderedKeys[k]!;
+          // Avoid double-triggering the exact same pitch on the same step if lead already plays it
+          if (leadKey && noteKey === leadKey) continue;
           this.playSingleTone(
             activeBus.ctx,
             activeBus.dryDestination,
@@ -667,9 +698,30 @@ export class PianoEngine {
             noteKey,
             timbre,
             k * rollSec,
-            step.gain * polyScale,
+            step.gain * polyScale * accompBalance,
+            step.muteSec,
           );
         }
+      }
+
+      if (leadKey) {
+        for (let i = this.voices.length - 1; i >= 0; i--) {
+          const v = this.voices[i];
+          if (v && v.keyId === leadKey) {
+            this.voices.splice(i, 1);
+            v.stop(0.024);
+          }
+        }
+        this.playSingleTone(
+          activeBus.ctx,
+          activeBus.dryDestination,
+          activeBus.reverbInput,
+          rootKey,
+          leadKey,
+          timbre,
+          0,
+          1.06,
+        );
       }
 
       const stepInBar = runner.stepIndex % runner.barSteps;
@@ -721,6 +773,7 @@ export class PianoEngine {
       rhythmPreset?: RhythmPreset;
       arpeggioStepMs?: number;
       arpeggioSteps?: number;
+      leadNotes?: readonly (KeyId | null)[];
     },
   ): void {
     if (!this.enabled) return;
@@ -748,6 +801,7 @@ export class PianoEngine {
         options.rhythmPreset ?? 'folk',
         options.arpeggioStepMs,
         options.arpeggioSteps ?? 8,
+        options.leadNotes,
       );
       return;
     }
@@ -820,6 +874,7 @@ export class PianoEngine {
           rhythmPreset: song.rhythmPreset,
           arpeggioStepMs: arpStepMs,
           arpeggioSteps: barSteps,
+          leadNotes: isChordDemo ? note.lead : undefined,
         });
         callbacks.onNoteOn(note.key);
       }, offsetMs);
@@ -883,6 +938,7 @@ export class PianoEngine {
     playbackRate: number,
     delaySec = 0,
     gainScale = 1,
+    muteSec?: number,
   ): ActiveVoice {
     const id = this.nextVoiceId++;
     const startAt = ctx.currentTime + delaySec;
@@ -912,6 +968,11 @@ export class PianoEngine {
 
     gain.gain.setValueAtTime(0.0001, startAt);
     gain.gain.linearRampToValueAtTime(profile.gain * gainScale, startAt + profile.attackSec);
+    if (muteSec && muteSec > 0) {
+      // Short palm-muted chuck decay for rhythmic backbeats
+      const muteEnd = startAt + profile.attackSec + muteSec;
+      gain.gain.exponentialRampToValueAtTime(0.0001, muteEnd);
+    }
 
     source.connect(gain);
     gain.connect(dryDestination);
@@ -945,6 +1006,13 @@ export class PianoEngine {
     };
     source.onended = cleanup;
     source.start(startAt);
+    if (muteSec && muteSec > 0) {
+      try {
+        source.stop(startAt + profile.attackSec + muteSec + 0.015);
+      } catch {
+        /* ignore */
+      }
+    }
     vibOsc?.start(startAt);
 
     const voice: ActiveVoice = {
@@ -994,6 +1062,7 @@ export class PianoEngine {
     freq: number,
     delaySec = 0,
     gainScale = 1,
+    muteSec?: number,
   ): ActiveVoice {
     const id = this.nextVoiceId++;
     const now = ctx.currentTime + delaySec;
@@ -1035,9 +1104,10 @@ export class PianoEngine {
     filter.connect(gain);
     gain.connect(destination);
 
+    const holdSec = muteSec && muteSec > 0 ? muteSec : profile.maxHoldSec;
     gain.gain.setValueAtTime(0.0001, now);
     gain.gain.linearRampToValueAtTime(0.42 * gainScale, now + profile.attackSec);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + profile.maxHoldSec);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + holdSec);
 
     let cleaned = false;
     const cleanup = () => {
@@ -1057,8 +1127,8 @@ export class PianoEngine {
     osc1.onended = cleanup;
     osc1.start(now);
     osc2.start(now);
-    osc1.stop(now + profile.maxHoldSec + 0.05);
-    osc2.stop(now + profile.maxHoldSec + 0.05);
+    osc1.stop(now + holdSec + 0.05);
+    osc2.stop(now + holdSec + 0.05);
 
     const voice: ActiveVoice = {
       id,

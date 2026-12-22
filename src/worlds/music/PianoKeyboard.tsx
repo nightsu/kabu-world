@@ -116,7 +116,17 @@ export function PianoKeyboard({
       setHitBursts((list) => list.filter((item) => item.id !== burstId));
     }, 460);
 
-    // Briefly dim prompt so even same-key repeats visibly extinguish and re-ignite
+    const isSameKeyRepeat = prev.key === targetKey;
+
+    if (!isSameKeyRepeat) {
+      // Different key: show immediately so the next star fades in smoothly without an awkward vanish-then-pop delay
+      setVisualTargetKey(targetKey);
+      setVisualTargetStepId(targetStepId);
+      setVisualRepeatCount(targetRepeatCount);
+      return;
+    }
+
+    // Same-key repeat: briefly dim prompt so repeated notes visibly extinguish and re-ignite
     setVisualTargetKey(null);
     if (!targetKey) {
       setVisualTargetStepId(targetStepId);
@@ -411,12 +421,13 @@ export function PianoKeyboard({
               )}
               {isVisualTarget && (
                 <span
-                  key={`${visualTargetStepId}:${isTargetPreview ? 'preview' : 'ready'}`}
+                  key={visualTargetStepId}
                   className={`piano-target-badge ${isTargetPreview ? 'is-preview' : 'is-ready'}`}
                   aria-hidden="true"
                 >
-                  {!isTargetPreview && <span className="piano-ready-ring" />}
-                  <TargetKeyStar />
+                  <span className="piano-target-star-wrap">
+                    <TargetKeyStar />
+                  </span>
                   {visualRepeatCount > 1 && !chordMode && (
                     <span className="piano-repeat-dots" data-repeat-count={visualRepeatCount}>
                       {Array.from({ length: Math.min(visualRepeatCount, 4) }, (_, idx) => (

@@ -227,6 +227,35 @@ export function SongIcon({ songId }: { songId: SongId }) {
           />
         </svg>
       );
+    case 'canon':
+      // Classical Storybook Harp (Canon in C)
+      return (
+        <svg viewBox="0 0 44 44" className="music-svg-icon" aria-hidden="true">
+          <path
+            d="M14 9c6 0 11 4 17 5 1.5 0.3 2.5 1.4 2.2 3L29 34H13V11c0-1.1 0.5-2 1-2Z"
+            fill="#F4D79A"
+            stroke="#9C6E36"
+            strokeWidth="2.2"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M16.5 13v19M20.5 14v18M24.5 15.5v16.5M28 17v15"
+            stroke="#FFFBF0"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+          />
+          <rect
+            x="10.5"
+            y="33"
+            width="22"
+            height="4"
+            rx="2"
+            fill="#D49E5A"
+            stroke="#8B5E28"
+            strokeWidth="1.6"
+          />
+        </svg>
+      );
   }
 }
 

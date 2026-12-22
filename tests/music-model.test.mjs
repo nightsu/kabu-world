@@ -30,8 +30,8 @@ describe('music world songs and keyboard geometry', () => {
     expect(TIMBRES).toHaveLength(4);
   });
 
-  it('ensures all 6 curated songs use only pure white keys within G3-C5', () => {
-    expect(SONGS).toHaveLength(6);
+  it('ensures all 7 curated songs use only pure white keys within G3-C5', () => {
+    expect(SONGS).toHaveLength(7);
     for (const song of SONGS) {
       expect(song.notes.length).toBeGreaterThanOrEqual(20);
       for (const note of song.notes) {
@@ -41,6 +41,19 @@ describe('music world songs and keyboard geometry', () => {
         expect(spec.midi).toBeGreaterThanOrEqual(55);
         expect(spec.midi).toBeLessThanOrEqual(72);
         expect(note.beats).toBeGreaterThan(0);
+      }
+      for (const chord of song.chords) {
+        const spec = KEY_BY_ID[chord.key];
+        expect(spec, `${song.id} chord ${chord.key}`).toBeDefined();
+        expect(spec.type, `${song.id} chord uses pure white key ${chord.key}`).toBe('white');
+        if (chord.lead) {
+          for (const leadKey of chord.lead) {
+            if (!leadKey) continue;
+            const leadSpec = KEY_BY_ID[leadKey];
+            expect(leadSpec, `${song.id} lead ${leadKey}`).toBeDefined();
+            expect(leadSpec.type, `${song.id} lead uses pure white key ${leadKey}`).toBe('white');
+          }
+        }
       }
     }
   });
