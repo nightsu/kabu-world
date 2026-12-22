@@ -357,7 +357,7 @@ export class PianoEngine {
 
     if (chordStyle === 'strum') {
       // === Rhythmic Strum Patterns (Down / Up strokes + bass thump with clear Beat 1 pulse) ===
-      if (barSteps === 6 || preset === 'waltz') {
+      if (preset === 'waltz') {
         // 3/4 Waltz: Boom - Chuck - Chuck (Beat 1 bass root, Beats 2 & 3 gentle upper-string brush)
         const steps: PatternStep[] = [
           { keys: [n0], gain: 1.06, strumDir: 'none' },
@@ -371,11 +371,9 @@ export class PianoEngine {
       }
 
       if (barSteps === 2) {
+        // 1-beat chord (e.g. Daoxiang Intro Bar 4 & 8 G chord sweep): warm resonant down-strum
         return {
-          steps: [
-            { keys: fullDown, gain: 0.96, strumDir: 'down' },
-            { keys: upperThree, gain: 0.66, strumDir: 'up' },
-          ],
+          steps: [{ keys: fullDown, gain: 0.96, strumDir: 'down' }, rest],
           stepMs,
         };
       }
@@ -425,24 +423,38 @@ export class PianoEngine {
         return { steps: steps.slice(0, barSteps), stepMs };
       }
 
-      // 'folk' (稻香 & free play) & 'bouncy' (小手拉大手): Natural acoustic strum `D - D U - U D U`
-      // On 2-beat chords (barSteps === 4), slicing to 4 steps yields a crisp `D - D U` half-bar that flows cleanly into the next chord.
-      const isBouncy = preset === 'bouncy';
+      // 'folk' (稻香 & free play) & 'bouncy' (小手拉大手):
+      // Authentic guitar strum from Ask's 稻香 Chorus: D - D - D D U (per 2-beat half-bar: 1, 1&, 2, 2& -> D, D, D, U)
+      // On 4-beat bars (barSteps === 8), flows naturally as two connected folk grooves.
+      if (preset === 'folk') {
+        const steps: PatternStep[] = [
+          { keys: fullDown, gain: 1.02, strumDir: 'down' }, // 1: warm full down-strum
+          { keys: upperThree, gain: 0.62, strumDir: 'down' }, // 1&: light push down
+          { keys: fullDown, gain: 0.88, strumDir: 'down' }, // 2: accented down-strum
+          { keys: topTwo, gain: 0.6, strumDir: 'up' }, // 2&: crisp upbeat lift
+          { keys: fullDown, gain: 0.92, strumDir: 'down' }, // 3: warm Beat 3 down-strum
+          { keys: upperThree, gain: 0.6, strumDir: 'down' }, // 3&: light push
+          { keys: upperThree, gain: 0.84, strumDir: 'down' }, // 4: Beat 4 down-strum
+          { keys: topTwo, gain: 0.56, strumDir: 'up' }, // 4&: lead-in up-strum
+        ];
+        return { steps: steps.slice(0, barSteps), stepMs };
+      }
+
       const steps: PatternStep[] = [
-        { keys: fullDown, gain: isBouncy ? 1.04 : 1.0, strumDir: 'down' }, // 1: warm full down-strum
-        rest, // 1&: natural acoustic sustain
-        { keys: upperThree, gain: isBouncy ? 0.82 : 0.78, strumDir: 'down' }, // 2: upper-string down-strum
-        { keys: topTwo, gain: isBouncy ? 0.64 : 0.6, strumDir: 'up' }, // 2&: light upbeat lift
-        rest, // 3: syncopated tie for natural folk groove
-        { keys: topTwo, gain: isBouncy ? 0.68 : 0.64, strumDir: 'up' }, // 3&: upbeat push
-        { keys: upperThree, gain: isBouncy ? 0.84 : 0.8, strumDir: 'down' }, // 4: upper-string down-strum
-        { keys: topTwo, gain: isBouncy ? 0.6 : 0.56, strumDir: 'up' }, // 4&: lead-in to next bar
+        { keys: fullDown, gain: 1.04, strumDir: 'down' }, // 1
+        rest, // 1&
+        { keys: upperThree, gain: 0.82, strumDir: 'down' }, // 2
+        { keys: topTwo, gain: 0.64, strumDir: 'up' }, // 2&
+        rest, // 3 (syncopated tie)
+        { keys: topTwo, gain: 0.68, strumDir: 'up' }, // 3&
+        { keys: upperThree, gain: 0.84, strumDir: 'down' }, // 4
+        { keys: topTwo, gain: 0.6, strumDir: 'up' }, // 4&
       ];
       return { steps: steps.slice(0, barSteps), stepMs };
     }
 
     // === Song-Matched Arpeggio Patterns (with pronounced Beat 1 & Beat 3 accents) ===
-    if (barSteps === 6 || preset === 'waltz') {
+    if (preset === 'waltz') {
       // 3/4 Waltz (生日快乐): 5 - 3 - 2 - 1 - 2 - 3 (strong beat 1, flowing 2-3)
       const steps: PatternStep[] = [
         { keys: [n0], gain: 1.08 },
@@ -515,31 +527,31 @@ export class PianoEngine {
       return { steps: steps.slice(0, barSteps), stepMs };
     }
 
-    // Default 'folk' (稻香 & free play): Natural flowing 5323 1323 fingerstyle with warm Beat 1 & Beat 3 accents
-    // On 2-beat chords (barSteps === 4), slicing yields a clean `5 3 2 3` half-bar pattern.
+    // Default 'folk' (稻香 & free play): Matches Ask's guitar tab fingerpicking:
+    // Bass -> 3rd-string -> (1st+2nd double-stop) -> 3rd-string (per 2-beat chord, repeated for 4-beat bar)
     if (timbre === 'piano') {
       const steps: PatternStep[] = [
         { keys: [n0], gain: 1.08 },
-        { keys: [n2], gain: 0.6 },
-        { keys: [n1], gain: 0.76 },
-        { keys: [n2], gain: 0.56 },
-        { keys: [n3], gain: 0.9 },
-        { keys: [n2], gain: 0.6 },
-        { keys: [n1], gain: 0.72 },
-        { keys: [n2], gain: 0.56 },
+        { keys: [n1], gain: 0.58 },
+        { keys: topTwo, gain: 0.84, strumDir: 'none' },
+        { keys: [n1], gain: 0.56 },
+        { keys: [n0], gain: 0.94 },
+        { keys: [n1], gain: 0.58 },
+        { keys: topTwo, gain: 0.82, strumDir: 'none' },
+        { keys: [n1], gain: 0.56 },
       ];
       return { steps: steps.slice(0, barSteps), stepMs };
     }
 
     const steps: PatternStep[] = [
-      { keys: [n0], gain: 1.08 }, // 5 (Beat 1 strong bass)
-      { keys: [n1], gain: 0.6 }, // 3
-      { keys: [n2], gain: 0.78 }, // 2 (Beat 2)
-      { keys: [n1], gain: 0.58 }, // 3
-      { keys: [n3], gain: 0.92 }, // 1 (Beat 3 bright accent)
-      { keys: [n1], gain: 0.6 }, // 3
-      { keys: [n2], gain: 0.76 }, // 2 (Beat 4)
-      { keys: [n1], gain: 0.56 }, // 3
+      { keys: [n0], gain: 1.08 }, // 1: Bass root (6/5/4 string)
+      { keys: [n1], gain: 0.58 }, // 1&: 3-string
+      { keys: topTwo, gain: 0.86, strumDir: 'none' }, // 2: 1+2 string double-stop pinch
+      { keys: [n1], gain: 0.56 }, // 2&: 3-string
+      { keys: [n0], gain: 0.94 }, // 3: Bass root
+      { keys: [n1], gain: 0.58 }, // 3&: 3-string
+      { keys: topTwo, gain: 0.84, strumDir: 'none' }, // 4: 1+2 string double-stop pinch
+      { keys: [n1], gain: 0.56 }, // 4&: 3-string
     ];
     return { steps: steps.slice(0, barSteps), stepMs };
   }
@@ -843,7 +855,7 @@ export class PianoEngine {
       const holdMs = isChordDemo
         ? Math.max(160, Math.round(noteMs * 0.88))
         : Math.max(90, Math.round(noteMs * 0.84));
-      const arpStepMs = Math.max(180, Math.min(340, Math.round(beatMs / 2)));
+      const arpStepMs = Math.max(180, Math.min(400, Math.round(beatMs / 2)));
 
       const onTimer = window.setTimeout(() => {
         this.demoTimers.delete(onTimer);
@@ -851,8 +863,8 @@ export class PianoEngine {
         const barSteps = note.beats <= 1 ? 2 : note.beats <= 2 ? 4 : note.beats === 3 ? 6 : 8;
         this.noteOn(note.key, timbre, {
           chordMode: isChordDemo,
-          chordStyle,
-          rhythmPreset: song.rhythmPreset,
+          chordStyle: isChordDemo && note.styleOverride ? note.styleOverride : chordStyle,
+          rhythmPreset: (isChordDemo && note.presetOverride) || song.rhythmPreset,
           arpeggioStepMs: arpStepMs,
           arpeggioSteps: barSteps,
           leadNotes: isChordDemo ? note.lead : undefined,

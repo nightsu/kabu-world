@@ -143,7 +143,7 @@ export default function MusicWorld({
       void engine.preloadSamples();
       const activeSong = current.selectedSongId ? SONG_BY_ID[current.selectedSongId] : null;
       const songArpStepMs = activeSong
-        ? Math.max(210, Math.min(340, Math.round(((60 / activeSong.bpm) * 1000) / 2)))
+        ? Math.max(210, Math.min(400, Math.round(((60 / activeSong.bpm) * 1000) / 2)))
         : undefined;
       const activeChordEntry =
         activeSong && current.mode === 'guided' && current.chordMode
@@ -158,14 +158,21 @@ export default function MusicWorld({
               ? 6
               : 8
         : 8;
+      const isMatchingChordEntry = activeChordEntry?.key === key;
       engine.noteOn(key, current.timbre, {
         fromGlissando: meta.fromGlissando,
         chordMode: current.chordMode,
-        chordStyle: current.chordStyle,
-        rhythmPreset: activeSong?.rhythmPreset ?? 'folk',
+        chordStyle:
+          isMatchingChordEntry && activeChordEntry?.styleOverride
+            ? activeChordEntry.styleOverride
+            : current.chordStyle,
+        rhythmPreset:
+          (isMatchingChordEntry && activeChordEntry?.presetOverride) ||
+          activeSong?.rhythmPreset ||
+          'folk',
         arpeggioStepMs: songArpStepMs,
         arpeggioSteps: barSteps,
-        leadNotes: activeChordEntry?.key === key ? activeChordEntry.lead : undefined,
+        leadNotes: isMatchingChordEntry ? activeChordEntry.lead : undefined,
       });
       dispatch({ type: 'PRESS_KEY', key });
       triggerConsolePulse(key);

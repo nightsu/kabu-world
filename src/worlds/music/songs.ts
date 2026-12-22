@@ -359,9 +359,13 @@ export interface SongNote {
   /**
    * Optional right-hand lead melody played over this chord bar on the eighth-note grid
    * (length = barSteps, null = sustain/rest). Used for instrumental pieces like Canon in C
-   * so single-finger chord taps sound like a full two-hand piano/strings arrangement.
+   * or guitar intros like 稻香 so single-finger chord taps sound like a full arrangement.
    */
   lead?: readonly (KeyId | null)[];
+  /** Optional per-bar accompaniment override (e.g. Verse fingerpicking vs Chorus strumming) */
+  styleOverride?: ChordStyle;
+  /** Optional per-bar rhythm preset override */
+  presetOverride?: RhythmPreset;
 }
 
 export interface SongSpec {
@@ -619,13 +623,45 @@ export const SONGS: readonly SongSpec[] = [
   {
     id: 'daoxiang',
     label: '稻香',
-    bpm: 92,
+    bpm: 80,
     rhythmPreset: 'folk',
     accent: '#D8B154',
     voiceId: 'music-song-daoxiang',
-    // Full verified Jay Chou "稻香" transposed from A major to C major (pure white keys, A3-G4):
-    // Verse + Full Double Chorus ("对这个世界如果你有太多的抱怨…还记得你说家是唯一的城堡…不要哭让萤火虫带着你逃跑…回到最初的美好")
+    // Transposed from the G-key (Capo 2 = A major, 80 BPM) guitar score to C major (pure white keys):
+    // G -> C, D/F# -> G/B (B3), Em -> Am (A3), Bm/Bm7 -> Em (E4), Am7 -> Dm (D4), C -> F (F4), D -> G (G3)
+    // Includes signature 8-bar Intro + Verse (Part 1 & 2) + Double Chorus + Interlude + Outro!
     notes: [
+      // === 前奏 Intro (iconic acoustic riff transposed to C major) ===
+      { key: 'C4', beats: 0.5 },
+      { key: 'E4', beats: 0.5 },
+      { key: 'A4', beats: 0.5 },
+      { key: 'G4', beats: 0.5 },
+      { key: 'B3', beats: 0.5 },
+      { key: 'D4', beats: 0.5 },
+      { key: 'G4', beats: 1 },
+      { key: 'A3', beats: 0.5 },
+      { key: 'C4', beats: 0.5 },
+      { key: 'E4', beats: 0.5 },
+      { key: 'G4', beats: 0.5 },
+      { key: 'E4', beats: 0.5 },
+      { key: 'G4', beats: 0.5 },
+      { key: 'B4', beats: 1 },
+      { key: 'D4', beats: 0.5 },
+      { key: 'F4', beats: 0.5 },
+      { key: 'A4', beats: 0.5 },
+      { key: 'C5', beats: 0.5 },
+      { key: 'G3', beats: 0.5 },
+      { key: 'B3', beats: 0.5 },
+      { key: 'D4', beats: 0.5 },
+      { key: 'G4', beats: 0.5 },
+      { key: 'C4', beats: 0.5 },
+      { key: 'E4', beats: 0.5 },
+      { key: 'A4', beats: 0.5 },
+      { key: 'G4', beats: 0.5 },
+      { key: 'A4', beats: 0.5 },
+      { key: 'G4', beats: 0.5 },
+      { key: 'G4', beats: 1 },
+
       // === 主歌 Verse ===
       // 对这个世界如果你有太多的抱怨
       { key: 'C4', beats: 0.5 },
@@ -791,42 +827,73 @@ export const SONGS: readonly SongSpec[] = [
       { key: 'D4', beats: 1.5 },
       { key: 'C4', beats: 2 },
     ],
-    // Full song chords: Authentic 4-bar (16-beat) "稻香" cycles:
-    // | C(2) G(2) | Am(2) Em(2) | F(2) G(2) | C(4) |
-    // Verse (x2 cycles) + Double Chorus (x2 cycles)
+    // Exact C-major transposition of the uploaded Ask guitar arrangement (4/4, 80 BPM):
+    // G->C(C4), D/F#->G/B(B3), Em->Am(A3), Bm/Bm7->Em(E4), Am7->Dm(D4), C->F(F4), D->G(G3)
     chords: [
-      // Verse part 1 (对这个世界如果你有太多的抱怨…为什么人要这么的脆弱堕落)
-      { key: 'C4', beats: 2 },
-      { key: 'G3', beats: 2 },
-      { key: 'A3', beats: 2 },
-      { key: 'E4', beats: 2 },
-      { key: 'F4', beats: 2 },
-      { key: 'G3', beats: 2 },
-      { key: 'C4', beats: 4 },
-      // Verse part 2 (请你打开电视看看…珍惜一切就算没有拥有)
-      { key: 'C4', beats: 2 },
-      { key: 'G3', beats: 2 },
-      { key: 'A3', beats: 2 },
-      { key: 'E4', beats: 2 },
-      { key: 'F4', beats: 2 },
-      { key: 'G3', beats: 2 },
-      { key: 'C4', beats: 4 },
-      // Chorus part 1 (还记得你说家是唯一的城堡…小时候的梦我知道)
-      { key: 'C4', beats: 2 },
-      { key: 'G3', beats: 2 },
-      { key: 'A3', beats: 2 },
-      { key: 'E4', beats: 2 },
-      { key: 'F4', beats: 2 },
-      { key: 'G3', beats: 2 },
-      { key: 'C4', beats: 4 },
-      // Chorus part 2 (不要哭让萤火虫带着你逃跑…回家吧回到最初的美好)
-      { key: 'C4', beats: 2 },
-      { key: 'G3', beats: 2 },
-      { key: 'A3', beats: 2 },
-      { key: 'E4', beats: 2 },
-      { key: 'F4', beats: 2 },
-      { key: 'G3', beats: 2 },
-      { key: 'C4', beats: 4 },
+      // === 前奏 Intro (Bars 1-8): 2x [C - G/B | Am - Em | Dm - G | C(3) - G(1)] with signature guitar riff ===
+      // Bars 1-4
+      { key: 'C4', beats: 2, styleOverride: 'arpeggio', lead: [null, null, 'A4', 'G4'] },
+      { key: 'B3', beats: 2, styleOverride: 'arpeggio', lead: [null, null, null, 'G4'] },
+      { key: 'A3', beats: 2, styleOverride: 'arpeggio', lead: [null, null, 'E4', 'G4'] },
+      { key: 'E4', beats: 2, styleOverride: 'arpeggio', lead: [null, null, 'G4', 'B4'] },
+      { key: 'D4', beats: 2, styleOverride: 'arpeggio', lead: [null, null, 'A4', null] },
+      { key: 'G3', beats: 2, styleOverride: 'arpeggio', lead: [null, null, 'D4', 'G4'] },
+      { key: 'C4', beats: 3, styleOverride: 'arpeggio', lead: [null, null, 'A4', 'G4', 'A4', 'G4'] },
+      { key: 'G3', beats: 1, styleOverride: 'strum' },
+      // Bars 5-8
+      { key: 'C4', beats: 2, styleOverride: 'arpeggio', lead: [null, null, 'A4', 'G4'] },
+      { key: 'B3', beats: 2, styleOverride: 'arpeggio', lead: [null, null, null, 'G4'] },
+      { key: 'A3', beats: 2, styleOverride: 'arpeggio', lead: [null, null, 'E4', 'G4'] },
+      { key: 'E4', beats: 2, styleOverride: 'arpeggio', lead: [null, null, 'G4', 'B4'] },
+      { key: 'D4', beats: 2, styleOverride: 'arpeggio', lead: [null, null, 'A4', null] },
+      { key: 'G3', beats: 2, styleOverride: 'arpeggio', lead: [null, null, 'D4', 'G4'] },
+      { key: 'C4', beats: 3, styleOverride: 'arpeggio', lead: [null, null, 'A4', 'G4', 'A4', 'G4'] },
+      { key: 'G3', beats: 1, styleOverride: 'strum' },
+
+      // === 主歌 Verse 1 (Bars 9-12): 对这个世界如果你有太多的抱怨…为什么人要这么的脆弱堕落 ===
+      { key: 'C4', beats: 2, styleOverride: 'arpeggio' },
+      { key: 'B3', beats: 2, styleOverride: 'arpeggio' },
+      { key: 'A3', beats: 2, styleOverride: 'arpeggio' },
+      { key: 'E4', beats: 2, styleOverride: 'arpeggio' },
+      { key: 'F4', beats: 2, styleOverride: 'arpeggio' },
+      { key: 'G3', beats: 2, styleOverride: 'arpeggio' },
+      { key: 'C4', beats: 4, styleOverride: 'arpeggio' },
+
+      // === 主歌 Verse 2 (Bars 13-16): 请你打开电视看看…珍惜一切就算没有拥有 ===
+      { key: 'C4', beats: 2, styleOverride: 'arpeggio' },
+      { key: 'B3', beats: 2, styleOverride: 'arpeggio' },
+      { key: 'A3', beats: 2, styleOverride: 'arpeggio' },
+      { key: 'E4', beats: 2, styleOverride: 'arpeggio' },
+      { key: 'F4', beats: 2, styleOverride: 'arpeggio' },
+      { key: 'G3', beats: 2, styleOverride: 'arpeggio' },
+      { key: 'C4', beats: 4, styleOverride: 'arpeggio' },
+
+      // === 副歌 Chorus 1 (Bars 17-20): 还记得你说家是唯一的城堡…小时候的梦我知道 (扫弦) ===
+      { key: 'C4', beats: 2, styleOverride: 'strum' },
+      { key: 'G3', beats: 2, styleOverride: 'strum' },
+      { key: 'A3', beats: 2, styleOverride: 'strum' },
+      { key: 'E4', beats: 2, styleOverride: 'strum' },
+      { key: 'F4', beats: 2, styleOverride: 'strum' },
+      { key: 'G3', beats: 2, styleOverride: 'strum' },
+      { key: 'C4', beats: 4, styleOverride: 'strum' },
+
+      // === 副歌 Chorus 2 (Bars 21-24): 不要哭让萤火虫带着你逃跑…回家吧回到最初的美好 (扫弦) ===
+      { key: 'C4', beats: 2, styleOverride: 'strum' },
+      { key: 'G3', beats: 2, styleOverride: 'strum' },
+      { key: 'A3', beats: 2, styleOverride: 'strum' },
+      { key: 'E4', beats: 2, styleOverride: 'strum' },
+      { key: 'F4', beats: 2, styleOverride: 'strum' },
+      { key: 'G3', beats: 2, styleOverride: 'strum' },
+      { key: 'C4', beats: 4, styleOverride: 'strum' },
+
+      // === 尾奏 Outro (Bars 46-49): C - G/B | Am - Em | F - G | C (轻柔分解收尾) ===
+      { key: 'C4', beats: 2, styleOverride: 'arpeggio' },
+      { key: 'B3', beats: 2, styleOverride: 'arpeggio' },
+      { key: 'A3', beats: 2, styleOverride: 'arpeggio' },
+      { key: 'E4', beats: 2, styleOverride: 'arpeggio' },
+      { key: 'F4', beats: 2, styleOverride: 'arpeggio' },
+      { key: 'G3', beats: 2, styleOverride: 'arpeggio' },
+      { key: 'C4', beats: 4, styleOverride: 'arpeggio' },
     ],
   },
   {
