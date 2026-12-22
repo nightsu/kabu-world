@@ -100,6 +100,44 @@ describe('music world songs and keyboard geometry', () => {
     }
   });
 
+  it('aligns 小手拉大手 full first pass (Verse A + Verse B + Pre-Chorus + Chorus A + Chorus B) 1:1 on the eighth-note grid', () => {
+    const hands = SONG_BY_ID.hands;
+    expect(hands).toBeDefined();
+
+    // 45 measures in 4/4 = 180 beats in chords; vocal enters at m.5 after 17.5 beats (4-bar intro + 1.5-beat pickup rest)
+    const chordBeats = hands.chords.reduce((sum, c) => sum + c.beats, 0);
+    const noteBeats = hands.notes.reduce((sum, n) => sum + n.beats, 0);
+    expect(chordBeats).toBe(180);
+    expect(noteBeats).toBe(162.5);
+
+    const vocalOffsetBeats = 17.5;
+    const noteGrid = new Map();
+    let noteCursor = 0;
+    for (const n of hands.notes) {
+      noteGrid.set(Math.round((vocalOffsetBeats + noteCursor) * 2), n.key);
+      noteCursor += n.beats;
+    }
+
+    const leadGrid = new Map();
+    let chordCursor = 0;
+    for (const c of hands.chords) {
+      if (c.lead) {
+        const slotBeats = c.beats / c.lead.length;
+        c.lead.forEach((k, i) => {
+          if (k && chordCursor + i * slotBeats >= vocalOffsetBeats) {
+            leadGrid.set(Math.round((chordCursor + i * slotBeats) * 2), k);
+          }
+        });
+      }
+      chordCursor += c.beats;
+    }
+
+    expect(leadGrid.size).toBe(noteGrid.size);
+    for (const [slot, key] of noteGrid) {
+      expect(leadGrid.get(slot), `hands 8th-slot ${slot} (beat ${slot / 2})`).toBe(key);
+    }
+  });
+
   it('aligns Canon in C melody and chord-lead tracks 1:1 across 6 full 8-chord cycles + finale', () => {
     const canon = SONGS.find((s) => s.id === 'canon');
     expect(canon).toBeDefined();
