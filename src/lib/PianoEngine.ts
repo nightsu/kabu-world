@@ -58,14 +58,14 @@ interface TimbrePlaybackProfile {
 
 const TIMBRE_PROFILES: Readonly<Record<TimbreId, TimbrePlaybackProfile>> = {
   piano: {
-    gain: 0.92,
+    gain: 0.78,
     attackSec: 0.005,
-    minSustainSec: 0.36,
-    releaseFadeSec: 0.32,
-    maxHoldSec: 2.2,
-    reverbSend: 0.18,
+    minSustainSec: 0.6,
+    releaseFadeSec: 0.85,
+    maxHoldSec: 3.6,
+    reverbSend: 0.34,
     ringOnRelease: false,
-    chordStrumSec: 0.005,
+    chordStrumSec: 0.007,
   },
   violin: {
     gain: 0.84,
@@ -81,14 +81,14 @@ const TIMBRE_PROFILES: Readonly<Record<TimbreId, TimbrePlaybackProfile>> = {
     vibratoDelaySec: 0.14,
   },
   guitar: {
-    gain: 0.94,
+    gain: 0.82,
     attackSec: 0.004,
-    minSustainSec: 0.45,
-    releaseFadeSec: 0.42,
-    maxHoldSec: 1.95,
-    reverbSend: 0.24,
+    minSustainSec: 0.62,
+    releaseFadeSec: 0.65,
+    maxHoldSec: 3.0,
+    reverbSend: 0.36,
     ringOnRelease: true,
-    chordStrumSec: 0.0085,
+    chordStrumSec: 0.0095,
   },
   ukulele: {
     gain: 0.92,
@@ -101,6 +101,11 @@ const TIMBRE_PROFILES: Readonly<Record<TimbreId, TimbrePlaybackProfile>> = {
     chordStrumSec: 0.007,
   },
 };
+
+interface TimbreBusChain {
+  input: AudioNode;
+  nodes: AudioNode[];
+}
 
 interface ActiveVoice {
   id: number;
@@ -139,8 +144,10 @@ export class PianoEngine {
   private busContext: AudioContext | null = null;
   private masterGain: GainNode | null = null;
   private compressor: DynamicsCompressorNode | null = null;
+  private limiter: DynamicsCompressorNode | null = null;
   private reverbNode: ConvolverNode | null = null;
   private reverbReturn: GainNode | null = null;
+  private timbreBuses: Partial<Record<TimbreId, TimbreBusChain>> = {};
 
   private readonly decodedSamples: Record<TimbreId, Map<string, AudioBuffer>> = {
     piano: new Map(),
@@ -179,23 +186,157 @@ export class PianoEngine {
     }
   }
 
+  /**
+   * Builds a genuinely warm stereo wooden-hall impulse response (~2.0s) with audible,
+   * in-phase asymmetric early reflections (12-67 ms) for room intimacy + a silkily damped
+   * diffuse tail (strong low-mid warmth, progressive HF roll-off) so piano and guitar bloom
+   * ("润") without brightness glare or mud.
+   */
   private createWarmHallImpulse(ctx: AudioContext): AudioBuffer {
-    const durationSec = 1.05;
-    const length = Math.max(1, Math.floor(ctx.sampleRate * durationSec));
-    const buffer = ctx.createBuffer(2, length, ctx.sampleRate);
+    const durationSec = 2.0;
+    const sr = ctx.sampleRate;
+    const length = Math.max(1, Math.floor(sr * durationSec));
+    const buffer = ctx.createBuffer(2, length, sr);
+
+    // Asymmetric left/right early reflection taps (delayMs, gain) for natural stereo room width
+    const earlyTaps: readonly (readonly [number, number])[][] = [
+      [
+        [12, 0.48],
+        [23, 0.38],
+        [37, 0.3],
+        [52, 0.22],
+        [64, 0.16],
+      ],
+      [
+        [15, 0.46],
+        [28, 0.36],
+        [41, 0.28],
+        [56, 0.21],
+        [67, 0.15],
+      ],
+    ];
+
+    const preDelaySamples = Math.floor(sr * 0.022);
+    // Short warm 3ms Hann-windowed burst per early reflection so reflections carry real acoustic
+    // energy (not a single-sample impulse buried by convolver RMS normalization) and stay in phase.
+    const erHalfWidth = Math.max(8, Math.floor(sr * 0.0015));
+
     for (let ch = 0; ch < 2; ch++) {
       const data = buffer.getChannelData(ch);
-      let lp = 0;
-      for (let i = 0; i < length; i++) {
-        const t = i / length;
-        const env = Math.pow(1 - t, 2.8) * (i < 600 ? i / 600 : 1);
+
+      for (const [delayMs, tapGain] of earlyTaps[ch]!) {
+        const center = Math.floor((delayMs / 1000) * sr);
+        for (let k = -erHalfWidth; k <= erHalfWidth; k++) {
+          const idx = center + k;
+          if (idx >= 0 && idx < length) {
+            const w = 0.5 * (1 + Math.cos((Math.PI * k) / erHalfWidth));
+            data[idx] = (data[idx] ?? 0) + tapGain * w * 0.24;
+          }
+        }
+      }
+
+      // Diffuse warm wooden tail: cascaded 2-pole lowpass so energy stays warm (<2 kHz)
+      // and gets progressively silkier as the tail decays, with gentle 60 Hz sub-bass cleanup.
+      let lp1 = 0;
+      let lp2 = 0;
+      let hpState = 0;
+      for (let i = preDelaySamples; i < length; i++) {
+        const t = (i - preDelaySamples) / Math.max(1, length - preDelaySamples);
+        const attack = Math.min(1, (i - preDelaySamples) / Math.max(1, sr * 0.04));
+        const env = Math.pow(1 - t, 2.2) * attack;
         const white = Math.random() * 2 - 1;
-        // Soft low-pass smoothing so the room tail feels warm and wooden
-        lp = lp * 0.72 + white * 0.28;
-        data[i] = lp * env * 0.42;
+        // 2-pole progressive lowpass (~2.8 kHz early -> ~900 Hz late at 44.1 kHz)
+        const damp = 0.72 + t * 0.2;
+        lp1 = lp1 * damp + white * (1 - damp);
+        lp2 = lp2 * damp + lp1 * (1 - damp);
+        // Gentle sub-bass DC blocker (~55 Hz) preserving warm 120-400 Hz room body
+        hpState = hpState * 0.992 + lp2 * 0.008;
+        const warm = lp2 - hpState;
+        data[i] = (data[i] ?? 0) + warm * env * 0.55;
       }
     }
     return buffer;
+  }
+
+  private createTimbreBus(
+    ctx: AudioContext,
+    timbre: TimbreId,
+    destination: AudioNode,
+  ): TimbreBusChain | null {
+    try {
+      if (timbre === 'piano') {
+        const body = ctx.createBiquadFilter();
+        body.type = 'peaking';
+        body.frequency.value = 260;
+        body.Q.value = 0.9;
+        body.gain.value = 1.0;
+
+        const silk = ctx.createBiquadFilter();
+        silk.type = 'highshelf';
+        silk.frequency.value = 4200;
+        silk.gain.value = 0.9;
+
+        body.connect(silk);
+        silk.connect(destination);
+        return { input: body, nodes: [body, silk] };
+      }
+
+      if (timbre === 'guitar') {
+        const woodBody = ctx.createBiquadFilter();
+        woodBody.type = 'peaking';
+        woodBody.frequency.value = 170;
+        woodBody.Q.value = 1.0;
+        woodBody.gain.value = 1.5;
+
+        const biteTame = ctx.createBiquadFilter();
+        biteTame.type = 'peaking';
+        biteTame.frequency.value = 2850;
+        biteTame.Q.value = 1.3;
+        biteTame.gain.value = -1.6;
+
+        const air = ctx.createBiquadFilter();
+        air.type = 'highshelf';
+        air.frequency.value = 5000;
+        air.gain.value = 0.5;
+
+        woodBody.connect(biteTame);
+        biteTame.connect(air);
+        air.connect(destination);
+        return { input: woodBody, nodes: [woodBody, biteTame, air] };
+      }
+    } catch {
+      return null;
+    }
+    return null;
+  }
+
+  private clearTimbreBuses(): void {
+    for (const bus of Object.values(this.timbreBuses)) {
+      if (!bus) continue;
+      for (const node of bus.nodes) {
+        try {
+          node.disconnect();
+        } catch {
+          /* ignore */
+        }
+      }
+    }
+    this.timbreBuses = {};
+  }
+
+  private getTimbreDestination(
+    ctx: AudioContext,
+    timbre: TimbreId,
+    masterGain: AudioNode,
+  ): AudioNode {
+    const existing = this.timbreBuses[timbre];
+    if (existing) return existing.input;
+    const created = this.createTimbreBus(ctx, timbre, masterGain);
+    if (created) {
+      this.timbreBuses[timbre] = created;
+      return created.input;
+    }
+    return masterGain;
   }
 
   private ensureBus(): {
@@ -209,23 +350,42 @@ export class PianoEngine {
       void ctx.resume().catch(() => {});
     }
     if (this.busContext !== ctx || !this.masterGain || !this.compressor) {
+      this.clearTimbreBuses();
+      this.reverbNode?.disconnect();
+      this.reverbReturn?.disconnect();
+      this.masterGain?.disconnect();
+      this.compressor?.disconnect();
+      this.limiter?.disconnect();
+      this.reverbNode = null;
+      this.reverbReturn = null;
+      this.limiter = null;
+
       this.busContext = ctx;
       this.masterGain = ctx.createGain();
-      this.masterGain.gain.value = 0.88;
+      this.masterGain.gain.value = 0.78;
       this.compressor = ctx.createDynamicsCompressor();
-      this.compressor.threshold.value = -14;
-      this.compressor.knee.value = 16;
-      this.compressor.ratio.value = 3.2;
-      this.compressor.attack.value = 0.008;
+      this.compressor.threshold.value = -16;
+      this.compressor.knee.value = 18;
+      this.compressor.ratio.value = 3.5;
+      this.compressor.attack.value = 0.006;
       this.compressor.release.value = 0.18;
+
+      this.limiter = ctx.createDynamicsCompressor();
+      this.limiter.threshold.value = -2;
+      this.limiter.knee.value = 2;
+      this.limiter.ratio.value = 20;
+      this.limiter.attack.value = 0.001;
+      this.limiter.release.value = 0.08;
+
       this.masterGain.connect(this.compressor);
-      this.compressor.connect(ctx.destination);
+      this.compressor.connect(this.limiter);
+      this.limiter.connect(ctx.destination);
 
       try {
         this.reverbNode = ctx.createConvolver();
         this.reverbNode.buffer = this.createWarmHallImpulse(ctx);
         this.reverbReturn = ctx.createGain();
-        this.reverbReturn.gain.value = 0.85;
+        this.reverbReturn.gain.value = 0.82;
         this.reverbNode.connect(this.reverbReturn);
         this.reverbReturn.connect(this.masterGain);
       } catch {
@@ -449,6 +609,23 @@ export class PianoEngine {
     return { steps: steps.slice(0, barSteps), stepMs };
   }
 
+  private computeVoicePan(timbre: TimbreId, effectiveMidi: number, panOffset?: number): number {
+    if (typeof panOffset === 'number') {
+      return Math.max(-0.45, Math.min(0.45, panOffset));
+    }
+    if (timbre === 'piano') {
+      // Natural player-perspective stereo image: low keys slightly left, high keys slightly right
+      const normalized = (effectiveMidi - 60) / 14;
+      return Math.max(-0.28, Math.min(0.28, normalized * 0.24));
+    }
+    if (timbre === 'guitar') {
+      // Gentle acoustic guitar spread: bass strings subtly left, treble strings subtly right
+      const normalized = (effectiveMidi - 60) / 16;
+      return Math.max(-0.22, Math.min(0.22, normalized * 0.16));
+    }
+    return 0;
+  }
+
   private playSingleTone(
     ctx: AudioContext,
     dryDestination: AudioNode,
@@ -458,7 +635,7 @@ export class PianoEngine {
     timbre: TimbreId,
     delaySec = 0,
     gainScale = 1,
-    toneOpts?: { midiShift?: number; lowpassHz?: number; detuneCents?: number },
+    toneOpts?: { midiShift?: number; lowpassHz?: number; detuneCents?: number; pan?: number },
   ): void {
     this.stealIfNeeded();
     const spec = KEY_BY_ID[noteKey];
@@ -468,11 +645,13 @@ export class PianoEngine {
       midiShift === 0
         ? spec.freq
         : Number((440 * Math.pow(2, (effectiveMidi - 69) / 12)).toFixed(2));
+    const timbreDest = this.getTimbreDestination(ctx, timbre, dryDestination);
+    const voicePan = this.computeVoicePan(timbre, effectiveMidi, toneOpts?.pan);
     const sample = this.pickNearestSample(timbre, effectiveMidi);
     const voice = sample
       ? this.spawnSampledVoice(
           ctx,
-          dryDestination,
+          timbreDest,
           reverbInput,
           triggerKeyId,
           noteKey,
@@ -483,10 +662,11 @@ export class PianoEngine {
           gainScale,
           toneOpts?.lowpassHz,
           toneOpts?.detuneCents,
+          voicePan,
         )
       : this.spawnFallbackSynthVoice(
           ctx,
-          dryDestination,
+          timbreDest,
           triggerKeyId,
           noteKey,
           timbre,
@@ -509,12 +689,13 @@ export class PianoEngine {
     const bus = this.ensureBus();
     if (!bus) return;
 
-    // Fade out any previous chord cleanly so chord changes never clash
+    // Softly crossfade any previous chord so chord changes breathe into each other
+    const chordCrossfadeSec = timbre === 'piano' || timbre === 'guitar' ? 0.16 : 0.08;
     for (let i = this.voices.length - 1; i >= 0; i--) {
       const existing = this.voices[i];
       if (existing) {
         this.voices.splice(i, 1);
-        existing.stop(0.05);
+        existing.stop(chordCrossfadeSec);
       }
     }
 
@@ -577,21 +758,38 @@ export class PianoEngine {
         const rollSec = step.roll ? profile.chordStrumSec * 1.4 : 0;
 
         // Softly crossfade same-pitch ringing before re-plucking so acoustic sustain breathes
+        const retriggerFadeSec = timbre === 'piano' || timbre === 'guitar' ? 0.085 : 0.045;
         for (let i = this.voices.length - 1; i >= 0; i--) {
           const v = this.voices[i];
           if (v && orderedKeys.includes(v.keyId)) {
             this.voices.splice(i, 1);
-            v.stop(0.045);
+            v.stop(retriggerFadeSec);
           }
         }
 
-        const strokeLowpassHz = step.gain >= 0.9 ? undefined : 4800;
+        const strokeLowpassHz =
+          step.gain >= 0.9
+            ? undefined
+            : timbre === 'guitar'
+              ? 3600
+              : timbre === 'piano'
+                ? 4400
+                : 4800;
 
         for (let k = 0; k < orderedKeys.length; k++) {
           const noteKey = orderedKeys[k]!;
           // Avoid double-triggering the exact same pitch on the same step if lead already plays it
           if (leadKey && noteKey === leadKey) continue;
           const isBass = noteKey === bassKey && bassMidiShift !== 0;
+          // Subtle stereo spread across chord tones on guitar so fingerpicking feels wide & lush
+          const guitarSpreadPan =
+            timbre === 'guitar'
+              ? isBass
+                ? -0.14
+                : orderedKeys.length > 1
+                  ? -0.16 + (k / (orderedKeys.length - 1)) * 0.34
+                  : ((runner.stepIndex % 3) - 1) * 0.14
+              : undefined;
           this.playSingleTone(
             activeBus.ctx,
             activeBus.dryDestination,
@@ -604,6 +802,7 @@ export class PianoEngine {
             {
               midiShift: isBass ? bassMidiShift : 0,
               lowpassHz: strokeLowpassHz,
+              pan: guitarSpreadPan,
             },
           );
         }
@@ -714,11 +913,12 @@ export class PianoEngine {
     this.stopArpeggio();
 
     // Gentle damping on same-trigger overlapping voices
+    const sameKeyFadeSec = timbre === 'piano' || timbre === 'guitar' ? 0.075 : 0.03;
     for (let i = this.voices.length - 1; i >= 0; i--) {
       const existing = this.voices[i];
       if (existing && (existing.triggerKeyId === keyId || existing.keyId === keyId)) {
         this.voices.splice(i, 1);
-        existing.stop(0.03);
+        existing.stop(sameKeyFadeSec);
       }
     }
 
@@ -813,14 +1013,17 @@ export class PianoEngine {
   dispose(): void {
     this.stopDemo();
     this.stopAll(0.02);
+    this.clearTimbreBuses();
     this.reverbNode?.disconnect();
     this.reverbReturn?.disconnect();
     this.masterGain?.disconnect();
     this.compressor?.disconnect();
+    this.limiter?.disconnect();
     this.reverbNode = null;
     this.reverbReturn = null;
     this.masterGain = null;
     this.compressor = null;
+    this.limiter = null;
     this.busContext = null;
   }
 
@@ -842,6 +1045,7 @@ export class PianoEngine {
     gainScale = 1,
     lowpassHz?: number,
     detuneCents = 0,
+    pan = 0,
   ): ActiveVoice {
     const id = this.nextVoiceId++;
     const startAt = ctx.currentTime + delaySec;
@@ -850,6 +1054,7 @@ export class PianoEngine {
     const source = ctx.createBufferSource();
     const gain = ctx.createGain();
     let toneFilter: BiquadFilterNode | null = null;
+    let panner: StereoPannerNode | null = null;
     let wetSend: GainNode | null = null;
     let vibOsc: OscillatorNode | null = null;
     let vibGain: GainNode | null = null;
@@ -886,12 +1091,26 @@ export class PianoEngine {
     } else {
       source.connect(gain);
     }
-    gain.connect(dryDestination);
+
+    let voiceOut: AudioNode = gain;
+    if (Math.abs(pan) > 0.001 && typeof ctx.createStereoPanner === 'function') {
+      try {
+        panner = ctx.createStereoPanner();
+        panner.pan.value = pan;
+        gain.connect(panner);
+        voiceOut = panner;
+      } catch {
+        panner = null;
+        voiceOut = gain;
+      }
+    }
+
+    voiceOut.connect(dryDestination);
 
     if (reverbInput && profile.reverbSend > 0) {
       wetSend = ctx.createGain();
       wetSend.gain.value = profile.reverbSend;
-      gain.connect(wetSend);
+      voiceOut.connect(wetSend);
       wetSend.connect(reverbInput);
     }
 
@@ -909,6 +1128,7 @@ export class PianoEngine {
         source.disconnect();
         toneFilter?.disconnect();
         gain.disconnect();
+        panner?.disconnect();
         wetSend?.disconnect();
         vibOsc?.disconnect();
         vibGain?.disconnect();
@@ -944,12 +1164,23 @@ export class PianoEngine {
       },
       stop: (fadeSec = 0.03) => {
         if (cleaned) return;
-        const t = Math.max(ctx.currentTime, startAt);
-        gain.gain.cancelScheduledValues(t);
-        gain.gain.setValueAtTime(Math.max(0.001, gain.gain.value), t);
-        gain.gain.linearRampToValueAtTime(0.0001, t + fadeSec);
+        const nowTime = ctx.currentTime;
+        if (nowTime < startAt) {
+          // Voice has not started yet (e.g. a rolled chord tone): cancel silently before it sounds
+          gain.gain.cancelScheduledValues(nowTime);
+          gain.gain.setValueAtTime(0.0001, nowTime);
+          try {
+            source.stop(startAt);
+          } catch {
+            cleanup();
+          }
+          return;
+        }
+        gain.gain.cancelScheduledValues(nowTime);
+        gain.gain.setValueAtTime(Math.max(0.0001, gain.gain.value), nowTime);
+        gain.gain.linearRampToValueAtTime(0.0001, nowTime + fadeSec);
         try {
-          source.stop(t + fadeSec + 0.01);
+          source.stop(nowTime + fadeSec + 0.01);
         } catch {
           cleanup();
         }
@@ -1008,9 +1239,23 @@ export class PianoEngine {
     filter.connect(gain);
     gain.connect(destination);
 
+    const peakGain = 0.42 * gainScale;
+    const attackEnd = now + profile.attackSec;
+    const decayEnd = now + profile.maxHoldSec;
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(0.42 * gainScale, now + profile.attackSec);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + profile.maxHoldSec);
+    gain.gain.linearRampToValueAtTime(peakGain, attackEnd);
+    gain.gain.exponentialRampToValueAtTime(0.0001, decayEnd);
+
+    const estimateGainAt = (timeSec: number): number => {
+      if (timeSec <= now) return 0.0001;
+      if (timeSec <= attackEnd) {
+        const frac = (timeSec - now) / Math.max(0.0001, profile.attackSec);
+        return Math.max(0.0001, 0.0001 + (peakGain - 0.0001) * frac);
+      }
+      if (timeSec >= decayEnd) return 0.0001;
+      const frac = (timeSec - attackEnd) / Math.max(0.0001, decayEnd - attackEnd);
+      return Math.max(0.0001, peakGain * Math.pow(0.0001 / Math.max(0.0002, peakGain), frac));
+    };
 
     let cleaned = false;
     const cleanup = () => {
@@ -1044,9 +1289,16 @@ export class PianoEngine {
         if (cleaned || voice.releasedAt !== null) return;
         voice.releasedAt = ctx.currentTime;
         if (profile.ringOnRelease) return;
-        const releaseStart = Math.max(ctx.currentTime, now + profile.minSustainSec);
-        gain.gain.cancelScheduledValues(releaseStart);
-        gain.gain.setValueAtTime(Math.max(0.001, gain.gain.value), releaseStart);
+        const nowTime = ctx.currentTime;
+        const releaseStart = Math.max(nowTime, now + profile.minSustainSec);
+        const startLevel = estimateGainAt(releaseStart);
+        gain.gain.cancelScheduledValues(nowTime);
+        if (releaseStart > nowTime) {
+          gain.gain.setValueAtTime(estimateGainAt(nowTime), nowTime);
+          gain.gain.exponentialRampToValueAtTime(startLevel, releaseStart);
+        } else {
+          gain.gain.setValueAtTime(startLevel, nowTime);
+        }
         gain.gain.exponentialRampToValueAtTime(0.0001, releaseStart + profile.releaseFadeSec);
         try {
           osc1.stop(releaseStart + profile.releaseFadeSec + 0.02);
@@ -1057,13 +1309,24 @@ export class PianoEngine {
       },
       stop: (fadeSec = 0.03) => {
         if (cleaned) return;
-        const t = Math.max(ctx.currentTime, now);
-        gain.gain.cancelScheduledValues(t);
-        gain.gain.setValueAtTime(Math.max(0.001, gain.gain.value), t);
-        gain.gain.linearRampToValueAtTime(0.0001, t + fadeSec);
+        const nowTime = ctx.currentTime;
+        if (nowTime < now) {
+          gain.gain.cancelScheduledValues(nowTime);
+          gain.gain.setValueAtTime(0.0001, nowTime);
+          try {
+            osc1.stop(now);
+            osc2.stop(now);
+          } catch {
+            cleanup();
+          }
+          return;
+        }
+        gain.gain.cancelScheduledValues(nowTime);
+        gain.gain.setValueAtTime(estimateGainAt(nowTime), nowTime);
+        gain.gain.linearRampToValueAtTime(0.0001, nowTime + fadeSec);
         try {
-          osc1.stop(t + fadeSec + 0.01);
-          osc2.stop(t + fadeSec + 0.01);
+          osc1.stop(nowTime + fadeSec + 0.01);
+          osc2.stop(nowTime + fadeSec + 0.01);
         } catch {
           cleanup();
         }

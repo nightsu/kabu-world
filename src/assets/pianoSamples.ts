@@ -28,6 +28,23 @@ const STANDARD_ANCHORS: readonly InstrumentAnchor[] = [
   { name: 'C5', midi: 72 },
 ] as const;
 
+/**
+ * Dense minor-third anchor grid (C3..C5, 9 stereo anchors) for piano and guitar.
+ * Covers the full 18-key keyboard (G3..C5) plus octave-down chord bass (midiShift: -12 -> C3..B3)
+ * so pitch-shifting never exceeds 2 semitones.
+ */
+const DENSE_ACOUSTIC_ANCHORS: readonly InstrumentAnchor[] = [
+  { name: 'C3', midi: 48 },
+  { name: 'Ds3', midi: 51 },
+  { name: 'Fs3', midi: 54 },
+  { name: 'A3', midi: 57 },
+  { name: 'C4', midi: 60 },
+  { name: 'Ds4', midi: 63 },
+  { name: 'Fs4', midi: 66 },
+  { name: 'A4', midi: 69 },
+  { name: 'C5', midi: 72 },
+] as const;
+
 const VIOLIN_ANCHORS: readonly InstrumentAnchor[] = [
   { name: 'G3', midi: 55 },
   { name: 'C4', midi: 60 },
@@ -38,9 +55,9 @@ const VIOLIN_ANCHORS: readonly InstrumentAnchor[] = [
 ] as const;
 
 export const INSTRUMENT_ANCHORS: Readonly<Record<TimbreId, readonly InstrumentAnchor[]>> = {
-  piano: STANDARD_ANCHORS,
+  piano: DENSE_ACOUSTIC_ANCHORS,
   violin: VIOLIN_ANCHORS,
-  guitar: STANDARD_ANCHORS,
+  guitar: DENSE_ACOUSTIC_ANCHORS,
   ukulele: STANDARD_ANCHORS,
 };
 
@@ -65,6 +82,6 @@ export const instrumentSampleUrls: Readonly<Record<TimbreId, Partial<Record<stri
   ukulele: buildUrlMap(Object.entries(instrumentSources), 'ukulele'),
 };
 
-export type PianoAnchorName = 'G3' | 'B3' | 'D4' | 'F4' | 'A4' | 'C5';
-export const PIANO_ANCHORS = STANDARD_ANCHORS;
+export type PianoAnchorName = 'C3' | 'Ds3' | 'Fs3' | 'A3' | 'C4' | 'Ds4' | 'Fs4' | 'A4' | 'C5';
+export const PIANO_ANCHORS = DENSE_ACOUSTIC_ANCHORS;
 export const pianoSampleUrls = instrumentSampleUrls.piano;

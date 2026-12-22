@@ -33,25 +33,22 @@ if (missing.length) {
 }
 
 // Also verify offline acoustic instrument anchor samples (piano, violin, guitar, ukulele)
+const DENSE_ANCHORS = ['C3', 'Ds3', 'Fs3', 'A3', 'C4', 'Ds4', 'Fs4', 'A4', 'C5'];
 const INSTRUMENT_SETS = [
-  { name: 'piano', dir: 'src/assets/piano', anchors: ['G3', 'B3', 'D4', 'F4', 'A4', 'C5'] },
+  { name: 'piano', dir: 'src/assets/piano', anchors: DENSE_ANCHORS },
   {
     name: 'violin',
     dir: 'src/assets/instruments/violin',
     anchors: ['G3', 'C4', 'E4', 'G4', 'A4', 'C5'],
   },
-  {
-    name: 'guitar',
-    dir: 'src/assets/instruments/guitar',
-    anchors: ['G3', 'B3', 'D4', 'F4', 'A4', 'C5'],
-  },
+  { name: 'guitar', dir: 'src/assets/instruments/guitar', anchors: DENSE_ANCHORS },
   {
     name: 'ukulele',
     dir: 'src/assets/instruments/ukulele',
     anchors: ['G3', 'B3', 'D4', 'F4', 'A4', 'C5'],
   },
 ];
-const TOTAL_INSTRUMENT_BUDGET_BYTES = 800 * 1024;
+const TOTAL_INSTRUMENT_BUDGET_BYTES = 1100 * 1024;
 const missingSamples = [];
 const invalidSamples = [];
 let totalSampleBytes = 0;
@@ -83,7 +80,7 @@ if (invalidSamples.length) {
 }
 if (totalSampleBytes > TOTAL_INSTRUMENT_BUDGET_BYTES) {
   throw new Error(
-    `Instrument anchor samples exceed 800KB budget: ${(totalSampleBytes / 1024).toFixed(1)}KB`,
+    `Instrument anchor samples exceed ${Math.round(TOTAL_INSTRUMENT_BUDGET_BYTES / 1024)}KB budget: ${(totalSampleBytes / 1024).toFixed(1)}KB`,
   );
 }
 console.log(
