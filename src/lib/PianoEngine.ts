@@ -13,7 +13,7 @@ import {
   type TimbreId,
 } from '../worlds/music/songs';
 
-const MAX_VOICES = 14;
+const MAX_VOICES = 20;
 const GLISSANDO_DEBOUNCE_MS = 45;
 const ARPEGGIO_STEP_MS = 285; // ~105 BPM eighth-note grid: 4-step half-bar = 1.14s, 8-step full bar = 2.28s
 
@@ -66,7 +66,7 @@ const TIMBRE_PROFILES: Readonly<Record<TimbreId, TimbrePlaybackProfile>> = {
     maxHoldSec: 2.2,
     reverbSend: 0.18,
     ringOnRelease: false,
-    chordStrumSec: 0.008,
+    chordStrumSec: 0.005,
   },
   violin: {
     gain: 0.84,
@@ -76,7 +76,7 @@ const TIMBRE_PROFILES: Readonly<Record<TimbreId, TimbrePlaybackProfile>> = {
     maxHoldSec: 1.95,
     reverbSend: 0.34,
     ringOnRelease: false,
-    chordStrumSec: 0.012,
+    chordStrumSec: 0.01,
     vibratoCents: 7,
     vibratoHz: 5.2,
     vibratoDelaySec: 0.14,
@@ -86,20 +86,20 @@ const TIMBRE_PROFILES: Readonly<Record<TimbreId, TimbrePlaybackProfile>> = {
     attackSec: 0.004,
     minSustainSec: 0.45,
     releaseFadeSec: 0.42,
-    maxHoldSec: 1.85,
-    reverbSend: 0.2,
+    maxHoldSec: 1.95,
+    reverbSend: 0.24,
     ringOnRelease: true,
-    chordStrumSec: 0.024,
+    chordStrumSec: 0.0085,
   },
   ukulele: {
     gain: 0.92,
     attackSec: 0.004,
     minSustainSec: 0.35,
     releaseFadeSec: 0.34,
-    maxHoldSec: 1.3,
-    reverbSend: 0.16,
+    maxHoldSec: 1.35,
+    reverbSend: 0.18,
     ringOnRelease: true,
-    chordStrumSec: 0.02,
+    chordStrumSec: 0.007,
   },
 };
 
@@ -214,11 +214,11 @@ export class PianoEngine {
       this.masterGain = ctx.createGain();
       this.masterGain.gain.value = 0.88;
       this.compressor = ctx.createDynamicsCompressor();
-      this.compressor.threshold.value = -11;
-      this.compressor.knee.value = 10;
-      this.compressor.ratio.value = 5.5;
-      this.compressor.attack.value = 0.004;
-      this.compressor.release.value = 0.14;
+      this.compressor.threshold.value = -14;
+      this.compressor.knee.value = 16;
+      this.compressor.ratio.value = 3.2;
+      this.compressor.attack.value = 0.008;
+      this.compressor.release.value = 0.18;
       this.masterGain.connect(this.compressor);
       this.compressor.connect(ctx.destination);
 
@@ -424,31 +424,18 @@ export class PianoEngine {
       }
 
       // 'folk' (稻香 & free play) & 'bouncy' (小手拉大手):
-      // Authentic guitar strum from Ask's 稻香 Chorus: D - D - D D U (per 2-beat half-bar: 1, 1&, 2, 2& -> D, D, D, U)
-      // On 4-beat bars (barSteps === 8), flows naturally as two connected folk grooves.
-      if (preset === 'folk') {
-        const steps: PatternStep[] = [
-          { keys: fullDown, gain: 1.02, strumDir: 'down' }, // 1: warm full down-strum
-          { keys: upperThree, gain: 0.62, strumDir: 'down' }, // 1&: light push down
-          { keys: fullDown, gain: 0.88, strumDir: 'down' }, // 2: accented down-strum
-          { keys: topTwo, gain: 0.6, strumDir: 'up' }, // 2&: crisp upbeat lift
-          { keys: fullDown, gain: 0.92, strumDir: 'down' }, // 3: warm Beat 3 down-strum
-          { keys: upperThree, gain: 0.6, strumDir: 'down' }, // 3&: light push
-          { keys: upperThree, gain: 0.84, strumDir: 'down' }, // 4: Beat 4 down-strum
-          { keys: topTwo, gain: 0.56, strumDir: 'up' }, // 4&: lead-in up-strum
-        ];
-        return { steps: steps.slice(0, barSteps), stepMs };
-      }
-
+      // Breathable acoustic folk strum `D - D U - U D U` (half-bar: `D - D U`)
+      // Letting Beat 1& and Beat 3 ring naturally avoids machine-gun MIDI choppiness.
+      const isBouncy = preset === 'bouncy';
       const steps: PatternStep[] = [
-        { keys: fullDown, gain: 1.04, strumDir: 'down' }, // 1
-        rest, // 1&
-        { keys: upperThree, gain: 0.82, strumDir: 'down' }, // 2
-        { keys: topTwo, gain: 0.64, strumDir: 'up' }, // 2&
-        rest, // 3 (syncopated tie)
-        { keys: topTwo, gain: 0.68, strumDir: 'up' }, // 3&
-        { keys: upperThree, gain: 0.84, strumDir: 'down' }, // 4
-        { keys: topTwo, gain: 0.6, strumDir: 'up' }, // 4&
+        { keys: fullDown, gain: isBouncy ? 1.04 : 1.0, strumDir: 'down' }, // 1: warm full down-strum
+        rest, // 1&: let acoustic body ring naturally
+        { keys: upperThree, gain: isBouncy ? 0.82 : 0.78, strumDir: 'down' }, // 2: mid-high down-strum
+        { keys: topTwo, gain: isBouncy ? 0.6 : 0.56, strumDir: 'up' }, // 2&: silky upbeat brush
+        rest, // 3: syncopated ring
+        { keys: topTwo, gain: isBouncy ? 0.64 : 0.6, strumDir: 'up' }, // 3&: gentle upbeat lift
+        { keys: upperThree, gain: isBouncy ? 0.84 : 0.8, strumDir: 'down' }, // 4: Beat 4 down-strum
+        { keys: topTwo, gain: isBouncy ? 0.56 : 0.52, strumDir: 'up' }, // 4&: soft lead-in up-strum
       ];
       return { steps: steps.slice(0, barSteps), stepMs };
     }
@@ -565,10 +552,17 @@ export class PianoEngine {
     timbre: TimbreId,
     delaySec = 0,
     gainScale = 1,
+    toneOpts?: { midiShift?: number; lowpassHz?: number; detuneCents?: number },
   ): void {
     this.stealIfNeeded();
     const spec = KEY_BY_ID[noteKey];
-    const sample = this.pickNearestSample(timbre, spec.midi);
+    const midiShift = toneOpts?.midiShift ?? 0;
+    const effectiveMidi = spec.midi + midiShift;
+    const effectiveFreq =
+      midiShift === 0
+        ? spec.freq
+        : Number((440 * Math.pow(2, (effectiveMidi - 69) / 12)).toFixed(2));
+    const sample = this.pickNearestSample(timbre, effectiveMidi);
     const voice = sample
       ? this.spawnSampledVoice(
           ctx,
@@ -581,6 +575,8 @@ export class PianoEngine {
           sample.playbackRate,
           delaySec,
           gainScale,
+          toneOpts?.lowpassHz,
+          toneOpts?.detuneCents,
         )
       : this.spawnFallbackSynthVoice(
           ctx,
@@ -588,7 +584,7 @@ export class PianoEngine {
           triggerKeyId,
           noteKey,
           timbre,
-          spec.freq,
+          effectiveFreq,
           delaySec,
           gainScale,
         );
@@ -618,21 +614,28 @@ export class PianoEngine {
     }
 
     const normalizedBarSteps = barSteps === 2 || barSteps === 4 || barSteps === 6 ? barSteps : 8;
-    const { steps, stepMs } = this.buildAccompanimentPattern(
+    const { steps: rawSteps, stepMs } = this.buildAccompanimentPattern(
       rootKey,
       timbre,
       chordStyle,
       preset,
       normalizedBarSteps,
     );
+    // When leadNotes uses 16th-note resolution (2x accompaniment steps, e.g. 8 lead slots in a 2-beat bar),
+    // interleave rests in the left-hand accompaniment and halve tick duration so right-hand 16ths flow cleanly.
+    const leadSubdivision = leadNotes && leadNotes.length === normalizedBarSteps * 2 ? 2 : 1;
+    const steps: PatternStep[] =
+      leadSubdivision === 2 ? rawSteps.flatMap((s) => [s, { keys: [], gain: 0 }]) : rawSteps;
+    const effectiveBarSteps = normalizedBarSteps * leadSubdivision;
+    const effectiveStepMs = Math.round((customStepMs ?? stepMs) / leadSubdivision);
     const runner: ArpeggioRunner = {
       sessionId: ++this.arpeggioSessionId,
       triggerKeyId: rootKey,
       timbre,
       held: true,
       stepIndex: 0,
-      stepMs: customStepMs ?? stepMs,
-      barSteps: normalizedBarSteps,
+      stepMs: effectiveStepMs,
+      barSteps: effectiveBarSteps,
       timerId: null,
       steps,
       leadNotes,
@@ -643,6 +646,9 @@ export class PianoEngine {
     const hasLead = Boolean(leadNotes && leadNotes.length > 0);
     // Slightly soften left-hand accompaniment when a right-hand lead melody is layered on top
     const accompBalance = hasLead ? 0.68 : 1;
+    const bassKey = getChordKeys(rootKey)[0] ?? rootKey;
+    const bassMidiShift =
+      (timbre === 'guitar' || timbre === 'piano') && KEY_BY_ID[bassKey].midi >= 60 ? -12 : 0;
 
     const tick = () => {
       if (
@@ -662,28 +668,53 @@ export class PianoEngine {
         : null;
 
       if (step.keys.length > 0) {
-        const orderedKeys = step.strumDir === 'up' ? [...step.keys].reverse() : step.keys;
-        const polyScale = orderedKeys.length > 1 ? 1 / Math.sqrt(orderedKeys.length * 0.78) : 1;
+        const isUp = step.strumDir === 'up';
+        const isStrum = step.strumDir === 'down' || isUp;
+        const orderedKeys = isUp ? [...step.keys].reverse() : step.keys;
+        const polyScale = orderedKeys.length > 1 ? 1 / Math.sqrt(orderedKeys.length * 0.84) : 1;
         const rollSec =
           step.strumDir === 'down'
             ? profile.chordStrumSec
-            : step.strumDir === 'up'
-              ? profile.chordStrumSec * 0.72
+            : isUp
+              ? profile.chordStrumSec * 0.76
               : 0;
 
-        // Gently damp same-pitch ringing before re-plucking/strumming it
+        // Softly crossfade same-pitch ringing before re-strumming so acoustic sustain breathes
         for (let i = this.voices.length - 1; i >= 0; i--) {
           const v = this.voices[i];
           if (v && orderedKeys.includes(v.keyId)) {
             this.voices.splice(i, 1);
-            v.stop(0.026);
+            v.stop(0.045);
           }
         }
+
+        // Velocity-to-brightness filter: strong down-strums open up, soft brushes stay silky warm
+        const strokeLowpassHz = isStrum
+          ? step.gain >= 0.92
+            ? 8200
+            : step.gain >= 0.72
+              ? 4400
+              : 2300
+          : step.gain >= 0.9
+            ? undefined
+            : 4800;
 
         for (let k = 0; k < orderedKeys.length; k++) {
           const noteKey = orderedKeys[k]!;
           // Avoid double-triggering the exact same pitch on the same step if lead already plays it
           if (leadKey && noteKey === leadKey) continue;
+          const isBass = noteKey === bassKey && bassMidiShift !== 0;
+          // Natural hand-stroke taper: down-strum leans slightly warmer on bass, up-strum grazes lightly
+          const stringTaper = isStrum
+            ? isUp
+              ? 0.94 - k * 0.06
+              : isBass
+                ? 1.06
+                : 0.96 - k * 0.03
+            : 1;
+          const humanJitterSec = isStrum && k > 0 ? (Math.random() - 0.5) * 0.0022 : 0;
+          const delaySec = Math.max(0, k * rollSec + humanJitterSec);
+          const detuneCents = isStrum ? (Math.random() - 0.5) * 5 : 0;
           this.playSingleTone(
             activeBus.ctx,
             activeBus.dryDestination,
@@ -691,8 +722,13 @@ export class PianoEngine {
             rootKey,
             noteKey,
             timbre,
-            k * rollSec,
-            step.gain * polyScale * accompBalance,
+            delaySec,
+            step.gain * polyScale * accompBalance * stringTaper,
+            {
+              midiShift: isBass ? bassMidiShift : 0,
+              lowpassHz: strokeLowpassHz,
+              detuneCents,
+            },
           );
         }
       }
@@ -718,9 +754,10 @@ export class PianoEngine {
       }
 
       const stepInBar = runner.stepIndex % runner.barSteps;
-      const totalBeats = Math.max(1, Math.round(runner.barSteps / 2));
-      const currentBeat = Math.min(totalBeats, Math.floor(stepInBar / 2) + 1);
-      const isLastStep = stepInBar === runner.barSteps - 1;
+      const stepsPerBeat = 2 * leadSubdivision;
+      const totalBeats = Math.max(1, Math.round(runner.barSteps / stepsPerBeat));
+      const currentBeat = Math.min(totalBeats, Math.floor(stepInBar / stepsPerBeat) + 1);
+      const isLastStep = stepInBar >= runner.barSteps - leadSubdivision;
       this.accompanimentListener?.({
         rootKey,
         stepIndex: stepInBar,
@@ -931,6 +968,8 @@ export class PianoEngine {
     playbackRate: number,
     delaySec = 0,
     gainScale = 1,
+    lowpassHz?: number,
+    detuneCents = 0,
   ): ActiveVoice {
     const id = this.nextVoiceId++;
     const startAt = ctx.currentTime + delaySec;
@@ -938,12 +977,16 @@ export class PianoEngine {
 
     const source = ctx.createBufferSource();
     const gain = ctx.createGain();
+    let toneFilter: BiquadFilterNode | null = null;
     let wetSend: GainNode | null = null;
     let vibOsc: OscillatorNode | null = null;
     let vibGain: GainNode | null = null;
 
     source.buffer = buffer;
     source.playbackRate.value = playbackRate;
+    if (detuneCents !== 0) {
+      source.detune.value = detuneCents;
+    }
 
     // Gentle delayed vibrato for expressive violin bowing
     if (profile.vibratoCents && profile.vibratoHz) {
@@ -961,7 +1004,16 @@ export class PianoEngine {
     gain.gain.setValueAtTime(0.0001, startAt);
     gain.gain.linearRampToValueAtTime(profile.gain * gainScale, startAt + profile.attackSec);
 
-    source.connect(gain);
+    if (lowpassHz && lowpassHz > 0) {
+      toneFilter = ctx.createBiquadFilter();
+      toneFilter.type = 'lowpass';
+      toneFilter.frequency.setValueAtTime(lowpassHz, startAt);
+      toneFilter.Q.value = 0.65;
+      source.connect(toneFilter);
+      toneFilter.connect(gain);
+    } else {
+      source.connect(gain);
+    }
     gain.connect(dryDestination);
 
     if (reverbInput && profile.reverbSend > 0) {
@@ -983,6 +1035,7 @@ export class PianoEngine {
       }
       try {
         source.disconnect();
+        toneFilter?.disconnect();
         gain.disconnect();
         wetSend?.disconnect();
         vibOsc?.disconnect();
