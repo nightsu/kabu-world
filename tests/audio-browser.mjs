@@ -84,6 +84,41 @@ try {
       0,
     );
     assert.deepEqual(external, [], 'Playing requests only this website, no paid TTS service');
+
+    // Verify Music World same-origin piano sample fetching & mute stops narration immediately
+    const musicRequests = [];
+    const onMusicReq = (request) => {
+      if (/\.mp3(?:\?|$)/.test(request.url())) musicRequests.push(request.url());
+      if (new URL(request.url()).origin !== new URL(base).origin) external.push(request.url());
+    };
+    page.on('request', onMusicReq);
+    await page.goto(`${base.replace(/\/$/, '')}/#/`);
+    await click('去弹小电子琴');
+    await page.locator('[data-piano-keyboard]').waitFor();
+    await page.waitForFunction(() =>
+      window.__voiceClips.some(
+        (clip) =>
+          /(?:audio\/music-enter|assets\/music-enter-[\w-]+)\.mp3$/.test(clip.src) &&
+          clip.currentTime > 0 &&
+          !clip.paused,
+      ),
+    );
+    // Tap C4 white key and verify at least one same-origin piano anchor sample was requested
+    const c4 = await page.locator('[data-key-id="C4"]').boundingBox();
+    assert.ok(c4);
+    await page.mouse.click(c4.x + c4.width / 2, c4.y + c4.height * 0.8);
+    await page.waitForTimeout(250);
+    assert.ok(
+      musicRequests.some((u) =>
+        /(?:piano\/|assets\/)(?:G3|B3|D4|F4|A4|C5)(?:-[\w-]+)?\.mp3$/.test(u),
+      ),
+      'Music world loads same-origin offline piano anchor samples',
+    );
+    await click('关闭声音');
+    assert.equal(await page.evaluate(() => window.__voiceClips.every((clip) => clip.paused)), true);
+    assert.deepEqual(external, [], 'Music world makes zero external audio requests');
+    page.off('request', onMusicReq);
+
     await context.close();
     console.log(
       `PASS native MP3 decoding, interruption, mute persistence, network failure, no external requests (${mobile ? 'touch' : 'desktop'})`,

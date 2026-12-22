@@ -1,0 +1,141 @@
+import { describe, expect, it } from 'vite-plus/test';
+import {
+  BLACK_KEYS,
+  KEY_BY_ID,
+  PIANO_KEYS,
+  SONGS,
+  TIMBRES,
+  WHITE_KEYS,
+} from '../src/worlds/music/songs';
+import {
+  BLACK_KEY_HEIGHT_RATIO,
+  KeyPressTracker,
+  getSongProgress,
+  getTargetKey,
+  getTargetRepeatCount,
+  initialMusicState,
+  resolveKeyAtPoint,
+  updateMusicState,
+} from '../src/worlds/music/model';
+
+describe('music world songs and keyboard geometry', () => {
+  it('defines exactly 18 keys (11 white + 7 black) from G3 (55) to C5 (72)', () => {
+    expect(PIANO_KEYS).toHaveLength(18);
+    expect(WHITE_KEYS).toHaveLength(11);
+    expect(BLACK_KEYS).toHaveLength(7);
+    expect(PIANO_KEYS[0]?.id).toBe('G3');
+    expect(PIANO_KEYS[0]?.midi).toBe(55);
+    expect(PIANO_KEYS.at(-1)?.id).toBe('C5');
+    expect(PIANO_KEYS.at(-1)?.midi).toBe(72);
+    expect(TIMBRES).toHaveLength(4);
+  });
+
+  it('ensures all 6 curated songs use only pure white keys within G3-C5', () => {
+    expect(SONGS).toHaveLength(6);
+    for (const song of SONGS) {
+      expect(song.notes.length).toBeGreaterThanOrEqual(20);
+      for (const note of song.notes) {
+        const spec = KEY_BY_ID[note.key];
+        expect(spec, `${song.id} note ${note.key}`).toBeDefined();
+        expect(spec.type, `${song.id} uses pure white key ${note.key}`).toBe('white');
+        expect(spec.midi).toBeGreaterThanOrEqual(55);
+        expect(spec.midi).toBeLessThanOrEqual(72);
+        expect(note.beats).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('resolves white and black key hitboxes with toddler anti-mispress geometry and 2px hysteresis', () => {
+    const rect = { left: 0, top: 0, width: 1100, height: 200 };
+    // White key lower 44% never hits a black key
+    expect(resolveKeyAtPoint(100, 150, rect, false)).toBe('A3');
+    // Upper 56% centered on Gs3 (whiteUnits=1.0 -> x=100) hits Gs3
+    expect(resolveKeyAtPoint(100, 200 * (BLACK_KEY_HEIGHT_RATIO - 0.1), rect, false)).toBe('Gs3');
+    // Just below 56% hits white key underneath
+    expect(resolveKeyAtPoint(100, 200 * (BLACK_KEY_HEIGHT_RATIO + 0.05), rect, false)).toBe('A3');
+    // Out of bounds returns null
+    expect(resolveKeyAtPoint(-1, 50, rect, false)).toBeNull();
+    expect(resolveKeyAtPoint(1101, 50, rect, false)).toBeNull();
+
+    // Narrow portrait shrinks black key hit width by 2px per side
+    const narrowRect = { left: 0, top: 0, width: 385, height: 180 }; // whiteWidth = 35px
+    const blackHalfNormal = (35 * 0.6) / 2; // 10.5px
+    const blackHalfNarrow = (35 * 0.54) / 2 - 2; // 7.45px
+    expect(blackHalfNarrow).toBeLessThan(blackHalfNormal);
+    // At 9px from Gs3 center (x=35 -> x=44): normal hits Gs3, narrow hits white A3
+    expect(resolveKeyAtPoint(44, 40, narrowRect, false)).toBe('Gs3');
+    expect(resolveKeyAtPoint(44, 40, narrowRect, true)).toBe('A3');
+
+    // 2px hysteresis holds previous white key at seam x=101 (between G3 [0..100] and A3 [100..200])
+    expect(resolveKeyAtPoint(101, 160, rect, false, 'G3')).toBe('G3');
+    expect(resolveKeyAtPoint(103, 160, rect, false, 'G3')).toBe('A3');
+  });
+});
+
+describe('music world state machine', () => {
+  it('supports zero-punishment guided waiting, celebration, and song toggle back to free play', () => {
+    let state = initialMusicState();
+    expect(state.mode).toBe('free');
+    expect(getTargetKey(state)).toBeNull();
+
+    state = updateMusicState(state, { type: 'SELECT_SONG', songId: 'ode' });
+    expect(state.mode).toBe('guided');
+    expect(getTargetKey(state)).toBe('E4');
+    expect(getTargetRepeatCount(state)).toBe(2);
+    expect(getSongProgress(state)).toEqual({ current: 0, total: 30 });
+
+    // Wrong key does not advance or penalize
+    const afterWrong = updateMusicState(state, { type: 'PRESS_KEY', key: 'C5' });
+    expect(afterWrong.stepIndex).toBe(0);
+    expect(afterWrong.celebrating).toBe(false);
+
+    // Play every note of Ode to Joy to reach celebration
+    const ode = SONGS.find((s) => s.id === 'ode');
+    expect(ode).toBeDefined();
+    for (const note of ode.notes) {
+      state = updateMusicState(state, { type: 'PRESS_KEY', key: note.key });
+    }
+    expect(state.celebrating).toBe(true);
+    expect(state.celebrationCount).toBe(1);
+    expect(getTargetKey(state)).toBeNull();
+
+    // Selecting the same song while celebrating restarts cleanly; tapping again returns to free play
+    state = updateMusicState(state, { type: 'SELECT_SONG', songId: 'ode' });
+    expect(state.celebrating).toBe(false);
+    expect(state.stepIndex).toBe(0);
+
+    state = updateMusicState(state, { type: 'SELECT_SONG', songId: 'ode' });
+    expect(state.mode).toBe('free');
+    expect(state.selectedSongId).toBeNull();
+  });
+
+  it('interrupts demo playback cleanly when any key is pressed', () => {
+    let state = updateMusicState(initialMusicState(), { type: 'SELECT_SONG', songId: 'ode' });
+    state = updateMusicState(state, { type: 'START_DEMO' });
+    state = updateMusicState(state, { type: 'DEMO_NOTE', key: 'E4' });
+    expect(state.demoPlaying).toBe(true);
+    expect(state.demoActiveKey).toBe('E4');
+
+    // Pressing the expected first note interrupts demo AND advances stepIndex
+    state = updateMusicState(state, { type: 'PRESS_KEY', key: 'E4' });
+    expect(state.demoPlaying).toBe(false);
+    expect(state.demoActiveKey).toBeNull();
+    expect(state.stepIndex).toBe(1);
+  });
+
+  it('tracks multi-touch and glissando reference counts without stuck notes', () => {
+    const tracker = new KeyPressTracker();
+    expect(tracker.press('p1', 'C4')).toEqual({ noteOn: 'C4', noteOff: undefined });
+    // Second finger on same key does not re-trigger noteOn
+    expect(tracker.press('p2', 'C4')).toEqual({ noteOn: undefined, noteOff: undefined });
+    // Releasing first finger keeps C4 held
+    expect(tracker.release('p1')).toBeNull();
+    expect(tracker.getActiveKeys()).toEqual(['C4']);
+    // Sliding p2 from C4 to D4 releases C4 and presses D4
+    expect(tracker.press('p2', 'D4')).toEqual({ noteOn: 'D4', noteOff: 'C4' });
+    expect(tracker.getActiveKeys()).toEqual(['D4']);
+    // Emergency blur/cancel releaseAll clears everything
+    expect(tracker.releaseAll()).toEqual(['D4']);
+    expect(tracker.getActiveKeys()).toEqual([]);
+  });
+});

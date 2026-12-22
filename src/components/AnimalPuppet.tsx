@@ -39,6 +39,7 @@ function AnimalPuppetCanvas({
   holdRightHand,
   mouthProximity,
   paused,
+  reducedMotion = false,
   puppets,
 }: {
   animal: Animal;
@@ -53,6 +54,7 @@ function AnimalPuppetCanvas({
   holdRightHand: boolean;
   mouthProximity: number;
   paused: boolean;
+  reducedMotion?: boolean;
   puppets: Puppets;
 }) {
   const [loaded, setLoaded] = useState(false);
@@ -63,12 +65,16 @@ function AnimalPuppetCanvas({
       buffer,
       artboard: animal[0]!.toUpperCase() + animal.slice(1),
       stateMachine: 'MainSM',
-      autoplay: true,
+      autoplay: !reducedMotion,
       autoBind: true,
       onLoad: () => setLoaded(true),
       onLoadError: () => setFailed(true),
     },
-    { useOffscreenRenderer: true },
+    {
+      useOffscreenRenderer: true,
+      customDevicePixelRatio:
+        typeof window === 'undefined' ? 1 : Math.min(window.devicePixelRatio || 1, 2),
+    },
   );
   const vm = loaded ? rive?.viewModelInstance : undefined;
 
@@ -85,19 +91,40 @@ function AnimalPuppetCanvas({
 
   useEffect(() => {
     if (!loaded || !rive || failed) return;
-    // Pause parked puppets once their initial frame is ready to save GPU until the picnic meadow opens.
-    if (paused && ready) {
+    // Pause parked puppets once their initial frame is ready to save GPU until visible.
+    if ((paused || reducedMotion) && ready) {
       rive.pause();
       return;
     }
     rive.resizeDrawingSurfaceToCanvas();
-    rive.play('MainSM');
+    if (!reducedMotion) {
+      rive.play('MainSM');
+    } else {
+      rive.drawFrame();
+    }
     const frame = window.requestAnimationFrame(() => {
       rive.resizeDrawingSurfaceToCanvas();
-      rive.play('MainSM');
+      if (!reducedMotion) {
+        rive.play('MainSM');
+      } else {
+        rive.drawFrame();
+      }
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [loaded, rive, paused, ready, failed]);
+  }, [loaded, rive, paused, reducedMotion, ready, failed]);
+
+  useEffect(() => {
+    if (!loaded || !rive || !canvas || failed || typeof ResizeObserver === 'undefined') return;
+    const target = canvas.parentElement ?? canvas;
+    const observer = new ResizeObserver(() => {
+      rive.resizeDrawingSurfaceToCanvas();
+      if (!rive.isPlaying) {
+        rive.drawFrame();
+      }
+    });
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [loaded, rive, canvas, failed]);
 
   useEffect(() => {
     if (!vm || !canvas || failed) return;
@@ -289,6 +316,7 @@ export default function AnimalPuppet({
   holdRightHand = false,
   mouthProximity = 0,
   paused = false,
+  reducedMotion = false,
   puppets,
 }: {
   animal: Animal;
@@ -302,6 +330,7 @@ export default function AnimalPuppet({
   holdRightHand?: boolean;
   mouthProximity?: number;
   paused?: boolean;
+  reducedMotion?: boolean;
   puppets: Puppets;
 }) {
   const [buffer, setBuffer] = useState<ArrayBuffer | null>(null);
@@ -334,6 +363,7 @@ export default function AnimalPuppet({
       holdRightHand={holdRightHand}
       mouthProximity={mouthProximity}
       paused={paused}
+      reducedMotion={reducedMotion}
       puppets={puppets}
     />
   );

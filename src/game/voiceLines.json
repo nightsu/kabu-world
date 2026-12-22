@@ -740,8 +740,8 @@
   {
     "id": "home-welcome",
     "role": "narrator",
-    "message": "卡布，今天是去看扫地机器人，还是去野餐呢？",
-    "text": "卡布，今天是去看扫地机器人，还是去野餐呢？"
+    "message": "卡布，今天是去看扫地机器人、去森林野餐，还是去弹小电子琴呢？",
+    "text": "卡布，今天是去看扫地机器人、去森林野餐，还是去弹小电子琴呢？"
   },
   {
     "id": "robot-chapter-0",
@@ -1090,5 +1090,131 @@
     "role": "kid",
     "message": "小朋友开心大笑：诶？你居然偷偷从旁边绕过去啦，哈哈！",
     "text": "诶？你居然偷偷从旁边绕过去啦，哈哈！"
+  },
+  {
+    "id": "music-enter",
+    "role": "narrator",
+    "message": "欢迎来到森林音乐会！快点点琴键，或者挑一首喜欢的歌一起弹吧！",
+    "text": "欢迎来到森林音乐会！点点琴键，或者挑一首喜欢的歌一起弹吧！"
+  },
+  {
+    "id": "music-free",
+    "role": "narrator",
+    "message": "自由弹琴时间！想按哪个键就按哪个键吧！",
+    "text": "自由弹琴时间！想按哪个键就按哪个键吧！"
+  },
+  {
+    "id": "music-song-ode",
+    "role": "narrator",
+    "message": "欢乐颂！跟着亮亮的小星星一起弹吧！",
+    "text": "欢乐颂！跟着亮亮的小星星一起弹吧！"
+  },
+  {
+    "id": "music-song-hands",
+    "role": "narrator",
+    "message": "小手拉大手！我们一起轻轻弹起来吧！",
+    "text": "小手拉大手！我们一起轻轻弹起来吧！"
+  },
+  {
+    "id": "music-song-daoxiang",
+    "role": "narrator",
+    "message": "稻香！跟着小星星，弹出暖暖的田野旋律吧！",
+    "text": "稻香！跟着小星星，弹出暖暖的旋律吧！"
+  },
+  {
+    "id": "music-song-twinkle",
+    "role": "narrator",
+    "message": "一闪一闪亮晶晶，小星星准备好了吗？",
+    "text": "小星星！跟着亮亮的小星星一起弹吧！"
+  },
+  {
+    "id": "music-song-tiger",
+    "role": "narrator",
+    "message": "两只老虎！跟着小星星一起弹吧！",
+    "text": "两只老虎！跟着小星星一起弹吧！"
+  },
+  {
+    "id": "music-song-young",
+    "role": "narrator",
+    "message": "Young and Beautiful！跟着小星星，弹出梦幻的旋律吧！",
+    "text": "Young and Beautiful！跟着小星星一起弹吧！"
+  },
+  {
+    "id": "music-timbre-piano",
+    "role": "narrator",
+    "message": "换成小钢琴的声音啦！",
+    "text": "小钢琴！"
+  },
+  {
+    "id": "music-timbre-violin",
+    "role": "narrator",
+    "message": "拉响温柔的小提琴啦！",
+    "text": "小提琴！"
+  },
+  {
+    "id": "music-timbre-guitar",
+    "role": "narrator",
+    "message": "拨动暖暖的小吉他啦！",
+    "text": "小吉他！"
+  },
+  {
+    "id": "music-timbre-ukulele",
+    "role": "narrator",
+    "message": "换上清脆的尤克里里啦！",
+    "text": "尤克里里！"
+  },
+  {
+    "id": "music-chord-on",
+    "role": "narrator",
+    "message": "打开和弦弹唱模式，按一下就能弹出好听的伴奏哦！",
+    "text": "和弦伴奏模式！"
+  },
+  {
+    "id": "music-chord-off",
+    "role": "narrator",
+    "message": "回到单音模式啦！",
+    "text": "单音模式！"
+  },
+  {
+    "id": "music-style-arp",
+    "role": "narrator",
+    "message": "换成温柔的分解伴奏啦！",
+    "text": "分解伴奏！"
+  },
+  {
+    "id": "music-style-strum",
+    "role": "narrator",
+    "message": "换成轻快的扫弦伴奏啦！",
+    "text": "扫弦伴奏！"
+  },
+  {
+    "id": "music-demo-start",
+    "role": "narrator",
+    "message": "先听一遍示范吧，随时按琴键就能自己弹哦！",
+    "text": "先听一遍示范吧！"
+  },
+  {
+    "id": "music-cheer-rabbit",
+    "role": "rabbit",
+    "message": "小兔开心蹦跳：哇，卡布弹得太好听啦，我的长耳朵都在跟着跳舞呢！",
+    "text": "哇，卡布弹得太好听啦，我的长耳朵都在跟着跳舞呢！"
+  },
+  {
+    "id": "music-cheer-bear",
+    "role": "bear",
+    "message": "小熊拍手欢呼：太棒啦卡布！你真是森林里最厉害的小小音乐家！",
+    "text": "太棒啦卡布！你真是森林里最厉害的小小音乐家！"
+  },
+  {
+    "id": "music-cheer-squirrel",
+    "role": "squirrel",
+    "message": "小松鼠挥挥大尾巴：好听极啦！卡布，我们再来弹一首吧！",
+    "text": "好听极啦！卡布，我们再来弹一首吧！"
+  },
+  {
+    "id": "music-cheer-all",
+    "role": "narrator",
+    "message": "耶！一首完整的曲子弹完啦，小伙伴们都在为卡布鼓掌呢！",
+    "text": "耶！整首曲子弹完啦，小伙伴们都在为卡布鼓掌呢！"
   }
 ]

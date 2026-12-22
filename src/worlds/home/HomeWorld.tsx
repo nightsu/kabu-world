@@ -14,6 +14,7 @@ import type { AudioController } from '../../hooks/useAudio';
 import { KidCharacterArt, PuduRobotArt } from '../robot/RobotArtwork';
 import { KidRiveActor } from '../robot/KidRiveActor';
 import { RobotRiveActor } from '../robot/RobotRiveActor';
+import { HomeMusicCardArt } from '../music/MusicArtwork';
 
 const PARENT_HOLD_MS = 1200;
 const PARENT_UNLOCK_WINDOW_MS = 4500;
@@ -124,7 +125,7 @@ interface HomeWorldProps {
   canFullscreen: boolean;
   fullscreen: boolean;
   onToggleFullscreen: () => void;
-  onChooseWorld: (world: 'picnic' | 'robot') => void;
+  onChooseWorld: (world: 'picnic' | 'robot' | 'music') => void;
 }
 
 export function HomeWorld({
@@ -163,7 +164,7 @@ export function HomeWorld({
         <div className="home-stage">
           <div className="home-prompt-bar">
             <h1 ref={heading} tabIndex={-1} className="sr-only">
-              卡布，今天是去看扫地机器人，还是去野餐呢？
+              卡布，今天是去看扫地机器人、去森林野餐，还是去弹小电子琴呢？
             </h1>
             <motion.button
               type="button"
@@ -260,6 +261,23 @@ export function HomeWorld({
                 </div>
               </div>
               <span className="sr-only">森林野餐</span>
+            </motion.button>
+
+            <motion.button
+              type="button"
+              className="world-choice-card world-choice-music"
+              onClick={() => {
+                audio.chime();
+                onChooseWorld('music');
+              }}
+              aria-label="去弹小电子琴"
+              whileHover={reduced ? undefined : { y: -4 }}
+              whileTap={reduced ? undefined : { scale: 0.97 }}
+            >
+              <div className="world-card-art world-card-art-music" aria-hidden="true">
+                <HomeMusicCardArt />
+              </div>
+              <span className="sr-only">卡布的小电子琴</span>
             </motion.button>
           </div>
         </div>

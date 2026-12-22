@@ -31,3 +31,61 @@ if (missing.length) {
 } else {
   console.log(`PASS all ${lines.length} voice files present with MP3 headers`);
 }
+
+// Also verify offline acoustic instrument anchor samples (piano, violin, guitar, ukulele)
+const INSTRUMENT_SETS = [
+  { name: 'piano', dir: 'src/assets/piano', anchors: ['G3', 'B3', 'D4', 'F4', 'A4', 'C5'] },
+  {
+    name: 'violin',
+    dir: 'src/assets/instruments/violin',
+    anchors: ['G3', 'C4', 'E4', 'G4', 'A4', 'C5'],
+  },
+  {
+    name: 'guitar',
+    dir: 'src/assets/instruments/guitar',
+    anchors: ['G3', 'B3', 'D4', 'F4', 'A4', 'C5'],
+  },
+  {
+    name: 'ukulele',
+    dir: 'src/assets/instruments/ukulele',
+    anchors: ['G3', 'B3', 'D4', 'F4', 'A4', 'C5'],
+  },
+];
+const TOTAL_INSTRUMENT_BUDGET_BYTES = 800 * 1024;
+const missingSamples = [];
+const invalidSamples = [];
+let totalSampleBytes = 0;
+let totalSampleCount = 0;
+
+for (const set of INSTRUMENT_SETS) {
+  for (const anchor of set.anchors) {
+    totalSampleCount += 1;
+    let bytes;
+    try {
+      bytes = await readFile(new URL(`${set.dir}/${anchor}.mp3`, root));
+    } catch {
+      missingSamples.push(`${set.name}/${anchor}`);
+      continue;
+    }
+    totalSampleBytes += bytes.length;
+    const isMp3 =
+      bytes.subarray(0, 3).toString() === 'ID3' ||
+      (bytes[0] === 0xff && (bytes[1] & 0xe0) === 0xe0);
+    if (bytes.length < 2000 || !isMp3) invalidSamples.push(`${set.name}/${anchor}`);
+  }
+}
+
+if (missingSamples.length) {
+  throw new Error(`Missing instrument anchor samples: ${missingSamples.join(', ')}`);
+}
+if (invalidSamples.length) {
+  throw new Error(`Invalid instrument anchor MP3 files: ${invalidSamples.join(', ')}`);
+}
+if (totalSampleBytes > TOTAL_INSTRUMENT_BUDGET_BYTES) {
+  throw new Error(
+    `Instrument anchor samples exceed 800KB budget: ${(totalSampleBytes / 1024).toFixed(1)}KB`,
+  );
+}
+console.log(
+  `PASS all ${totalSampleCount} acoustic instrument samples present (${(totalSampleBytes / 1024).toFixed(1)}KB total)`,
+);

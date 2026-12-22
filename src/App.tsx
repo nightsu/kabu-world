@@ -7,11 +7,13 @@ import { preloadRobotRiveAssets } from './worlds/robot/RobotRiveActor';
 
 const PicnicWorld = lazy(() => import('./worlds/picnic/PicnicWorld'));
 const RobotWorld = lazy(() => import('./worlds/robot/RobotWorld'));
+const MusicWorld = lazy(() => import('./worlds/music/MusicWorld'));
 
 function parseWorldHash(hash: string): WorldId {
   const normalized = hash.replace(/^#\/?/, '').trim().toLowerCase();
   if (normalized.startsWith('picnic')) return 'picnic';
   if (normalized.startsWith('robot')) return 'robot';
+  if (normalized.startsWith('music')) return 'music';
   return 'home';
 }
 
@@ -101,6 +103,20 @@ export default function App() {
     return (
       <Suspense fallback={<WorldLoadingCurtain />}>
         <RobotWorld
+          audio={audio}
+          canFullscreen={canFullscreen}
+          fullscreen={fullscreen}
+          onToggleFullscreen={() => void toggleFullscreen()}
+          onGoHome={() => navigateTo('home')}
+        />
+      </Suspense>
+    );
+  }
+
+  if (world === 'music') {
+    return (
+      <Suspense fallback={<WorldLoadingCurtain />}>
+        <MusicWorld
           audio={audio}
           canFullscreen={canFullscreen}
           fullscreen={fullscreen}

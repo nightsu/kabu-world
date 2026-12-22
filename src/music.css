@@ -1,0 +1,1181 @@
+/* Kabu World: Music / Piano World V1 Styles */
+
+.music-world-shell {
+  max-width: none;
+  padding: 0;
+  height: 100dvh;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  background: linear-gradient(180deg, #efeaf9 0%, #faf6ec 56%, #d9b084 100%);
+}
+
+.music-main {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+/* Top Pictorial Control Dock */
+.music-dock {
+  position: relative;
+  z-index: 12;
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 12px;
+  padding: calc(10px + env(safe-area-inset-top)) 70px 8px;
+}
+
+.music-song-strip,
+.music-utility-strip,
+.music-timbre-group {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.music-song-strip {
+  max-width: 100%;
+  justify-content: safe center;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x;
+}
+
+.music-song-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.music-song-strip,
+.music-timbre-group {
+  padding: 4px 6px;
+  border-radius: 999px;
+  background: rgba(255, 253, 246, 0.9);
+  border: 2px solid #dfd3c0;
+  box-shadow:
+    0 4px 0 rgba(169, 146, 118, 0.32),
+    0 8px 18px rgba(74, 56, 42, 0.1);
+}
+
+.music-pill {
+  position: relative;
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2.2px solid transparent;
+  background: #fffcf5;
+  color: #5c4636;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    transform 0.14s ease,
+    border-color 0.16s ease,
+    background-color 0.16s ease,
+    box-shadow 0.16s ease,
+    opacity 0.16s ease;
+}
+
+.music-pill:hover {
+  background: #fff9ec;
+}
+
+.music-pill:active {
+  transform: scale(0.94);
+}
+
+.music-pill.is-active {
+  border-color: var(--pill-accent, #e59b6f);
+  background: #fff8e6;
+  box-shadow:
+    inset 0 0 0 2px color-mix(in srgb, var(--pill-accent, #e59b6f) 24%, transparent),
+    0 2px 8px rgba(84, 62, 42, 0.14);
+}
+
+.music-pill-style {
+  width: 46px;
+  height: 46px;
+  border: 2.4px solid #d99b56;
+  background: #fff7ea;
+  color: #9e6122;
+  box-shadow: 0 4px 0 #c48742;
+}
+
+.music-pill-style.is-hidden,
+.music-pill-demo.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.music-pill-demo {
+  width: 46px;
+  height: 46px;
+  border: 2.4px solid #6ab2a4;
+  background: #eaf7f3;
+  color: #2f7364;
+  box-shadow: 0 4px 0 #5b9f91;
+}
+
+.music-pill-demo.is-active {
+  border-color: #d97a6c;
+  background: #fff0ec;
+  color: #c25545;
+  box-shadow: 0 4px 0 #c86d5f;
+}
+
+.music-pill-replay {
+  width: 46px;
+  height: 46px;
+  border: 2.4px solid #e0a546;
+  background: #fff6dc;
+  color: #a66c14;
+  box-shadow: 0 4px 0 #cc9234;
+}
+
+.music-svg-icon {
+  width: 30px;
+  height: 30px;
+  display: block;
+  pointer-events: none;
+}
+
+.music-group-divider {
+  width: 2px;
+  height: 24px;
+  margin: 0 2px;
+  border-radius: 2px;
+  background: rgba(169, 146, 118, 0.32);
+}
+
+.music-pill-timbre .music-svg-icon,
+.music-pill-chord .music-svg-icon {
+  width: 26px;
+  height: 26px;
+}
+
+.music-pill-demo .music-svg-icon,
+.music-pill-replay .music-svg-icon {
+  width: 24px;
+  height: 24px;
+}
+
+/* Middle Rive Concert Stage */
+.music-stage-wrap {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 120px;
+  width: 100%;
+  overflow: hidden;
+}
+
+.music-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.music-stage-vector-bg,
+.music-stage-rive-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.music-stage-rive-canvas {
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.music-stage-rive-canvas[data-ready='true'] {
+  opacity: 1;
+}
+
+.music-stage-rive-canvas canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.ms-speaker {
+  transition: transform 0.14s ease-out;
+}
+
+.ms-speaker.is-pulsing {
+  transform: scale(1.16);
+}
+
+.ms-celebration-stars {
+  animation: music-stars-twinkle 0.9s ease-in-out infinite alternate;
+}
+
+@keyframes music-stars-twinkle {
+  from {
+    opacity: 0.72;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(-6px);
+  }
+}
+
+/* Bandmates standing behind the wooden console */
+.music-bandmates {
+  position: absolute;
+  left: 50%;
+  bottom: 4%;
+  transform: translateX(-50%);
+  width: min(86%, 720px);
+  height: min(76%, 270px);
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-around;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.music-bandmate {
+  position: relative;
+  width: clamp(92px, 19vw, 190px);
+  height: clamp(92px, 19vw, 190px);
+  max-height: 100%;
+  aspect-ratio: 1;
+  transform-origin: center bottom;
+  transition: transform 0.16s cubic-bezier(0.22, 1.35, 0.36, 1);
+  will-change: transform;
+}
+
+.music-bandmate.is-bouncing {
+  transform: translateY(-12px) scale(1.06, 0.97);
+}
+
+.music-bandmate-fallback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+.music-bandmate .puppet-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.music-bandmate .puppet-canvas[data-ready='true'] {
+  opacity: 1;
+}
+
+.music-bandmate:has(.puppet-canvas[data-ready='true']) .music-bandmate-fallback {
+  opacity: 0;
+}
+
+/* Floating music notes */
+.music-floating-notes {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+  overflow: hidden;
+}
+
+.music-floating-note {
+  position: absolute;
+  bottom: 16%;
+  transform: translateX(-50%);
+  animation: music-note-float 0.88s ease-out forwards;
+  will-change: transform, opacity;
+}
+
+@keyframes music-note-float {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 10px) scale(0.55);
+  }
+  20% {
+    opacity: 1;
+    transform: translate(-50%, -18px) scale(1.08);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -115px) scale(0.9);
+  }
+}
+
+/* Guided song progress indicator inside the console LED window */
+.music-progress-track {
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 245, 224, 0.16);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.music-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ffd866 0%, #98d8a0 55%, #8ec8e6 100%);
+  transition: width 0.2s ease;
+}
+
+/* Bottom Storybook Wooden Piano Cabinet + 18-Key Multi-Touch Keyboard */
+.music-keyboard-wrap {
+  flex: 0 0 auto;
+  height: clamp(238px, 49dvh, 386px);
+  width: 100%;
+  padding: 0 0 env(safe-area-inset-bottom);
+  background: #5b3b22;
+  position: relative;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 -10px 26px rgba(64, 42, 22, 0.2);
+}
+
+/* Upper Wooden Fallboard Console */
+.piano-console {
+  position: relative;
+  flex: 0 0 auto;
+  width: 100%;
+  border-radius: 18px 18px 0 0;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 243, 222, 0.04) 0px,
+      rgba(255, 243, 222, 0.04) 2px,
+      transparent 2px,
+      transparent 16px
+    ),
+    linear-gradient(180deg, #e5be90 0%, #d2a06c 44%, #ba8350 100%);
+  border-top: 2.5px solid #9b6c40;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 246, 230, 0.58),
+    inset 0 -3px 6px rgba(84, 52, 25, 0.35);
+}
+
+.piano-console-bevel {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  top: 4px;
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, rgba(255, 248, 232, 0.65), transparent);
+  pointer-events: none;
+}
+
+.piano-console-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: clamp(10px, 2.4vw, 28px);
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 9px clamp(14px, 3vw, 34px) 10px;
+}
+
+/* Perforated Storybook Speaker Grilles */
+.piano-speaker-grille {
+  position: relative;
+  flex: 0 0 auto;
+  width: clamp(58px, 12vw, 136px);
+  height: 34px;
+  border-radius: 17px;
+  background:
+    radial-gradient(circle, #442b17 1.6px, transparent 1.9px) 0 0 / 7px 7px,
+    linear-gradient(180deg, #7f5634 0%, #654124 100%);
+  border: 2px solid #59391f;
+  box-shadow:
+    inset 0 2px 5px rgba(32, 18, 8, 0.55),
+    0 1px 0 rgba(255, 240, 214, 0.38);
+  display: grid;
+  place-items: center;
+  transition: transform 0.14s cubic-bezier(0.22, 1.35, 0.36, 1);
+}
+
+.piano-speaker-grille.is-pulsing {
+  transform: scale(1.06);
+}
+
+.piano-speaker-ring {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid rgba(247, 224, 190, 0.48);
+  background: radial-gradient(circle, rgba(255, 236, 206, 0.25) 0%, transparent 70%);
+}
+
+/* Recessed Center LED Window */
+.piano-led-window {
+  flex: 1 1 auto;
+  max-width: 540px;
+  min-width: 120px;
+  padding: 6px 12px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #3c291e 0%, #4d3527 100%);
+  border: 2px solid #2f1f16;
+  box-shadow:
+    inset 0 2px 6px rgba(14, 8, 4, 0.65),
+    0 1px 0 rgba(255, 240, 214, 0.35);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.piano-led-bars {
+  display: grid;
+  grid-template-columns: repeat(11, minmax(0, 1fr));
+  gap: 4px;
+  align-items: center;
+  height: 12px;
+}
+
+.piano-led-pip {
+  height: 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--pip-color) 38%, #6d5547);
+  opacity: 0.62;
+  transition:
+    transform 0.1s ease,
+    opacity 0.12s ease,
+    box-shadow 0.12s ease,
+    background-color 0.12s ease;
+}
+
+.piano-led-pip.is-goal {
+  background: #ffd866;
+  opacity: 0.95;
+  box-shadow: 0 0 8px rgba(255, 216, 102, 0.8);
+}
+
+.piano-led-pip.is-lit {
+  background: var(--pip-color);
+  opacity: 1;
+  transform: scaleY(1.55);
+  box-shadow: 0 0 10px var(--pip-color);
+}
+
+/* Classic Burgundy Piano Felt Strip + Keybed Overhang Lip */
+.piano-felt-strip {
+  position: relative;
+  width: 100%;
+  height: 8px;
+  background: linear-gradient(180deg, #6e202b 0%, #9b2d3b 48%, #771f2a 100%);
+  border-top: 1.5px solid #4c2d19;
+  border-bottom: 1.5px solid #431018;
+  box-shadow:
+    inset 0 1px 2px rgba(255, 196, 202, 0.28),
+    0 5px 10px rgba(34, 18, 8, 0.45);
+  z-index: 8;
+}
+
+/* Wooden Cheek Blocks Framing Left & Right of the Keyboard */
+.piano-keybed-frame {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  align-items: stretch;
+  background: #3d2717;
+  position: relative;
+}
+
+.piano-cheek {
+  flex: 0 0 clamp(8px, 1.5vw, 18px);
+  background: linear-gradient(90deg, #b88250 0%, #d3a371 50%, #9c6c40 100%);
+  box-shadow:
+    inset 0 4px 8px rgba(42, 24, 10, 0.4),
+    inset 1px 0 0 rgba(255, 242, 219, 0.35),
+    inset -1px 0 0 rgba(70, 42, 18, 0.5);
+  z-index: 7;
+}
+
+.piano-cheek-right {
+  background: linear-gradient(90deg, #9c6c40 0%, #d3a371 50%, #b88250 100%);
+}
+
+/* Bottom Wooden Front Rail under Key Tips */
+.piano-front-rail {
+  flex: 0 0 8px;
+  width: 100%;
+  background: linear-gradient(180deg, #9c6c40 0%, #7c522e 55%, #5b3b20 100%);
+  border-top: 1px solid rgba(255, 236, 206, 0.28);
+  box-shadow: inset 0 2px 3px rgba(35, 20, 8, 0.35);
+}
+
+.piano-keyboard {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  overflow: hidden;
+  background: #2b1e16;
+}
+
+/* Deep Keybed Overhang Cast Shadow onto Top of Keys */
+.piano-keyboard::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 14px;
+  background: linear-gradient(
+    180deg,
+    rgba(36, 18, 10, 0.42) 0%,
+    rgba(36, 18, 10, 0.12) 48%,
+    transparent 100%
+  );
+  pointer-events: none;
+  z-index: 5;
+}
+
+.piano-white-layer {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(11, minmax(0, 1fr));
+  gap: 1.5px;
+  padding: 0 1px 2px;
+  background: #cbb9a2;
+}
+
+.piano-key {
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.piano-key-white {
+  position: relative;
+  height: 100%;
+  border-radius: 0 0 9px 9px;
+  background: linear-gradient(
+    180deg,
+    #f3ede1 0%,
+    #fffef9 9%,
+    #fcf8ee 82%,
+    #efe5d3 96%,
+    #e1d2b8 100%
+  );
+  box-shadow:
+    inset 0 -9px 0 #ddd0b9,
+    inset 0 -10px 0 rgba(255, 255, 255, 0.8),
+    inset 1px 0 0 rgba(255, 255, 255, 0.85),
+    inset -1px 0 0 rgba(162, 141, 114, 0.25);
+  transition:
+    transform 0.06s ease,
+    box-shadow 0.06s ease,
+    background 0.12s ease;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  padding-bottom: 13px;
+}
+
+.piano-key-white.is-pressed {
+  transform: translateY(3px);
+  background: linear-gradient(
+    180deg,
+    #ebe3d3 0%,
+    #fffdf4 14%,
+    color-mix(in srgb, var(--key-rainbow) 30%, #fffdf8) 100%
+  );
+  box-shadow:
+    inset 0 -3px 0 #cfbe9f,
+    inset 0 4px 10px rgba(72, 48, 28, 0.24),
+    0 0 16px var(--key-glow);
+}
+
+.piano-key-white.is-chord-companion {
+  transform: translateY(1.5px);
+  background: linear-gradient(
+    180deg,
+    #f5efe2 0%,
+    #fffdf7 16%,
+    color-mix(in srgb, var(--key-rainbow) 22%, #fffdf8) 100%
+  );
+  box-shadow:
+    inset 0 -5px 0 #d8cab2,
+    inset 0 0 0 2px color-mix(in srgb, var(--key-rainbow) 55%, transparent),
+    0 0 12px var(--key-glow);
+}
+
+.piano-key-white.is-accompaniment {
+  background: linear-gradient(
+    180deg,
+    #f5ede0 0%,
+    #fffdf4 14%,
+    color-mix(in srgb, var(--key-rainbow) 28%, #fffdf8) 100%
+  );
+  box-shadow:
+    inset 0 -7px 0 #d5c3a4,
+    inset 0 0 0 2.5px color-mix(in srgb, var(--key-rainbow) 72%, #d89b3c),
+    0 0 18px var(--key-glow);
+}
+
+.piano-key-white.is-target {
+  background: linear-gradient(180deg, #f9e69b 0%, #fff9d6 12%, #ffea9c 80%, #ffdf72 100%);
+  box-shadow:
+    inset 0 -9px 0 #e3b242,
+    inset 0 0 0 3px #f4b73f,
+    0 0 22px rgba(255, 206, 84, 0.72);
+}
+
+.piano-key-white.is-target-preview {
+  background: linear-gradient(180deg, #f4efe4 0%, #fffef8 14%, #fcf7e8 84%, #f3ebd5 100%);
+  box-shadow:
+    inset 0 -9px 0 #ded2ba,
+    inset 0 0 0 1.5px rgba(235, 178, 62, 0.36);
+}
+
+.piano-key-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 20px;
+  margin-bottom: 5px;
+  color: #6c533c;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  opacity: 0.78;
+  pointer-events: none;
+  user-select: none;
+}
+
+.piano-key-white.is-pressed .piano-key-mark,
+.piano-key-white.is-accompaniment .piano-key-mark,
+.piano-key-white.is-target .piano-key-mark {
+  color: #4b331d;
+  opacity: 1;
+}
+
+.piano-key-jianpu {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5px;
+}
+
+.piano-jianpu-digit {
+  font-size: clamp(11px, 1.8vw, 15px);
+  font-variant-numeric: tabular-nums;
+}
+
+.piano-octave-dot {
+  width: 3.5px;
+  height: 3.5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.piano-key-chord {
+  font-size: clamp(10px, 1.55vw, 14px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.piano-beat-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(3px, 0.6vw, 5px);
+  margin-bottom: 7px;
+  padding: 3px 6px;
+  border-radius: 999px;
+  background: rgba(255, 251, 240, 0.88);
+  box-shadow: 0 2px 6px rgba(92, 62, 34, 0.16);
+}
+
+.piano-beat-dot {
+  width: clamp(6px, 1.05vw, 9px);
+  height: clamp(6px, 1.05vw, 9px);
+  border-radius: 50%;
+  background: rgba(138, 108, 76, 0.24);
+  transition:
+    transform 0.12s ease,
+    background-color 0.12s ease,
+    box-shadow 0.12s ease;
+}
+
+.piano-beat-dot.is-filled {
+  background: #e9a132;
+}
+
+.piano-beat-dot.is-current {
+  background: #f08b36;
+  transform: scale(1.28);
+  box-shadow: 0 0 8px rgba(240, 139, 54, 0.65);
+}
+
+.piano-rainbow-strip {
+  width: 78%;
+  height: 16px;
+  border-radius: 999px;
+  background: var(--key-rainbow);
+  opacity: 0.9;
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.08);
+}
+
+.piano-target-badge {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 6px;
+  animation:
+    piano-star-enter 0.44s cubic-bezier(0.22, 1.35, 0.36, 1) forwards,
+    piano-star-hop 0.92s ease-in-out 0.44s infinite;
+}
+
+.piano-target-badge.is-preview {
+  opacity: 0.36;
+  transform: scale(0.66);
+  animation: none;
+  filter: saturate(0.65);
+}
+
+.piano-ready-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: clamp(24px, 3.8vw, 36px);
+  height: clamp(24px, 3.8vw, 36px);
+  border-radius: 50%;
+  border: 3px solid #f4b233;
+  box-shadow: 0 0 12px rgba(255, 200, 68, 0.7);
+  transform: translate(-50%, -50%) scale(0.55);
+  pointer-events: none;
+  animation: piano-ready-ring 0.48s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes piano-ready-ring {
+  0% {
+    opacity: 0.95;
+    transform: translate(-50%, -50%) scale(0.55);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(2.15);
+  }
+}
+
+.piano-target-star {
+  width: clamp(22px, 3.6vw, 34px);
+  height: clamp(22px, 3.6vw, 34px);
+  display: block;
+  filter: drop-shadow(0 3px 5px rgba(186, 122, 24, 0.35));
+}
+
+.piano-repeat-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.piano-repeat-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #e59a24;
+  box-shadow: 0 0 0 2px #fff8d6;
+}
+
+.piano-hit-burst {
+  position: absolute;
+  left: 50%;
+  bottom: 34px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 5;
+}
+
+.piano-hit-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 3px solid #f4b73f;
+  transform: translate(-50%, -50%) scale(0.5);
+  animation: piano-hit-ring 0.42s ease-out forwards;
+}
+
+.piano-hit-star {
+  display: block;
+  animation: piano-hit-pop 0.44s cubic-bezier(0.2, 0.9, 0.25, 1) forwards;
+}
+
+@keyframes piano-star-enter {
+  0% {
+    opacity: 0.65;
+    transform: translateY(3px) scale(1.16, 0.82);
+  }
+  38% {
+    opacity: 1;
+    transform: translateY(-20px) scale(1.42) rotate(-10deg);
+  }
+  72% {
+    opacity: 1;
+    transform: translateY(2px) scale(0.92, 1.06) rotate(4deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1) rotate(0deg);
+  }
+}
+
+@keyframes piano-star-hop {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  45% {
+    transform: translateY(-11px) scale(1.14);
+  }
+}
+
+@keyframes piano-hit-pop {
+  0% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(-28px) scale(1.38) rotate(18deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-56px) scale(0.75) rotate(36deg);
+  }
+}
+
+@keyframes piano-hit-ring {
+  0% {
+    opacity: 0.95;
+    transform: translate(-50%, -50%) scale(0.55);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(2.05);
+  }
+}
+
+/* 7 Black Keys with 3D Top Facet & Beveled Front */
+.piano-black-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.piano-key-black {
+  position: absolute;
+  top: 0;
+  border-radius: 0 0 8px 8px;
+  background: linear-gradient(180deg, #2d2622 0%, #3a322d 12%, #241e1b 84%, #181311 100%);
+  box-shadow:
+    inset 0 -11px 0 #171210,
+    inset 0 -12px 0 rgba(255, 245, 232, 0.14),
+    inset 2px 0 2px rgba(255, 245, 232, 0.12),
+    inset -2px 0 2px rgba(0, 0, 0, 0.48),
+    0 7px 12px rgba(28, 18, 10, 0.45),
+    0 2px 3px rgba(28, 18, 10, 0.35);
+  transition:
+    transform 0.06s ease,
+    box-shadow 0.06s ease;
+}
+
+.piano-key-black::after {
+  content: '';
+  position: absolute;
+  left: 14%;
+  right: 14%;
+  top: 5px;
+  bottom: 14px;
+  border-radius: 2px 2px 5px 5px;
+  background: linear-gradient(180deg, #544943 0%, #3d342f 55%, #302824 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 248, 238, 0.22);
+}
+
+.piano-key-black.is-pressed {
+  transform: translateY(3px);
+  box-shadow:
+    inset 0 -4px 0 #171210,
+    inset 2px 0 2px rgba(255, 245, 232, 0.1),
+    0 3px 5px rgba(28, 18, 10, 0.4);
+}
+
+.piano-key-black.is-pressed::after {
+  bottom: 6px;
+  background: linear-gradient(180deg, #62554e 0%, #463c37 100%);
+}
+
+/* Glissando Rainbow Trail */
+.piano-trail-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 6;
+  overflow: hidden;
+}
+
+.piano-trail-dot {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  opacity: 0.82;
+  animation: piano-trail-fade 0.45s ease-out forwards;
+}
+
+@keyframes piano-trail-fade {
+  0% {
+    opacity: 0.85;
+    transform: translate(-50%, -50%) scale(0.75);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.85);
+  }
+}
+
+/* Portrait phone responsive adjustments (keep single-screen, zero horizontal scroll, zero text prompt) */
+@media (max-width: 640px) {
+  .music-dock {
+    padding: calc(64px + env(safe-area-inset-top)) 10px 6px;
+    gap: 6px;
+  }
+
+  .music-pill {
+    width: 38px;
+    height: 38px;
+  }
+
+  .music-pill-demo,
+  .music-pill-replay {
+    width: 40px;
+    height: 40px;
+  }
+
+  .music-svg-icon {
+    width: 25px;
+    height: 25px;
+  }
+
+  .music-pill-timbre .music-svg-icon {
+    width: 22px;
+    height: 22px;
+  }
+
+  .music-keyboard-wrap {
+    height: clamp(232px, 44dvh, 308px);
+  }
+
+  .piano-console-inner {
+    padding: 7px 10px 8px;
+    gap: 8px;
+  }
+
+  .piano-speaker-grille {
+    width: 48px;
+    height: 28px;
+  }
+
+  .piano-speaker-ring {
+    width: 16px;
+    height: 16px;
+  }
+
+  .piano-led-window {
+    padding: 5px 8px;
+  }
+
+  .piano-cheek {
+    flex-basis: 6px;
+  }
+
+  .piano-rainbow-strip {
+    height: 14px;
+  }
+}
+
+@media (max-width: 360px) {
+  .music-pill {
+    width: 34px;
+    height: 34px;
+  }
+
+  .music-song-strip,
+  .music-timbre-group {
+    gap: 4px;
+    padding: 3px 4px;
+  }
+
+  .music-svg-icon {
+    width: 22px;
+    height: 22px;
+  }
+}
+
+/* Landscape short-height phone (e.g. 844x390) */
+@media (max-height: 460px) and (orientation: landscape) {
+  .music-dock {
+    padding: calc(6px + env(safe-area-inset-top)) 66px 4px;
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+
+  .music-pill {
+    width: 34px;
+    height: 34px;
+  }
+
+  .music-pill-demo,
+  .music-pill-replay {
+    width: 36px;
+    height: 36px;
+  }
+
+  .music-svg-icon {
+    width: 22px;
+    height: 22px;
+  }
+
+  .music-stage-wrap {
+    min-height: 92px;
+  }
+
+  .music-bandmate {
+    width: 82px;
+    height: 82px;
+  }
+
+  .music-keyboard-wrap {
+    height: clamp(182px, 53dvh, 242px);
+  }
+
+  .piano-console-inner {
+    padding: 5px 14px 6px;
+  }
+
+  .piano-speaker-grille {
+    height: 24px;
+    width: 68px;
+  }
+
+  .piano-felt-strip {
+    height: 6px;
+  }
+
+  .piano-front-rail {
+    flex-basis: 6px;
+  }
+
+  .piano-rainbow-strip {
+    height: 12px;
+  }
+}
+
+/* Home World 3-Card Grid & Music World Card */
+.world-choice-music {
+  border-color: #c8bae4;
+  box-shadow:
+    0 8px 0 #9f8bc9,
+    0 18px 34px rgba(72, 54, 112, 0.14);
+}
+
+.world-card-art-music {
+  display: grid;
+  place-items: center;
+  background: linear-gradient(180deg, #f3eefc 0%, #fcf8ef 62%, #e6f0de 100%);
+  border-radius: 18px;
+  overflow: hidden;
+}
+
+.home-music-art-svg {
+  width: min(92%, 250px);
+  height: auto;
+  max-height: 100%;
+  display: block;
+}
+
+@media (min-width: 720px) {
+  .home-stage {
+    max-width: 1180px;
+  }
+
+  .home-choice-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 719px) and (orientation: portrait) {
+  .home-choice-grid {
+    grid-template-columns: 1fr;
+    max-height: none;
+    gap: 10px;
+  }
+
+  .world-choice-card {
+    padding: 8px 10px;
+  }
+
+  .world-card-art {
+    min-height: 0;
+  }
+}
+
+@media (max-width: 719px) and (orientation: landscape) {
+  .home-choice-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .piano-target-badge,
+  .piano-ready-ring,
+  .music-floating-note,
+  .piano-trail-dot,
+  .ms-celebration-stars {
+    animation: none;
+  }
+}

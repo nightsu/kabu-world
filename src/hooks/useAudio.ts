@@ -237,6 +237,10 @@ export function useAudio() {
     [],
   );
 
+  const stopVoice = useCallback(() => {
+    player.current?.stop();
+  }, []);
+
   const toggle = useCallback(() => {
     hasInteracted.current = true;
     player.current?.stop();
@@ -264,6 +268,8 @@ export function useAudio() {
       preload,
       speak,
       speakById,
+      stopVoice,
+      ensureAudioContext: ensureVoiceContext,
       playSfx,
       setAmbient,
       playFlyby,
@@ -273,6 +279,7 @@ export function useAudio() {
     [
       chime,
       enabled,
+      ensureVoiceContext,
       playFlyby,
       playSfx,
       preload,
@@ -281,6 +288,7 @@ export function useAudio() {
       speakById,
       speaking,
       stopFlyby,
+      stopVoice,
       toggle,
     ],
   );
