@@ -481,4 +481,180 @@ describe('PianoEngine acoustic chain', () => {
       vi.unstubAllGlobals();
     }
   });
+
+  it('fades previous lead voice smoothly on monophonic chord-mode lead transitions so stepwise notes never clash', async () => {
+    vi.useFakeTimers();
+    const prevWindow = globalThis.window;
+    globalThis.window = globalThis;
+    const mockFetch = vi.fn().mockResolvedValue({
+      ok: true,
+      arrayBuffer: async () => new ArrayBuffer(16),
+    });
+    vi.stubGlobal('fetch', mockFetch);
+
+    try {
+      const { ctx, created } = createMockAudioContext();
+      const engine = new PianoEngine(() => ctx);
+      await engine.preloadTimbre('piano');
+
+      // Step 0 triggers accompaniment C3 + lead F4; Step 1 triggers accompaniment E4 + lead E4 -> Step 2 lead D4
+      engine.noteOn('C4', 'piano', {
+        chordMode: true,
+        rhythmPreset: 'lullaby',
+        arpeggioStepMs: 250,
+        arpeggioSteps: 8,
+        leadNotes: ['F4', 'E4', 'D4', null, null, null, null, null],
+      });
+
+      // Step 0: bass C3 + lead F4 (2 sources; lead is the 2nd source)
+      expect(created.sources).toHaveLength(2);
+      const leadF4 = created.sources[1];
+      expect(leadF4.stop).not.toHaveBeenCalled();
+
+      // Advance 1 step (250ms): lead E4 arrives and must smoothly fade the previous lead F4 (~0.11s)
+      ctx.currentTime = 0.25;
+      await vi.advanceTimersByTimeAsync(250);
+      expect(leadF4.stop).toHaveBeenCalledTimes(1);
+      const fadeSec = leadF4.stop.mock.calls[0][0] - 0.25;
+      expect(fadeSec).toBeGreaterThanOrEqual(0.09);
+      expect(fadeSec).toBeLessThanOrEqual(0.15);
+
+      engine.dispose();
+    } finally {
+      vi.useRealTimers();
+      globalThis.window = prevWindow;
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('bows released violin leaps cleanly as a solo line while preserving simultaneous two-finger double-stops', async () => {
+    const mockFetch = vi.fn().mockResolvedValue({
+      ok: true,
+      arrayBuffer: async () => new ArrayBuffer(16),
+    });
+    vi.stubGlobal('fetch', mockFetch);
+
+    try {
+      const { ctx, created } = createMockAudioContext();
+      const engine = new PianoEngine(() => ctx);
+      await engine.preloadTimbre('violin');
+
+      // 1. Released melodic leap (> 2 semitones: C4 -> G4) fades the previous violin bow over ~0.09s
+      engine.noteOn('C4', 'violin');
+      const bowC4 = created.sources.at(-1);
+      ctx.currentTime = 0.08;
+      engine.noteOff('C4');
+      // On key lift alone, minSustainSec (0.42s) + releaseFadeSec (0.34s) schedules stop >= 0.76s
+      expect(bowC4.stop).toHaveBeenCalledTimes(1);
+      expect(bowC4.stop.mock.calls[0][0]).toBeGreaterThanOrEqual(0.75);
+
+      ctx.currentTime = 0.12;
+      engine.noteOn('G4', 'violin');
+      expect(bowC4.stop).toHaveBeenCalledTimes(2);
+      const leapFade = bowC4.stop.mock.calls[1][0] - 0.12;
+      expect(leapFade).toBeGreaterThanOrEqual(0.08);
+      expect(leapFade).toBeLessThanOrEqual(0.12);
+
+      // 2. Simultaneous two-finger double-stop (G4 still held -> B4 pressed): G4 keeps singing!
+      const heldG4 = created.sources.at(-1);
+      ctx.currentTime = 0.2;
+      engine.noteOn('B4', 'violin');
+      expect(heldG4.stop).not.toHaveBeenCalled();
+
+      engine.dispose();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('protects sustained lead notes from accompaniment unison chops and clears 2nd clashes across guitar and violin', async () => {
+    vi.useFakeTimers();
+    const prevWindow = globalThis.window;
+    globalThis.window = globalThis;
+    const mockFetch = vi.fn().mockResolvedValue({
+      ok: true,
+      arrayBuffer: async () => new ArrayBuffer(16),
+    });
+    vi.stubGlobal('fetch', mockFetch);
+
+    try {
+      const { ctx, created } = createMockAudioContext();
+      const engine = new PianoEngine(() => ctx);
+      await engine.preloadTimbre('guitar');
+      await engine.preloadTimbre('violin');
+
+      // 1. Guitar C4 lullaby (tones: C4[->C3 bass], E4, G4, C5):
+      // Step 0: bass C3 + lead E4 (held across Step 1 where lead is null and accompaniment step 1 is E4!)
+      // Step 1 must NOT kill the sustaining lead E4 and must skip re-plucking accompaniment E4.
+      // Step 2: accompaniment G4 + lead D4 -> D4 is 2 semitones below E4, and G4 (67) is 5 above D4 (62) so G4 plays.
+      // Step 3: accompaniment E4 while D4 lead is sustaining -> E4 (64) is 2 semitones from D4 (62), so E4 is skipped!
+      engine.noteOn('C4', 'guitar', {
+        chordMode: true,
+        rhythmPreset: 'lullaby',
+        arpeggioStepMs: 250,
+        arpeggioSteps: 8,
+        leadNotes: ['E4', null, 'D4', null, null, null, null, null],
+      });
+
+      // Step 0: bass C3 (source 0) + lead E4 (source 1)
+      expect(created.sources).toHaveLength(2);
+      const bassC3 = created.sources[0];
+      const sustainedLeadE4 = created.sources[1];
+
+      // Step 1 (250ms): accompaniment wants E4, lead is null (holding E4) -> sustainedLeadE4 stays alive, 0 new sources!
+      ctx.currentTime = 0.25;
+      await vi.advanceTimersByTimeAsync(250);
+      expect(sustainedLeadE4.stop).not.toHaveBeenCalled();
+      expect(created.sources).toHaveLength(2);
+
+      // Step 2 (500ms): accompaniment G4 + new lead D4 -> fades old lead E4, keeps bass C3 untouched, spawns G4 + D4
+      ctx.currentTime = 0.5;
+      await vi.advanceTimersByTimeAsync(250);
+      expect(sustainedLeadE4.stop).toHaveBeenCalledTimes(1);
+      expect(bassC3.stop).not.toHaveBeenCalled();
+      expect(created.sources).toHaveLength(4);
+      const sustainedLeadD4 = created.sources[3];
+
+      // Step 3 (750ms): accompaniment wants E4 (within 2 semitones of sustaining lead D4) -> skipped cleanly!
+      ctx.currentTime = 0.75;
+      await vi.advanceTimersByTimeAsync(250);
+      expect(sustainedLeadD4.stop).not.toHaveBeenCalled();
+      expect(created.sources).toHaveLength(4);
+
+      // 2. Violin chord accompaniment tapers previous upper bowed chord notes on the next arpeggio step
+      engine.stopAll(0.01);
+      const beforeViolinCount = created.sources.length;
+      ctx.currentTime = 1.0;
+      engine.noteOn('C4', 'violin', {
+        chordMode: true,
+        rhythmPreset: 'lullaby',
+        arpeggioStepMs: 250,
+        arpeggioSteps: 8,
+      });
+      // Step 0: bass root C4
+      expect(created.sources.length - beforeViolinCount).toBe(1);
+      const violinBass = created.sources.at(-1);
+
+      // Step 1: upper chord tone E4
+      ctx.currentTime = 1.25;
+      await vi.advanceTimersByTimeAsync(250);
+      const violinUpperE4 = created.sources.at(-1);
+      expect(violinBass.stop).not.toHaveBeenCalled();
+      expect(violinUpperE4.stop).not.toHaveBeenCalled();
+
+      // Step 2: upper chord tone G4 arrives -> softly tapers previous upper E4 (~0.12s) so vibrato bows don't pile up
+      ctx.currentTime = 1.5;
+      await vi.advanceTimersByTimeAsync(250);
+      expect(violinUpperE4.stop).toHaveBeenCalledTimes(1);
+      const violinTaper = violinUpperE4.stop.mock.calls[0][0] - 1.5;
+      expect(violinTaper).toBeGreaterThanOrEqual(0.1);
+      expect(violinTaper).toBeLessThanOrEqual(0.15);
+
+      engine.dispose();
+    } finally {
+      vi.useRealTimers();
+      globalThis.window = prevWindow;
+      vi.unstubAllGlobals();
+    }
+  });
 });

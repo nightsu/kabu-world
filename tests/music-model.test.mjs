@@ -138,7 +138,7 @@ describe('music world songs and keyboard geometry', () => {
     }
   });
 
-  it('aligns Young and Beautiful full first pass (Intro + Verse A + Chorus A) 1:1 on the 16th-note grid', () => {
+  it('aligns Young and Beautiful full first pass (Intro + Verse A + Chorus A) 1:1 on a clean eighth-note grid without 16th-note clashes', () => {
     const young = SONG_BY_ID.young;
     expect(young).toBeDefined();
 
@@ -149,11 +149,16 @@ describe('music world songs and keyboard geometry', () => {
     expect(chordBeats).toBe(160);
     expect(noteBeats).toBe(130.5);
 
+    // Every vocal note is >= 0.5 beat so adjacent stepwise notes never rush or collide
+    for (const n of young.notes) {
+      expect(n.beats).toBeGreaterThanOrEqual(0.5);
+    }
+
     const vocalOffsetBeats = 29.5;
     const noteGrid = new Map();
     let noteCursor = 0;
     for (const n of young.notes) {
-      noteGrid.set(Math.round((vocalOffsetBeats + noteCursor) * 4), n.key);
+      noteGrid.set(Math.round((vocalOffsetBeats + noteCursor) * 2), n.key);
       noteCursor += n.beats;
     }
 
@@ -161,11 +166,11 @@ describe('music world songs and keyboard geometry', () => {
     let chordCursor = 0;
     for (const c of young.chords) {
       if (c.lead) {
-        expect([8, 16]).toContain(c.lead.length);
+        expect(c.lead).toHaveLength(8);
         const slotBeats = c.beats / c.lead.length;
         c.lead.forEach((k, i) => {
           if (k && chordCursor + i * slotBeats >= vocalOffsetBeats) {
-            leadGrid.set(Math.round((chordCursor + i * slotBeats) * 4), k);
+            leadGrid.set(Math.round((chordCursor + i * slotBeats) * 2), k);
           }
         });
       }
@@ -174,7 +179,7 @@ describe('music world songs and keyboard geometry', () => {
 
     expect(leadGrid.size).toBe(noteGrid.size);
     for (const [slot, key] of noteGrid) {
-      expect(leadGrid.get(slot), `young 16th-slot ${slot} (beat ${slot / 4})`).toBe(key);
+      expect(leadGrid.get(slot), `young 8th-slot ${slot} (beat ${slot / 2})`).toBe(key);
     }
   });
 

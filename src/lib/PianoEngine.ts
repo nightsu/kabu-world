@@ -112,7 +112,13 @@ interface ActiveVoice {
   /** Root trigger key (used for noteOff matching in both single-note and chord mode) */
   triggerKeyId: KeyId;
   keyId: KeyId;
+  /** Actual sounding MIDI pitch (includes octave shift on bass roots) */
+  effectiveMidi: number;
   timbre: TimbreId;
+  /** True when spawned as the right-hand vocal/lead line in chord mode */
+  isLead?: boolean;
+  /** True when spawned as the chord root/bass anchor in chord mode */
+  isBass?: boolean;
   startedAt: number;
   releasedAt: number | null;
   stop: (fadeSec?: number) => void;
@@ -743,7 +749,14 @@ export class PianoEngine {
     timbre: TimbreId,
     delaySec = 0,
     gainScale = 1,
-    toneOpts?: { midiShift?: number; lowpassHz?: number; detuneCents?: number; pan?: number },
+    toneOpts?: {
+      midiShift?: number;
+      lowpassHz?: number;
+      detuneCents?: number;
+      pan?: number;
+      isLead?: boolean;
+      isBass?: boolean;
+    },
   ): void {
     this.stealIfNeeded();
     const spec = KEY_BY_ID[noteKey];
@@ -763,6 +776,7 @@ export class PianoEngine {
           reverbInput,
           triggerKeyId,
           noteKey,
+          effectiveMidi,
           timbre,
           sample.buffer,
           sample.playbackRate,
@@ -777,11 +791,18 @@ export class PianoEngine {
           timbreDest,
           triggerKeyId,
           noteKey,
+          effectiveMidi,
           timbre,
           effectiveFreq,
           delaySec,
           gainScale,
         );
+    if (toneOpts?.isLead) {
+      voice.isLead = true;
+    }
+    if (toneOpts?.isBass) {
+      voice.isBass = true;
+    }
     this.voices.push(voice);
   }
 
@@ -860,19 +881,29 @@ export class PianoEngine {
       const leadKey = hasLead
         ? (runner.leadNotes?.[runner.stepIndex % runner.leadNotes.length] ?? null)
         : null;
+      const sustainedLeadVoice = !leadKey ? this.voices.find((v) => v.isLead) : undefined;
+      const activeLeadMidi = leadKey
+        ? KEY_BY_ID[leadKey].midi
+        : (sustainedLeadVoice?.effectiveMidi ?? null);
 
       if (step.keys.length > 0) {
         const orderedKeys = step.keys;
         const polyScale = orderedKeys.length > 1 ? 1 / Math.sqrt(orderedKeys.length * 0.84) : 1;
         const rollSec = step.roll ? profile.chordStrumSec * 1.4 : 0;
 
-        // Softly crossfade same-pitch ringing before re-plucking so acoustic sustain breathes
+        // Softly crossfade same-pitch accompaniment ringing before re-plucking (never kill a
+        // sustaining vocal lead voice!), and taper previous upper violin accompaniment strokes
+        // so 2-second bowed vibrato notes act like airy detaché bowing instead of piling into mud.
         const retriggerFadeSec = timbre === 'piano' || timbre === 'guitar' ? 0.085 : 0.045;
         for (let i = this.voices.length - 1; i >= 0; i--) {
           const v = this.voices[i];
-          if (v && orderedKeys.includes(v.keyId)) {
+          if (!v || v.isLead) continue;
+          if (orderedKeys.includes(v.keyId)) {
             this.voices.splice(i, 1);
             v.stop(retriggerFadeSec);
+          } else if (timbre === 'violin' && !v.isBass) {
+            this.voices.splice(i, 1);
+            v.stop(0.12);
           }
         }
 
@@ -887,13 +918,22 @@ export class PianoEngine {
 
         for (let k = 0; k < orderedKeys.length; k++) {
           const noteKey = orderedKeys[k]!;
-          // Avoid double-triggering the exact same pitch on the same step if lead already plays it
-          if (leadKey && noteKey === leadKey) continue;
-          const isBass = noteKey === bassKey && bassMidiShift !== 0;
+          const isBassAnchor = noteKey === bassKey;
+          const isShiftedBass = isBassAnchor && bassMidiShift !== 0;
+          const noteEffectiveMidi = KEY_BY_ID[noteKey].midi + (isShiftedBass ? bassMidiShift : 0);
+          // Voice-leading clearance: keep non-bass accompaniment tones out of a 0–2 semitone
+          // clash zone around the active/sustained lead melody (prevents unison chop & 2nd rub).
+          if (
+            activeLeadMidi !== null &&
+            !isBassAnchor &&
+            Math.abs(noteEffectiveMidi - activeLeadMidi) <= 2
+          ) {
+            continue;
+          }
           // Subtle stereo spread across chord tones on guitar so fingerpicking feels wide & lush
           const guitarSpreadPan =
             timbre === 'guitar'
-              ? isBass
+              ? isShiftedBass
                 ? -0.14
                 : orderedKeys.length > 1
                   ? -0.16 + (k / (orderedKeys.length - 1)) * 0.34
@@ -909,20 +949,31 @@ export class PianoEngine {
             k * rollSec,
             step.gain * polyScale * accompBalance,
             {
-              midiShift: isBass ? bassMidiShift : 0,
+              midiShift: isShiftedBass ? bassMidiShift : 0,
               lowpassHz: strokeLowpassHz,
               pan: guitarSpreadPan,
+              isBass: isBassAnchor,
             },
           );
         }
       }
 
       if (leadKey) {
+        // Monophonic legato lead handoff + accompaniment 2nd clearance:
+        // smoothly fade the previous right-hand lead voice AND any ringing upper accompaniment
+        // voice within 0–2 semitones of the new melody pitch so passing tones never rub against
+        // a held chord string (while preserving the chord's bass root anchor).
+        const leadMidi = KEY_BY_ID[leadKey].midi;
+        const leadLegatoFadeSec = timbre === 'piano' || timbre === 'guitar' ? 0.11 : 0.065;
         for (let i = this.voices.length - 1; i >= 0; i--) {
           const v = this.voices[i];
-          if (v && v.keyId === leadKey) {
+          if (!v) continue;
+          if (v.isLead) {
             this.voices.splice(i, 1);
-            v.stop(0.024);
+            v.stop(v.effectiveMidi === leadMidi ? 0.024 : leadLegatoFadeSec);
+          } else if (!v.isBass && Math.abs(v.effectiveMidi - leadMidi) <= 2) {
+            this.voices.splice(i, 1);
+            v.stop(v.effectiveMidi === leadMidi ? 0.03 : 0.085);
           }
         }
         this.playSingleTone(
@@ -934,6 +985,7 @@ export class PianoEngine {
           timbre,
           0,
           1.06,
+          { isLead: true },
         );
       }
 
@@ -1019,13 +1071,25 @@ export class PianoEngine {
     // Any single-note trigger cancels an active chord accompaniment cleanly
     this.stopArpeggio();
 
-    // Gentle damping on same-trigger overlapping voices
+    // Gentle damping on same-trigger overlapping voices, solo legato bow handoff on released
+    // violin notes (even across leaps > 2 semitones, while preserving held two-finger double-stops),
+    // and quick legato release on adjacent semitone/whole-tone melody notes for plucked/struck timbres.
     const sameKeyFadeSec = timbre === 'piano' || timbre === 'guitar' ? 0.075 : 0.03;
+    const newMidi = KEY_BY_ID[keyId].midi;
     for (let i = this.voices.length - 1; i >= 0; i--) {
       const existing = this.voices[i];
-      if (existing && (existing.triggerKeyId === keyId || existing.keyId === keyId)) {
+      if (!existing) continue;
+      if (existing.triggerKeyId === keyId || existing.keyId === keyId) {
         this.voices.splice(i, 1);
         existing.stop(sameKeyFadeSec);
+      } else if (existing.releasedAt !== null) {
+        if (timbre === 'violin') {
+          this.voices.splice(i, 1);
+          existing.stop(0.09);
+        } else if (Math.abs(existing.effectiveMidi - newMidi) <= 2) {
+          this.voices.splice(i, 1);
+          existing.stop(0.14);
+        }
       }
     }
 
@@ -1198,6 +1262,7 @@ export class PianoEngine {
     reverbInput: AudioNode | null,
     triggerKeyId: KeyId,
     keyId: KeyId,
+    effectiveMidi: number,
     timbre: TimbreId,
     buffer: AudioBuffer,
     playbackRate: number,
@@ -1304,6 +1369,7 @@ export class PianoEngine {
       id,
       triggerKeyId,
       keyId,
+      effectiveMidi,
       timbre,
       startedAt: startAt,
       releasedAt: null,
@@ -1354,6 +1420,7 @@ export class PianoEngine {
     destination: AudioNode,
     triggerKeyId: KeyId,
     keyId: KeyId,
+    effectiveMidi: number,
     timbre: TimbreId,
     freq: number,
     delaySec = 0,
@@ -1442,6 +1509,7 @@ export class PianoEngine {
       id,
       triggerKeyId,
       keyId,
+      effectiveMidi,
       timbre,
       startedAt: now,
       releasedAt: null,
