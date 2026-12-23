@@ -138,6 +138,46 @@ describe('music world songs and keyboard geometry', () => {
     }
   });
 
+  it('aligns Young and Beautiful full first pass (Intro + Verse A + Chorus A) 1:1 on the 16th-note grid', () => {
+    const young = SONG_BY_ID.young;
+    expect(young).toBeDefined();
+
+    // 40 measures in 4/4 = 160 beats in chords; vocal enters in m.8 after 29.5 beats (7*4 + 1.5)
+    const chordBeats = young.chords.reduce((sum, c) => sum + c.beats, 0);
+    const noteBeats = young.notes.reduce((sum, n) => sum + n.beats, 0);
+    expect(young.chords).toHaveLength(40);
+    expect(chordBeats).toBe(160);
+    expect(noteBeats).toBe(130.5);
+
+    const vocalOffsetBeats = 29.5;
+    const noteGrid = new Map();
+    let noteCursor = 0;
+    for (const n of young.notes) {
+      noteGrid.set(Math.round((vocalOffsetBeats + noteCursor) * 4), n.key);
+      noteCursor += n.beats;
+    }
+
+    const leadGrid = new Map();
+    let chordCursor = 0;
+    for (const c of young.chords) {
+      if (c.lead) {
+        expect([8, 16]).toContain(c.lead.length);
+        const slotBeats = c.beats / c.lead.length;
+        c.lead.forEach((k, i) => {
+          if (k && chordCursor + i * slotBeats >= vocalOffsetBeats) {
+            leadGrid.set(Math.round((chordCursor + i * slotBeats) * 4), k);
+          }
+        });
+      }
+      chordCursor += c.beats;
+    }
+
+    expect(leadGrid.size).toBe(noteGrid.size);
+    for (const [slot, key] of noteGrid) {
+      expect(leadGrid.get(slot), `young 16th-slot ${slot} (beat ${slot / 4})`).toBe(key);
+    }
+  });
+
   it('aligns Canon in C melody and chord-lead tracks 1:1 across 6 full 8-chord cycles + finale', () => {
     const canon = SONGS.find((s) => s.id === 'canon');
     expect(canon).toBeDefined();
