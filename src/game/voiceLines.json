@@ -1183,15 +1183,15 @@
   },
   {
     "id": "music-drum-on",
-    "role": "bear",
-    "message": "小熊背起小军鼓：咚咚锵！小熊来给卡布打鼓伴奏咯！",
-    "text": "咚咚锵！小熊来给卡布打鼓伴奏咯！"
+    "role": "narrator",
+    "message": "加上轻快的小架子鼓节奏啦！",
+    "text": "架子鼓节奏！"
   },
   {
     "id": "music-drum-off",
-    "role": "bear",
-    "message": "小熊收好小鼓槌：小鼓先轻轻歇一歇，专心听卡布弹琴！",
-    "text": "小鼓先歇一歇，专心听卡布弹琴！"
+    "role": "narrator",
+    "message": "关掉鼓点伴奏啦！",
+    "text": "关掉鼓点啦！"
   },
   {
     "id": "music-style-arp",

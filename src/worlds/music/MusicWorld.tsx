@@ -98,9 +98,6 @@ export default function MusicWorld({
     engine.setAccompanimentListener((progress) => {
       setAccompaniment(progress);
     });
-    engine.setDrumHitListener((event) => {
-      stageRef.current?.notifyDrumHit(event.piece);
-    });
     engine.setEnabled(audio.enabled);
     if (audio.enabled) {
       void engine.preloadSamples();
@@ -115,7 +112,6 @@ export default function MusicWorld({
       unsubscribeRecovery();
       if (hitTimerRef.current) window.clearTimeout(hitTimerRef.current);
       engine.setAccompanimentListener(null);
-      engine.setDrumHitListener(null);
       engine.dispose();
       engineRef.current = null;
     };
@@ -167,15 +163,16 @@ export default function MusicWorld({
         activeSong && current.mode === 'guided' && !current.chordMode && !current.celebrating
           ? activeSong.notes[current.stepIndex]
           : null;
-      const melodyDrumHint: 'accent' | 'pulse' | 'phraseEnd' | 'none' | undefined =
+      const stepMod = current.stepIndex % 4;
+      const melodyBeatRole: 'accent' | 'snare' | 'pulse' =
+        stepMod === 0 ? 'accent' : stepMod === 2 ? 'snare' : 'pulse';
+      const melodyDrumHint: 'accent' | 'snare' | 'pulse' | 'phraseEnd' | 'none' | undefined =
         !current.chordMode && current.mode === 'guided' && activeSong && !current.celebrating
           ? activeMelodyEntry?.key !== key
             ? 'none'
             : activeMelodyEntry.beats >= 2 || current.stepIndex === activeSong.notes.length - 1
               ? 'phraseEnd'
-              : current.stepIndex % 4 === 0
-                ? 'accent'
-                : 'pulse'
+              : melodyBeatRole
           : undefined;
       const barSteps = activeChordEntry
         ? activeChordEntry.beats <= 1
@@ -475,7 +472,6 @@ export default function MusicWorld({
         <section className="music-stage-wrap" aria-label="森林音乐舞台">
           <MusicStageRive
             timbre={state.timbre}
-            drumMode={state.drumMode}
             isPlaying={state.demoPlaying}
             isDemoMode={state.demoPlaying}
             isCelebrating={state.celebrating}

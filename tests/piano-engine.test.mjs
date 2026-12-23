@@ -703,7 +703,7 @@ describe('PianoEngine acoustic chain', () => {
       expect(drumEvents.some((e) => e.piece === 'snare')).toBe(true);
 
       // 2. Guided single-note mode: wrong key ('none') and glissando never trigger drums;
-      // phraseEnd triggers warm kick + chime; rapid <150ms double-mash is throttled cleanly.
+      // phraseEnd triggers warm kick + chime; snare backbeat triggers crisp snare; rapid <150ms double-mash is throttled cleanly.
       drumEvents.length = 0;
       engine.noteOn('G3', 'piano', {
         drumEnabled: true,
@@ -726,9 +726,17 @@ describe('PianoEngine acoustic chain', () => {
       await vi.advanceTimersByTimeAsync(30);
       engine.noteOn('D4', 'piano', {
         drumEnabled: true,
-        melodyDrumHint: 'accent',
+        melodyDrumHint: 'snare',
       });
       expect(drumEvents).toHaveLength(2);
+
+      // After 200ms (>= 150ms), snare backbeat fires cleanly
+      await vi.advanceTimersByTimeAsync(200);
+      engine.noteOn('E4', 'piano', {
+        drumEnabled: true,
+        melodyDrumHint: 'snare',
+      });
+      expect(drumEvents.map((e) => e.piece)).toEqual(['kick', 'chime', 'snare']);
 
       // Celebration fill emits upbeat kick -> snare -> snare -> kick + chime
       drumEvents.length = 0;

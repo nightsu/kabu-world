@@ -169,6 +169,7 @@ export class PianoEngine {
   private sampleContext: AudioContext | null = null;
   private disposed = false;
   private masterGain: GainNode | null = null;
+  private drumBus: GainNode | null = null;
   private compressor: DynamicsCompressorNode | null = null;
   private limiter: DynamicsCompressorNode | null = null;
   private reverbNode: ConvolverNode | null = null;
@@ -443,6 +444,7 @@ export class PianoEngine {
   private ensureBus(explicitCtx?: AudioContext): {
     ctx: AudioContext;
     dryDestination: AudioNode;
+    drumDestination: AudioNode;
     reverbInput: AudioNode | null;
   } | null {
     if (this.disposed) return null;
@@ -454,6 +456,7 @@ export class PianoEngine {
       this.busContext !== ctx ||
       this.busEpoch !== targetEpoch ||
       !this.masterGain ||
+      !this.drumBus ||
       !this.compressor
     ) {
       // Stop any voices wired into the previous bus/context before tearing it down
@@ -471,10 +474,12 @@ export class PianoEngine {
       this.reverbNode?.disconnect();
       this.reverbReturn?.disconnect();
       this.masterGain?.disconnect();
+      this.drumBus?.disconnect();
       this.compressor?.disconnect();
       this.limiter?.disconnect();
       this.reverbNode = null;
       this.reverbReturn = null;
+      this.drumBus = null;
       this.limiter = null;
 
       this.busContext = ctx;
@@ -489,11 +494,17 @@ export class PianoEngine {
       this.compressor.release.value = 0.18;
 
       this.limiter = ctx.createDynamicsCompressor();
-      this.limiter.threshold.value = -2;
+      this.limiter.threshold.value = -1.5;
       this.limiter.knee.value = 2;
       this.limiter.ratio.value = 20;
       this.limiter.attack.value = 0.001;
       this.limiter.release.value = 0.08;
+
+      // Dedicated percussion bus routed directly into the final brickwall limiter
+      // so lush piano/guitar chords never compress or duck drum transients!
+      this.drumBus = ctx.createGain();
+      this.drumBus.gain.value = 1.08;
+      this.drumBus.connect(this.limiter);
 
       this.masterGain.connect(this.compressor);
       this.compressor.connect(this.limiter);
@@ -511,7 +522,12 @@ export class PianoEngine {
         this.reverbReturn = null;
       }
     }
-    return { ctx, dryDestination: this.masterGain, reverbInput: this.reverbNode };
+    return {
+      ctx,
+      dryDestination: this.masterGain,
+      drumDestination: this.drumBus,
+      reverbInput: this.reverbNode,
+    };
   }
 
   preloadTimbre(timbre: TimbreId): Promise<void> {
@@ -749,8 +765,8 @@ export class PianoEngine {
     if (barSteps === 2) {
       return [
         [
-          { piece: 'kick', velocity: 0.82 },
-          { piece: 'chime', velocity: 0.55 },
+          { piece: 'kick', velocity: 0.95 },
+          { piece: 'chime', velocity: 0.78 },
         ],
         empty,
       ];
@@ -759,54 +775,54 @@ export class PianoEngine {
     if (preset === 'waltz') {
       // 3/4 Waltz: Cajon Kick | Brush Snare | Brush Snare (6 eighth-note slots)
       const pattern: (readonly DrumHitEvent[])[] = [
-        [{ piece: 'kick', velocity: 0.92 }],
-        [{ piece: 'shaker', velocity: 0.36 }],
-        [{ piece: 'snare', velocity: 0.68 }],
-        [{ piece: 'shaker', velocity: 0.32 }],
-        [{ piece: 'snare', velocity: 0.64 }],
-        [{ piece: 'shaker', velocity: 0.32 }],
+        [{ piece: 'kick', velocity: 1.0 }],
+        [{ piece: 'shaker', velocity: 0.58 }],
+        [{ piece: 'snare', velocity: 0.88 }],
+        [{ piece: 'shaker', velocity: 0.54 }],
+        [{ piece: 'snare', velocity: 0.84 }],
+        [{ piece: 'shaker', velocity: 0.54 }],
       ];
       return pattern.slice(0, barSteps);
     }
 
     if (preset === 'bouncy') {
-      // Light bouncy pop/ukulele (小手拉大手): Kick - Hat - Snare - Kick(sync) | Kick - Hat - Snare - Hat
+      // Light bouncy pop/ukulele (小手拉大手): Kick+Hat - Hat - Snare+Hat - Kick | Kick+Hat - Hat - Snare+Hat - Hat
       const pattern: (readonly DrumHitEvent[])[] = [
         [
-          { piece: 'kick', velocity: 0.96 },
-          { piece: 'shaker', velocity: 0.42 },
+          { piece: 'kick', velocity: 1.0 },
+          { piece: 'shaker', velocity: 0.64 },
         ],
-        [{ piece: 'shaker', velocity: 0.44 }],
+        [{ piece: 'shaker', velocity: 0.66 }],
         [
-          { piece: 'snare', velocity: 0.82 },
-          { piece: 'shaker', velocity: 0.46 },
+          { piece: 'snare', velocity: 0.96 },
+          { piece: 'shaker', velocity: 0.68 },
         ],
-        [{ piece: 'kick', velocity: 0.62 }],
+        [{ piece: 'kick', velocity: 0.78 }],
         [
-          { piece: 'kick', velocity: 0.88 },
-          { piece: 'shaker', velocity: 0.4 },
+          { piece: 'kick', velocity: 0.94 },
+          { piece: 'shaker', velocity: 0.62 },
         ],
-        [{ piece: 'shaker', velocity: 0.44 }],
+        [{ piece: 'shaker', velocity: 0.66 }],
         [
-          { piece: 'snare', velocity: 0.8 },
-          { piece: 'shaker', velocity: 0.46 },
+          { piece: 'snare', velocity: 0.95 },
+          { piece: 'shaker', velocity: 0.68 },
         ],
-        [{ piece: 'shaker', velocity: 0.48 }],
+        [{ piece: 'shaker', velocity: 0.7 }],
       ];
       return pattern.slice(0, barSteps);
     }
 
     if (preset === 'playful') {
-      // Nursery bounce (两只老虎): Kick - rest - Snare - rest | Kick - Kick - Snare - Chime
+      // Nursery bounce (两只老虎): Kick - Hat - Snare - Hat | Kick - Kick - Snare - Hat
       const pattern: (readonly DrumHitEvent[])[] = [
-        [{ piece: 'kick', velocity: 0.94 }],
-        [{ piece: 'shaker', velocity: 0.34 }],
-        [{ piece: 'snare', velocity: 0.78 }],
-        [{ piece: 'shaker', velocity: 0.34 }],
-        [{ piece: 'kick', velocity: 0.86 }],
-        [{ piece: 'kick', velocity: 0.58 }],
-        [{ piece: 'snare', velocity: 0.8 }],
-        [{ piece: 'shaker', velocity: 0.42 }],
+        [{ piece: 'kick', velocity: 1.0 }],
+        [{ piece: 'shaker', velocity: 0.6 }],
+        [{ piece: 'snare', velocity: 0.94 }],
+        [{ piece: 'shaker', velocity: 0.6 }],
+        [{ piece: 'kick', velocity: 0.92 }],
+        [{ piece: 'kick', velocity: 0.74 }],
+        [{ piece: 'snare', velocity: 0.96 }],
+        [{ piece: 'shaker', velocity: 0.68 }],
       ];
       return pattern.slice(0, barSteps);
     }
@@ -814,46 +830,46 @@ export class PianoEngine {
     if (preset === 'march') {
       // Cheerful parade snare & warm kick (欢乐颂): Kick - Shaker - Snare - Snare(ghost) | Kick - Shaker - Snare - Shaker
       const pattern: (readonly DrumHitEvent[])[] = [
-        [{ piece: 'kick', velocity: 0.96 }],
-        [{ piece: 'shaker', velocity: 0.42 }],
-        [{ piece: 'snare', velocity: 0.82 }],
-        [{ piece: 'snare', velocity: 0.42 }],
-        [{ piece: 'kick', velocity: 0.9 }],
-        [{ piece: 'shaker', velocity: 0.42 }],
-        [{ piece: 'snare', velocity: 0.84 }],
-        [{ piece: 'shaker', velocity: 0.46 }],
+        [{ piece: 'kick', velocity: 1.0 }],
+        [{ piece: 'shaker', velocity: 0.64 }],
+        [{ piece: 'snare', velocity: 0.96 }],
+        [{ piece: 'snare', velocity: 0.62 }],
+        [{ piece: 'kick', velocity: 0.95 }],
+        [{ piece: 'shaker', velocity: 0.64 }],
+        [{ piece: 'snare', velocity: 0.98 }],
+        [{ piece: 'shaker', velocity: 0.68 }],
       ];
       return pattern.slice(0, barSteps);
     }
 
     if (preset === 'lullaby') {
-      // Gentle unplugged brush/shaker pulse (小星星 / 卡农 / 年少有为)
+      // Warm acoustic groove (小星星 / 卡农 / 年少有为): clearly audible yet gentle
       const pattern: (readonly DrumHitEvent[])[] = [
-        [{ piece: 'kick', velocity: 0.72 }],
-        [{ piece: 'shaker', velocity: 0.32 }],
-        [{ piece: 'snare', velocity: 0.48 }],
-        [{ piece: 'shaker', velocity: 0.3 }],
-        [{ piece: 'kick', velocity: 0.64 }],
-        [{ piece: 'shaker', velocity: 0.32 }],
+        [{ piece: 'kick', velocity: 0.88 }],
+        [{ piece: 'shaker', velocity: 0.56 }],
+        [{ piece: 'snare', velocity: 0.78 }],
+        [{ piece: 'shaker', velocity: 0.52 }],
+        [{ piece: 'kick', velocity: 0.82 }],
+        [{ piece: 'shaker', velocity: 0.56 }],
         [
-          { piece: 'snare', velocity: 0.5 },
-          { piece: 'chime', velocity: 0.36 },
+          { piece: 'snare', velocity: 0.8 },
+          { piece: 'chime', velocity: 0.62 },
         ],
-        [{ piece: 'shaker', velocity: 0.3 }],
+        [{ piece: 'shaker', velocity: 0.54 }],
       ];
       return pattern.slice(0, barSteps);
     }
 
-    // Default 'folk' (稻香 & free play): Warm Cajon acoustic groove
+    // Default 'folk' (稻香 & free play): Punchy warm acoustic drum kit groove
     const pattern: (readonly DrumHitEvent[])[] = [
-      [{ piece: 'kick', velocity: 0.94 }],
-      [{ piece: 'shaker', velocity: 0.44 }],
-      [{ piece: 'snare', velocity: 0.78 }],
-      [{ piece: 'shaker', velocity: 0.4 }],
-      [{ piece: 'kick', velocity: 0.86 }],
-      [{ piece: 'kick', velocity: 0.6 }],
-      [{ piece: 'snare', velocity: 0.8 }],
-      [{ piece: 'shaker', velocity: 0.46 }],
+      [{ piece: 'kick', velocity: 1.0 }],
+      [{ piece: 'shaker', velocity: 0.64 }],
+      [{ piece: 'snare', velocity: 0.94 }],
+      [{ piece: 'shaker', velocity: 0.6 }],
+      [{ piece: 'kick', velocity: 0.92 }],
+      [{ piece: 'kick', velocity: 0.76 }],
+      [{ piece: 'snare', velocity: 0.96 }],
+      [{ piece: 'shaker', velocity: 0.66 }],
     ];
     return pattern.slice(0, barSteps);
   }
@@ -883,19 +899,20 @@ export class PianoEngine {
   }
 
   /**
-   * Synthesizes a warm storybook unplugged percussion hit (Cajon kick, brush snare,
-   * wooden shaker, or soft brass chime) routed through the master bus & hall reverb.
+   * Synthesizes a punchy, speaker-friendly acoustic drum kit hit (kick, snare,
+   * hi-hat/shaker, or crash chime) routed into the dedicated `drumBus` so small
+   * phone/iPad speakers and laptop speakers reproduce every beat with clarity & warmth.
    */
   private playDrumVoice(
     ctx: AudioContext,
-    dryDestination: AudioNode,
+    drumDestination: AudioNode,
     reverbInput: AudioNode | null,
     piece: DrumPiece,
-    velocity = 0.8,
+    velocity = 0.9,
     delaySec = 0,
   ): void {
     const start = ctx.currentTime + delaySec;
-    const vel = Math.max(0.1, Math.min(1.2, velocity));
+    const vel = Math.max(0.15, Math.min(1.25, velocity));
 
     const connectWithPanAndReverb = (
       node: AudioNode,
@@ -917,7 +934,7 @@ export class PianoEngine {
           panner = null;
         }
       }
-      out.connect(dryDestination);
+      out.connect(drumDestination);
       if (reverbInput && reverbSend > 0) {
         wet = ctx.createGain();
         wet.gain.value = reverbSend;
@@ -942,81 +959,125 @@ export class PianoEngine {
     };
 
     if (piece === 'kick') {
-      // Warm wooden Cajon / felt-beater kick: soft punch without sub-bass boominess
+      // Full-bodied acoustic kick + 140-260Hz upper-bass wood harmonics + crisp beater skin tap
+      // so iPad/iPhone speakers (which roll off <120Hz) still project a rich, unmistakable "咚!"
       const bodyOsc = ctx.createOscillator();
-      const clickOsc = ctx.createOscillator();
-      const clickGain = ctx.createGain();
+      const punchOsc = ctx.createOscillator();
+      const punchGain = ctx.createGain();
+      const beaterSrc = ctx.createBufferSource();
+      const beaterFilter = ctx.createBiquadFilter();
+      const beaterGain = ctx.createGain();
       const outGain = ctx.createGain();
 
       bodyOsc.type = 'sine';
-      bodyOsc.frequency.setValueAtTime(142, start);
-      bodyOsc.frequency.exponentialRampToValueAtTime(56, start + 0.085);
+      bodyOsc.frequency.setValueAtTime(168, start);
+      bodyOsc.frequency.exponentialRampToValueAtTime(68, start + 0.12);
 
-      clickOsc.type = 'triangle';
-      clickOsc.frequency.setValueAtTime(310, start);
-      clickOsc.frequency.exponentialRampToValueAtTime(92, start + 0.028);
-      clickGain.gain.setValueAtTime(0.28 * vel, start);
-      clickGain.gain.exponentialRampToValueAtTime(0.0001, start + 0.032);
+      // Triangle harmonic layer carries odd harmonics (240-480Hz) audible on tiny mobile speakers
+      punchOsc.type = 'triangle';
+      punchOsc.frequency.setValueAtTime(245, start);
+      punchOsc.frequency.exponentialRampToValueAtTime(84, start + 0.075);
+      punchGain.gain.setValueAtTime(0.56 * vel, start);
+      punchGain.gain.exponentialRampToValueAtTime(0.0001, start + 0.11);
 
-      const peak = 0.34 * vel;
+      // Felt beater drumhead transient (~1250Hz)
+      beaterSrc.buffer = this.getDrumNoiseBuffer(ctx);
+      beaterFilter.type = 'bandpass';
+      beaterFilter.frequency.setValueAtTime(1250, start);
+      beaterFilter.Q.value = 1.1;
+      beaterGain.gain.setValueAtTime(0.0001, start);
+      beaterGain.gain.linearRampToValueAtTime(0.42 * vel, start + 0.002);
+      beaterGain.gain.exponentialRampToValueAtTime(0.0001, start + 0.028);
+
+      const peak = 0.82 * vel;
       outGain.gain.setValueAtTime(0.0001, start);
-      outGain.gain.linearRampToValueAtTime(peak, start + 0.004);
-      outGain.gain.exponentialRampToValueAtTime(0.0001, start + 0.19);
+      outGain.gain.linearRampToValueAtTime(peak, start + 0.003);
+      outGain.gain.exponentialRampToValueAtTime(0.0001, start + 0.22);
 
       bodyOsc.connect(outGain);
-      clickOsc.connect(clickGain);
-      clickGain.connect(outGain);
-      connectWithPanAndReverb(outGain, 0, 0.08, 230, [bodyOsc, clickOsc, clickGain]);
+      punchOsc.connect(punchGain);
+      punchGain.connect(outGain);
+      beaterSrc.connect(beaterFilter);
+      beaterFilter.connect(beaterGain);
+      beaterGain.connect(outGain);
+      connectWithPanAndReverb(outGain, 0, 0.09, 250, [
+        bodyOsc,
+        punchOsc,
+        punchGain,
+        beaterSrc,
+        beaterFilter,
+        beaterGain,
+      ]);
 
       bodyOsc.start(start);
-      clickOsc.start(start);
-      bodyOsc.stop(start + 0.21);
-      clickOsc.stop(start + 0.04);
+      punchOsc.start(start);
+      beaterSrc.start(start, 0, 0.04);
+      bodyOsc.stop(start + 0.24);
+      punchOsc.stop(start + 0.12);
     } else if (piece === 'snare') {
-      // Crisp wooden rim / brush snare: warm 210Hz shell tone + gentle bandpass wire brush
+      // Crisp, lively acoustic snare: dual wood-shell tone (260Hz->165Hz) + stick attack + wide snare wires
       const shellOsc = ctx.createOscillator();
       const shellGain = ctx.createGain();
+      const stickOsc = ctx.createOscillator();
+      const stickGain = ctx.createGain();
       const noiseSrc = ctx.createBufferSource();
-      const bandFilter = ctx.createBiquadFilter();
+      const hpFilter = ctx.createBiquadFilter();
+      const lpFilter = ctx.createBiquadFilter();
       const noiseGain = ctx.createGain();
       const mixGain = ctx.createGain();
 
       shellOsc.type = 'triangle';
-      shellOsc.frequency.setValueAtTime(228, start);
-      shellOsc.frequency.exponentialRampToValueAtTime(148, start + 0.055);
+      shellOsc.frequency.setValueAtTime(265, start);
+      shellOsc.frequency.exponentialRampToValueAtTime(168, start + 0.07);
       shellGain.gain.setValueAtTime(0.0001, start);
-      shellGain.gain.linearRampToValueAtTime(0.18 * vel, start + 0.003);
-      shellGain.gain.exponentialRampToValueAtTime(0.0001, start + 0.085);
+      shellGain.gain.linearRampToValueAtTime(0.5 * vel, start + 0.002);
+      shellGain.gain.exponentialRampToValueAtTime(0.0001, start + 0.105);
 
+      stickOsc.type = 'sine';
+      stickOsc.frequency.setValueAtTime(580, start);
+      stickOsc.frequency.exponentialRampToValueAtTime(220, start + 0.022);
+      stickGain.gain.setValueAtTime(0.36 * vel, start);
+      stickGain.gain.exponentialRampToValueAtTime(0.0001, start + 0.026);
+
+      // Wide passband (850Hz - 6200Hz) preserves broadband RMS energy so snare wires sound crisp & full
       noiseSrc.buffer = this.getDrumNoiseBuffer(ctx);
-      bandFilter.type = 'bandpass';
-      bandFilter.frequency.setValueAtTime(2150, start);
-      bandFilter.Q.value = 0.95;
+      hpFilter.type = 'highpass';
+      hpFilter.frequency.setValueAtTime(850, start);
+      lpFilter.type = 'lowpass';
+      lpFilter.frequency.setValueAtTime(6200, start);
 
       noiseGain.gain.setValueAtTime(0.0001, start);
-      noiseGain.gain.linearRampToValueAtTime(0.21 * vel, start + 0.004);
-      noiseGain.gain.exponentialRampToValueAtTime(0.0001, start + 0.135);
+      noiseGain.gain.linearRampToValueAtTime(0.68 * vel, start + 0.003);
+      noiseGain.gain.exponentialRampToValueAtTime(0.0001, start + 0.165);
 
       mixGain.gain.value = 1;
       shellOsc.connect(shellGain);
       shellGain.connect(mixGain);
-      noiseSrc.connect(bandFilter);
-      bandFilter.connect(noiseGain);
+      stickOsc.connect(stickGain);
+      stickGain.connect(mixGain);
+      noiseSrc.connect(hpFilter);
+      hpFilter.connect(lpFilter);
+      lpFilter.connect(noiseGain);
       noiseGain.connect(mixGain);
 
-      connectWithPanAndReverb(mixGain, -0.1, 0.2, 180, [
+      connectWithPanAndReverb(mixGain, -0.08, 0.22, 200, [
         shellOsc,
         shellGain,
+        stickOsc,
+        stickGain,
         noiseSrc,
-        bandFilter,
+        hpFilter,
+        lpFilter,
         noiseGain,
       ]);
 
       shellOsc.start(start);
-      shellOsc.stop(start + 0.095);
-      noiseSrc.start(start, 0, 0.16);
+      stickOsc.start(start);
+      shellOsc.stop(start + 0.12);
+      stickOsc.stop(start + 0.03);
+      noiseSrc.start(start, 0, 0.18);
     } else if (piece === 'shaker') {
-      // Airy wooden shaker / closed hi-hat chick
+      // Crisp, articulate closed hi-hat / shaker chick that cuts cleanly above chords
       const noiseSrc = ctx.createBufferSource();
       const hpFilter = ctx.createBiquadFilter();
       const lpFilter = ctx.createBiquadFilter();
@@ -1024,22 +1085,22 @@ export class PianoEngine {
 
       noiseSrc.buffer = this.getDrumNoiseBuffer(ctx);
       hpFilter.type = 'highpass';
-      hpFilter.frequency.setValueAtTime(4200, start);
+      hpFilter.frequency.setValueAtTime(3100, start);
       lpFilter.type = 'lowpass';
-      lpFilter.frequency.setValueAtTime(9200, start);
+      lpFilter.frequency.setValueAtTime(9800, start);
 
       outGain.gain.setValueAtTime(0.0001, start);
-      outGain.gain.linearRampToValueAtTime(0.11 * vel, start + 0.005);
-      outGain.gain.exponentialRampToValueAtTime(0.0001, start + 0.058);
+      outGain.gain.linearRampToValueAtTime(0.42 * vel, start + 0.003);
+      outGain.gain.exponentialRampToValueAtTime(0.0001, start + 0.072);
 
       noiseSrc.connect(hpFilter);
       hpFilter.connect(lpFilter);
       lpFilter.connect(outGain);
-      connectWithPanAndReverb(outGain, 0.16, 0.1, 90, [noiseSrc, hpFilter, lpFilter]);
+      connectWithPanAndReverb(outGain, 0.14, 0.12, 100, [noiseSrc, hpFilter, lpFilter]);
 
-      noiseSrc.start(start, 0.04, 0.075);
+      noiseSrc.start(start, 0.04, 0.09);
     } else {
-      // Soft golden triangle / cymbal shimmer for phrase endings & celebration fills
+      // Bright, warm brass cymbal / chime shimmer for phrase endings & celebration fills
       const oscA = ctx.createOscillator();
       const oscB = ctx.createOscillator();
       const shimmerSrc = ctx.createBufferSource();
@@ -1047,30 +1108,30 @@ export class PianoEngine {
       const shimmerGain = ctx.createGain();
       const outGain = ctx.createGain();
 
-      oscA.type = 'sine';
-      oscB.type = 'triangle';
-      oscA.frequency.setValueAtTime(1567.98, start); // G6
-      oscB.frequency.setValueAtTime(2349.32, start); // D7
+      oscA.type = 'triangle';
+      oscB.type = 'sine';
+      oscA.frequency.setValueAtTime(1318.51, start); // E6
+      oscB.frequency.setValueAtTime(1975.53, start); // B6
 
       shimmerSrc.buffer = this.getDrumNoiseBuffer(ctx);
       shimmerFilter.type = 'bandpass';
-      shimmerFilter.frequency.setValueAtTime(6400, start);
-      shimmerFilter.Q.value = 1.6;
+      shimmerFilter.frequency.setValueAtTime(5200, start);
+      shimmerFilter.Q.value = 0.85;
       shimmerGain.gain.setValueAtTime(0.0001, start);
-      shimmerGain.gain.linearRampToValueAtTime(0.075 * vel, start + 0.006);
-      shimmerGain.gain.exponentialRampToValueAtTime(0.0001, start + 0.34);
+      shimmerGain.gain.linearRampToValueAtTime(0.36 * vel, start + 0.004);
+      shimmerGain.gain.exponentialRampToValueAtTime(0.0001, start + 0.42);
 
       outGain.gain.setValueAtTime(0.0001, start);
-      outGain.gain.linearRampToValueAtTime(0.11 * vel, start + 0.006);
-      outGain.gain.exponentialRampToValueAtTime(0.0001, start + 0.46);
+      outGain.gain.linearRampToValueAtTime(0.28 * vel, start + 0.004);
+      outGain.gain.exponentialRampToValueAtTime(0.0001, start + 0.52);
 
       oscA.connect(outGain);
       oscB.connect(outGain);
       shimmerSrc.connect(shimmerFilter);
       shimmerFilter.connect(shimmerGain);
-      shimmerGain.connect(outGain);
+      shimmerGain.connect(drumDestination);
 
-      connectWithPanAndReverb(outGain, 0.18, 0.32, 500, [
+      connectWithPanAndReverb(outGain, 0.16, 0.28, 560, [
         oscA,
         oscB,
         shimmerSrc,
@@ -1080,9 +1141,9 @@ export class PianoEngine {
 
       oscA.start(start);
       oscB.start(start);
-      oscA.stop(start + 0.48);
-      oscB.stop(start + 0.48);
-      shimmerSrc.start(start, 0.08, 0.36);
+      oscA.stop(start + 0.54);
+      oscB.stop(start + 0.54);
+      shimmerSrc.start(start, 0.06, 0.45);
     }
 
     if (delaySec <= 0.005) {
@@ -1100,17 +1161,17 @@ export class PianoEngine {
     }
   }
 
-  /** Plays a cheerful 3-hit unplugged drum fill when a song is completed with drums enabled */
+  /** Plays a cheerful, unmistakable drum fill when drum mode is turned on or a song finishes */
   playCelebrationFill(): void {
     if (!this.enabled || this.disposed) return;
     const bus = this.ensureBus();
     if (!bus) return;
-    const { ctx, dryDestination, reverbInput } = bus;
-    this.playDrumVoice(ctx, dryDestination, reverbInput, 'kick', 0.85, 0);
-    this.playDrumVoice(ctx, dryDestination, reverbInput, 'snare', 0.72, 0.11);
-    this.playDrumVoice(ctx, dryDestination, reverbInput, 'snare', 0.84, 0.22);
-    this.playDrumVoice(ctx, dryDestination, reverbInput, 'kick', 0.9, 0.34);
-    this.playDrumVoice(ctx, dryDestination, reverbInput, 'chime', 0.92, 0.34);
+    const { ctx, drumDestination, reverbInput } = bus;
+    this.playDrumVoice(ctx, drumDestination, reverbInput, 'kick', 0.96, 0);
+    this.playDrumVoice(ctx, drumDestination, reverbInput, 'snare', 0.86, 0.11);
+    this.playDrumVoice(ctx, drumDestination, reverbInput, 'snare', 0.96, 0.22);
+    this.playDrumVoice(ctx, drumDestination, reverbInput, 'kick', 1.0, 0.34);
+    this.playDrumVoice(ctx, drumDestination, reverbInput, 'chime', 0.95, 0.34);
   }
 
   private computeVoicePan(timbre: TimbreId, effectiveMidi: number, panOffset?: number): number {
@@ -1395,7 +1456,7 @@ export class PianoEngine {
           for (const hit of drumHits) {
             this.playDrumVoice(
               activeBus.ctx,
-              activeBus.dryDestination,
+              activeBus.drumDestination,
               activeBus.reverbInput,
               hit.piece,
               hit.velocity,
@@ -1456,7 +1517,7 @@ export class PianoEngine {
       fromGlissando?: boolean;
       chordMode?: boolean;
       drumEnabled?: boolean;
-      melodyDrumHint?: 'accent' | 'pulse' | 'phraseEnd' | 'none';
+      melodyDrumHint?: 'accent' | 'snare' | 'pulse' | 'phraseEnd' | 'none';
       rhythmPreset?: RhythmPreset;
       arpeggioStepMs?: number;
       arpeggioSteps?: number;
@@ -1467,7 +1528,7 @@ export class PianoEngine {
     if (!this.enabled || this.disposed) return;
     const bus = this.ensureBus(explicitCtx);
     if (!bus) return;
-    const { ctx, dryDestination, reverbInput } = bus;
+    const { ctx, dryDestination, drumDestination, reverbInput } = bus;
 
     // Kick off lazy preload for this timbre if not already loaded
     if (this.decodedSamples[timbre].size === 0) {
@@ -1514,7 +1575,7 @@ export class PianoEngine {
 
     this.playSingleTone(ctx, dryDestination, reverbInput, keyId, keyId, timbre, 0, 1);
 
-    // Subtle, zero-clutter single-note drum accompaniment:
+    // Punchy, zero-clutter single-note drum accompaniment:
     // - Never fires on glissando sweeps or wrong guided keys (`melodyDrumHint === 'none'`)
     // - Throttled to >= 150ms so rapid two-hand mashing stays warm & musical
     if (options?.drumEnabled && !options.fromGlissando && options.melodyDrumHint !== 'none') {
@@ -1523,17 +1584,19 @@ export class PianoEngine {
         this.lastMelodyDrumMs = nowMs;
         const hint = options.melodyDrumHint;
         if (hint === 'phraseEnd') {
-          this.playDrumVoice(ctx, dryDestination, reverbInput, 'kick', 0.72, 0);
-          this.playDrumVoice(ctx, dryDestination, reverbInput, 'chime', 0.58, 0);
+          this.playDrumVoice(ctx, drumDestination, reverbInput, 'kick', 0.92, 0);
+          this.playDrumVoice(ctx, drumDestination, reverbInput, 'chime', 0.85, 0);
         } else if (hint === 'accent') {
-          this.playDrumVoice(ctx, dryDestination, reverbInput, 'kick', 0.76, 0);
+          this.playDrumVoice(ctx, drumDestination, reverbInput, 'kick', 0.94, 0);
+        } else if (hint === 'snare') {
+          this.playDrumVoice(ctx, drumDestination, reverbInput, 'snare', 0.88, 0);
         } else if (hint === 'pulse') {
-          this.playDrumVoice(ctx, dryDestination, reverbInput, 'shaker', 0.48, 0);
+          this.playDrumVoice(ctx, drumDestination, reverbInput, 'shaker', 0.68, 0);
         } else {
-          // Free play: low keys trigger warm Cajon kick, mid keys soft brush snare, high keys airy shaker
+          // Free play: low keys trigger punchy kick, mid keys crisp snare, high keys hi-hat
           const piece: DrumPiece = newMidi <= 60 ? 'kick' : newMidi <= 67 ? 'snare' : 'shaker';
-          const vel = piece === 'kick' ? 0.72 : piece === 'snare' ? 0.56 : 0.48;
-          this.playDrumVoice(ctx, dryDestination, reverbInput, piece, vel, 0);
+          const vel = piece === 'kick' ? 0.94 : piece === 'snare' ? 0.88 : 0.76;
+          this.playDrumVoice(ctx, drumDestination, reverbInput, piece, vel, 0);
         }
       }
     }
@@ -1546,7 +1609,7 @@ export class PianoEngine {
       fromGlissando?: boolean;
       chordMode?: boolean;
       drumEnabled?: boolean;
-      melodyDrumHint?: 'accent' | 'pulse' | 'phraseEnd' | 'none';
+      melodyDrumHint?: 'accent' | 'snare' | 'pulse' | 'phraseEnd' | 'none';
       rhythmPreset?: RhythmPreset;
       arpeggioStepMs?: number;
       arpeggioSteps?: number;
@@ -1635,8 +1698,15 @@ export class PianoEngine {
         : Math.max(60, Math.round(noteMs * 0.85));
       const arpStepMs = beatMs / 2;
       const isDownbeat = Math.abs(noteBeatStart % 4) < 0.01;
-      const melodyDrumHint: 'accent' | 'pulse' | 'phraseEnd' =
-        note.beats >= 2 || idx === track.length - 1 ? 'phraseEnd' : isDownbeat ? 'accent' : 'pulse';
+      const isBackbeat = Math.abs((noteBeatStart % 4) - 2) < 0.01;
+      const melodyDrumHint: 'accent' | 'snare' | 'pulse' | 'phraseEnd' =
+        note.beats >= 2 || idx === track.length - 1
+          ? 'phraseEnd'
+          : isDownbeat
+            ? 'accent'
+            : isBackbeat
+              ? 'snare'
+              : 'pulse';
 
       const onTimer = window.setTimeout(() => {
         this.demoTimers.delete(onTimer);
@@ -1690,11 +1760,13 @@ export class PianoEngine {
     this.reverbNode?.disconnect();
     this.reverbReturn?.disconnect();
     this.masterGain?.disconnect();
+    this.drumBus?.disconnect();
     this.compressor?.disconnect();
     this.limiter?.disconnect();
     this.reverbNode = null;
     this.reverbReturn = null;
     this.masterGain = null;
+    this.drumBus = null;
     this.compressor = null;
     this.limiter = null;
     this.busContext = null;

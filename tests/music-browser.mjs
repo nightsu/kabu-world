@@ -224,13 +224,11 @@ try {
       `[${vp.name}] Drum accompaniment button toggles on`,
     );
     await assertSingleScreen(page);
-    if (vp.name !== '844x390') {
-      assert.equal(
-        await page.locator('[data-stage-drum-kit]').count(),
-        1,
-        `[${vp.name}] Stage mini drum kit appears in front of Bear when drum mode is active`,
-      );
-    }
+    assert.equal(
+      await page.locator('[data-stage-drum-kit]').count(),
+      0,
+      `[${vp.name}] Stage stays clean without extra drum prop overlay`,
+    );
 
     await page.locator('[data-chord-btn]').click();
     assert.equal(await page.locator('[data-chord-btn]').getAttribute('aria-pressed'), 'true');
