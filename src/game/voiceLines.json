@@ -1182,6 +1182,18 @@
     "text": "单音模式！"
   },
   {
+    "id": "music-drum-on",
+    "role": "bear",
+    "message": "小熊背起小军鼓：咚咚锵！小熊来给卡布打鼓伴奏咯！",
+    "text": "咚咚锵！小熊来给卡布打鼓伴奏咯！"
+  },
+  {
+    "id": "music-drum-off",
+    "role": "bear",
+    "message": "小熊收好小鼓槌：小鼓先轻轻歇一歇，专心听卡布弹琴！",
+    "text": "小鼓先歇一歇，专心听卡布弹琴！"
+  },
+  {
     "id": "music-style-arp",
     "role": "narrator",
     "message": "换成温柔的分解伴奏啦！",

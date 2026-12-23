@@ -657,4 +657,93 @@ describe('PianoEngine acoustic chain', () => {
       vi.unstubAllGlobals();
     }
   });
+
+  it('synchronizes unplugged drum accompaniment to the chord bar grid, stops after one bar on release, and guards melody mode from wrong-key or glissando clutter', async () => {
+    vi.useFakeTimers();
+    const prevWindow = globalThis.window;
+    globalThis.window = globalThis;
+    const mockFetch = vi.fn().mockResolvedValue({
+      ok: true,
+      arrayBuffer: async () => new ArrayBuffer(16),
+    });
+    vi.stubGlobal('fetch', mockFetch);
+
+    try {
+      const { ctx } = createMockAudioContext();
+      const engine = new PianoEngine(() => ctx);
+      await engine.preloadTimbre('piano');
+
+      const drumEvents = [];
+      engine.setDrumHitListener((ev) => {
+        drumEvents.push({ stepMs: Math.round(ctx.currentTime * 1000), ...ev });
+      });
+
+      // 1. Chord mode + drumEnabled: 1 tap (noteOn + noteOff) plays exactly 1 bar (8 eighth-note steps) then stops!
+      engine.noteOn('C4', 'piano', {
+        chordMode: true,
+        drumEnabled: true,
+        rhythmPreset: 'bouncy',
+        arpeggioStepMs: 200,
+        arpeggioSteps: 8,
+      });
+      engine.noteOff('C4');
+
+      // Step 0 fires immediately: bouncy beat 1 has kick + shaker
+      expect(drumEvents.map((e) => e.piece)).toEqual(['kick', 'shaker']);
+
+      // Advance across remaining 7 steps (7 * 200ms = 1400ms) + 1000ms idle silence after bar ends
+      for (let t = 0; t < 2400; t += 200) {
+        ctx.currentTime += 0.2;
+        await vi.advanceTimersByTimeAsync(200);
+      }
+      const barHitCount = drumEvents.length;
+      // Bouncy 8-step bar has 12 hits total, and ZERO hits after 1600ms once the bar completes!
+      expect(barHitCount).toBe(12);
+      expect(drumEvents.every((e) => e.stepMs < 1500)).toBe(true);
+      expect(drumEvents.some((e) => e.piece === 'snare')).toBe(true);
+
+      // 2. Guided single-note mode: wrong key ('none') and glissando never trigger drums;
+      // phraseEnd triggers warm kick + chime; rapid <150ms double-mash is throttled cleanly.
+      drumEvents.length = 0;
+      engine.noteOn('G3', 'piano', {
+        drumEnabled: true,
+        melodyDrumHint: 'none',
+      });
+      engine.noteOn('A3', 'piano', {
+        drumEnabled: true,
+        fromGlissando: true,
+      });
+      expect(drumEvents).toHaveLength(0);
+
+      await vi.advanceTimersByTimeAsync(200);
+      engine.noteOn('C4', 'piano', {
+        drumEnabled: true,
+        melodyDrumHint: 'phraseEnd',
+      });
+      expect(drumEvents.map((e) => e.piece)).toEqual(['kick', 'chime']);
+
+      // Immediate second mash 30ms later is throttled (< 150ms) so drums never machine-gun
+      await vi.advanceTimersByTimeAsync(30);
+      engine.noteOn('D4', 'piano', {
+        drumEnabled: true,
+        melodyDrumHint: 'accent',
+      });
+      expect(drumEvents).toHaveLength(2);
+
+      // Celebration fill emits upbeat kick -> snare -> snare -> kick + chime
+      drumEvents.length = 0;
+      engine.playCelebrationFill();
+      for (let t = 0; t < 500; t += 50) {
+        ctx.currentTime += 0.05;
+        await vi.advanceTimersByTimeAsync(50);
+      }
+      expect(drumEvents.map((e) => e.piece)).toEqual(['kick', 'snare', 'snare', 'kick', 'chime']);
+
+      engine.dispose();
+    } finally {
+      vi.useRealTimers();
+      globalThis.window = prevWindow;
+      vi.unstubAllGlobals();
+    }
+  });
 });

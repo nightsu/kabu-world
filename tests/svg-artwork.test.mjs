@@ -32,6 +32,7 @@ import {
 } from '../src/worlds/robot/RobotArtwork';
 import { RobotMemoryCard } from '../src/worlds/robot/RobotMemoryCard';
 import { initialRobotState } from '../src/worlds/robot/model';
+import { DrumModeIcon, StageMiniDrumArt } from '../src/worlds/music/MusicArtwork';
 
 test('all six foods and basket render pure inline SVG without external bitmap images', () => {
   for (const food of FOODS) {
@@ -256,4 +257,18 @@ test('robot world artwork and memory card render pure inline SVG without raster 
   );
   assert.ok(card.startsWith('<svg'));
   assert.equal(card.includes('<image'), false);
+
+  const drumBtnSvg = renderToStaticMarkup(createElement(DrumModeIcon));
+  assert.ok(drumBtnSvg.startsWith('<svg'));
+  assert.equal(drumBtnSvg.includes('<image'), false);
+  assert.equal(drumBtnSvg.includes('<text'), false);
+
+  for (const piece of [null, 'kick', 'snare', 'shaker', 'chime']) {
+    const stageDrumSvg = renderToStaticMarkup(
+      createElement(StageMiniDrumArt, { activePiece: piece }),
+    );
+    assert.ok(stageDrumSvg.startsWith('<svg'));
+    assert.equal(stageDrumSvg.includes('<image'), false);
+    assert.equal(stageDrumSvg.includes('<text'), false);
+  }
 });

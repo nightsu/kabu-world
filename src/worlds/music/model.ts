@@ -16,6 +16,7 @@ export interface MusicState {
   instrument: InstrumentId;
   mode: MusicMode;
   chordMode: boolean;
+  drumMode: boolean;
   selectedSongId: SongId | null;
   stepIndex: number;
   demoPlaying: boolean;
@@ -29,6 +30,7 @@ export type MusicAction =
   | { type: 'SELECT_SONG'; songId: SongId }
   | { type: 'SET_FREE_MODE' }
   | { type: 'TOGGLE_CHORD_MODE' }
+  | { type: 'TOGGLE_DRUM_MODE' }
   | { type: 'SET_TIMBRE'; timbre: TimbreId }
   | { type: 'START_DEMO' }
   | { type: 'DEMO_NOTE'; key: KeyId | null }
@@ -42,6 +44,7 @@ export function initialMusicState(): MusicState {
     instrument: 'piano',
     mode: 'free',
     chordMode: false,
+    drumMode: false,
     selectedSongId: null,
     stepIndex: 0,
     demoPlaying: false,
@@ -137,6 +140,13 @@ export function updateMusicState(state: MusicState, action: MusicAction): MusicS
         demoPlaying: false,
         demoActiveKey: null,
         celebrating: false,
+      };
+    }
+
+    case 'TOGGLE_DRUM_MODE': {
+      return {
+        ...state,
+        drumMode: !state.drumMode,
       };
     }
 

@@ -27,6 +27,7 @@ import {
 import {
   ChordModeIcon,
   DemoPlayIcon,
+  DrumModeIcon,
   FreePlayIcon,
   ReplayIcon,
   SongIcon,
@@ -97,6 +98,9 @@ export default function MusicWorld({
     engine.setAccompanimentListener((progress) => {
       setAccompaniment(progress);
     });
+    engine.setDrumHitListener((event) => {
+      stageRef.current?.notifyDrumHit(event.piece);
+    });
     engine.setEnabled(audio.enabled);
     if (audio.enabled) {
       void engine.preloadSamples();
@@ -111,6 +115,7 @@ export default function MusicWorld({
       unsubscribeRecovery();
       if (hitTimerRef.current) window.clearTimeout(hitTimerRef.current);
       engine.setAccompanimentListener(null);
+      engine.setDrumHitListener(null);
       engine.dispose();
       engineRef.current = null;
     };
@@ -132,11 +137,14 @@ export default function MusicWorld({
   useEffect(() => {
     if (state.celebrationCount === prevCelebCount.current) return;
     prevCelebCount.current = state.celebrationCount;
+    if (state.drumMode) {
+      engineRef.current?.playCelebrationFill();
+    }
     const cheerId =
       MUSIC_CHEER_VOICE_IDS[(state.celebrationCount - 1) % MUSIC_CHEER_VOICE_IDS.length]!;
     audio.speakById(cheerId, { restart: true });
     stageRef.current?.triggerCelebration();
-  }, [state.celebrationCount, audio]);
+  }, [state.celebrationCount, state.drumMode, audio]);
 
   const handleNoteOn = useCallback(
     (
@@ -155,6 +163,20 @@ export default function MusicWorld({
         activeSong && current.mode === 'guided' && current.chordMode
           ? activeSong.chords[current.stepIndex]
           : null;
+      const activeMelodyEntry =
+        activeSong && current.mode === 'guided' && !current.chordMode && !current.celebrating
+          ? activeSong.notes[current.stepIndex]
+          : null;
+      const melodyDrumHint: 'accent' | 'pulse' | 'phraseEnd' | 'none' | undefined =
+        !current.chordMode && current.mode === 'guided' && activeSong && !current.celebrating
+          ? activeMelodyEntry?.key !== key
+            ? 'none'
+            : activeMelodyEntry.beats >= 2 || current.stepIndex === activeSong.notes.length - 1
+              ? 'phraseEnd'
+              : current.stepIndex % 4 === 0
+                ? 'accent'
+                : 'pulse'
+          : undefined;
       const barSteps = activeChordEntry
         ? activeChordEntry.beats <= 1
           ? 2
@@ -168,6 +190,8 @@ export default function MusicWorld({
       engine.noteOn(key, current.timbre, {
         fromGlissando: meta.fromGlissando,
         chordMode: current.chordMode,
+        drumEnabled: current.drumMode,
+        melodyDrumHint,
         rhythmPreset:
           (isMatchingChordEntry && activeChordEntry?.presetOverride) ||
           activeSong?.rhythmPreset ||
@@ -236,6 +260,24 @@ export default function MusicWorld({
     audio.speakById(nextEnabled ? 'music-chord-on' : 'music-chord-off', { restart: true });
   }, [audio, ensureEngine]);
 
+  const handleToggleDrumMode = useCallback(() => {
+    const current = stateRef.current;
+    const engine = ensureEngine();
+    const nextEnabled = !current.drumMode;
+    if (current.demoPlaying) {
+      engine.stopDemo();
+      engine.stopAll(0.03);
+      dispatch({ type: 'STOP_DEMO' });
+    } else if (!nextEnabled) {
+      engine.stopAll(0.05);
+    }
+    dispatch({ type: 'TOGGLE_DRUM_MODE' });
+    if (nextEnabled) {
+      engine.playCelebrationFill();
+    }
+    audio.speakById(nextEnabled ? 'music-drum-on' : 'music-drum-off', { restart: true });
+  }, [audio, ensureEngine]);
+
   const handleToggleDemo = useCallback(() => {
     const current = stateRef.current;
     if (!current.selectedSongId) return;
@@ -267,7 +309,7 @@ export default function MusicWorld({
           dispatch({ type: 'STOP_DEMO' });
         },
       },
-      { chordMode: current.chordMode },
+      { chordMode: current.chordMode, drumEnabled: current.drumMode },
     );
   }, [audio, ensureEngine, triggerConsolePulse]);
 
@@ -386,6 +428,18 @@ export default function MusicWorld({
               >
                 <ChordModeIcon />
               </button>
+
+              <button
+                type="button"
+                className={`music-pill music-pill-drum ${state.drumMode ? 'is-active' : ''}`}
+                style={{ '--pill-accent': '#E07A5F' } as React.CSSProperties}
+                onClick={handleToggleDrumMode}
+                aria-label={state.drumMode ? '关闭小鼓伴奏' : '开启小鼓伴奏'}
+                aria-pressed={state.drumMode}
+                data-drum-btn
+              >
+                <DrumModeIcon />
+              </button>
             </div>
 
             {/* Fixed demo button slot (always occupies space so the dock never shifts horizontally) */}
@@ -421,6 +475,7 @@ export default function MusicWorld({
         <section className="music-stage-wrap" aria-label="森林音乐舞台">
           <MusicStageRive
             timbre={state.timbre}
+            drumMode={state.drumMode}
             isPlaying={state.demoPlaying}
             isDemoMode={state.demoPlaying}
             isCelebrating={state.celebrating}

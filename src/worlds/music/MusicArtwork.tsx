@@ -392,6 +392,169 @@ export function ChordModeIcon() {
   );
 }
 
+export function DrumModeIcon() {
+  return (
+    <svg viewBox="0 0 36 36" className="music-svg-icon" aria-hidden="true">
+      {/* Crossed wooden drumsticks + round tips above drumhead */}
+      <g stroke="#7A4C2A" strokeWidth="2.1" strokeLinecap="round">
+        <line x1="8" y1="6.5" x2="19.5" y2="14.5" />
+        <line x1="28" y1="6.5" x2="16.5" y2="14.5" />
+      </g>
+      <circle cx="19.8" cy="14.7" r="2.1" fill="#FCE5BE" stroke="#7A4C2A" strokeWidth="1.3" />
+      <circle cx="16.2" cy="14.7" r="2.1" fill="#FCE5BE" stroke="#7A4C2A" strokeWidth="1.3" />
+      {/* Warm wooden parade snare shell */}
+      <path
+        d="M7.5 16.8v9.4c0 2.6 4.7 4.6 10.5 4.6s10.5-2 10.5-4.6v-9.4Z"
+        fill="#E88B6E"
+        stroke="#7D3B2A"
+        strokeWidth="1.9"
+        strokeLinejoin="round"
+      />
+      {/* Zigzag tension cord */}
+      <path
+        d="M8.4 20.5l3.2 5.4 3.2-5.2 3.2 5.4 3.2-5.4 3.2 5.2 3.2-5.4"
+        fill="none"
+        stroke="#FFF6E5"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      {/* Bottom wood rim */}
+      <path
+        d="M7.5 25.8c0 2.6 4.7 4.6 10.5 4.6s10.5-2 10.5-4.6"
+        fill="none"
+        stroke="#C9924A"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+      />
+      {/* Cream drumhead & rim */}
+      <ellipse
+        cx="18"
+        cy="16.8"
+        rx="10.5"
+        ry="4.1"
+        fill="#FFFBF2"
+        stroke="#8C5430"
+        strokeWidth="1.9"
+      />
+      <ellipse cx="18" cy="16.8" rx="6.8" ry="2.2" fill="#F6EAD4" />
+    </svg>
+  );
+}
+
+export function StageMiniDrumArt({
+  activePiece,
+}: {
+  activePiece: 'kick' | 'snare' | 'shaker' | 'chime' | null;
+}) {
+  const isCymbalHit = activePiece === 'shaker' || activePiece === 'chime';
+  const isDrumHit = activePiece === 'kick' || activePiece === 'snare';
+  return (
+    <svg
+      viewBox="0 0 88 64"
+      className={`music-stage-drum-svg ${isDrumHit ? 'is-drum-hit' : ''} ${isCymbalHit ? 'is-cymbal-hit' : ''}`}
+      aria-hidden="true"
+    >
+      {/* Brass mini crash/hi-hat stand on right */}
+      <line
+        x1="67"
+        y1="15"
+        x2="65"
+        y2="52"
+        stroke="#8E6842"
+        strokeWidth="2.6"
+        strokeLinecap="round"
+      />
+      <path
+        d="M58 53l7-4 7 4"
+        fill="none"
+        stroke="#8E6842"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <g className="music-stage-cymbal">
+        <ellipse
+          cx="67"
+          cy="14"
+          rx="13.5"
+          ry="4.2"
+          transform="rotate(-8 67 14)"
+          fill="#F9D667"
+          stroke="#A8741E"
+          strokeWidth="1.9"
+        />
+        <ellipse cx="67" cy="13.2" rx="4" ry="1.6" transform="rotate(-8 67 13.2)" fill="#FFF4BD" />
+      </g>
+
+      {/* Wooden tom/snare stand */}
+      <path
+        d="M24 55l12-9 12 9M36 41v12"
+        fill="none"
+        stroke="#8E6842"
+        strokeWidth="2.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+
+      {/* Storybook wooden snare drum */}
+      <g className="music-stage-snare">
+        <path
+          d="M17 27v13c0 4.2 8.5 7.4 19 7.4s19-3.2 19-7.4V27Z"
+          fill="#E5886B"
+          stroke="#7A3A29"
+          strokeWidth="2.1"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M19 31.5l5.6 9 5.7-8.8 5.7 9 5.7-9 5.6 8.8 5.7-9"
+          fill="none"
+          stroke="#FFF6E6"
+          strokeWidth="1.7"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <ellipse
+          cx="36"
+          cy="27"
+          rx="19"
+          ry="6.6"
+          fill="#FFFDF6"
+          stroke="#8B532F"
+          strokeWidth="2.1"
+        />
+        <ellipse cx="36" cy="27" rx="12" ry="3.6" fill="#F5E7CE" />
+      </g>
+
+      {/* Animated drumstick bounce */}
+      <g className="music-stage-stick-left">
+        <line
+          x1="15"
+          y1="14"
+          x2="31"
+          y2="25"
+          stroke="#7A4C2A"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+        />
+        <circle cx="31.5" cy="25.3" r="2.5" fill="#FCE5BE" stroke="#7A4C2A" strokeWidth="1.3" />
+      </g>
+      <g className="music-stage-stick-right">
+        <line
+          x1="54"
+          y1="13"
+          x2="41"
+          y2="25"
+          stroke="#7A4C2A"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+        />
+        <circle cx="40.5" cy="25.3" r="2.5" fill="#FCE5BE" stroke="#7A4C2A" strokeWidth="1.3" />
+      </g>
+    </svg>
+  );
+}
+
 export function DemoPlayIcon({ playing }: { playing: boolean }) {
   if (playing) {
     return (

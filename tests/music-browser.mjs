@@ -216,7 +216,22 @@ try {
       `[${vp.name}] Pressing a key interrupts demo cleanly`,
     );
 
-    // Toggle chord mode on WHILE Ode to Joy is selected -> stays compatible on chord track (first chord C4)
+    // Toggle drum accompaniment on + chord mode on WHILE Ode to Joy is selected -> stays compatible on chord track (first chord C4)
+    await page.locator('[data-drum-btn]').click();
+    assert.equal(
+      await page.locator('[data-drum-btn]').getAttribute('aria-pressed'),
+      'true',
+      `[${vp.name}] Drum accompaniment button toggles on`,
+    );
+    await assertSingleScreen(page);
+    if (vp.name !== '844x390') {
+      assert.equal(
+        await page.locator('[data-stage-drum-kit]').count(),
+        1,
+        `[${vp.name}] Stage mini drum kit appears in front of Bear when drum mode is active`,
+      );
+    }
+
     await page.locator('[data-chord-btn]').click();
     assert.equal(await page.locator('[data-chord-btn]').getAttribute('aria-pressed'), 'true');
     assert.equal(
@@ -246,6 +261,8 @@ try {
     );
     await page.locator('[data-chord-btn]').click();
     assert.equal(await page.locator('[data-chord-btn]').getAttribute('aria-pressed'), 'false');
+    await page.locator('[data-drum-btn]').click();
+    assert.equal(await page.locator('[data-drum-btn]').getAttribute('aria-pressed'), 'false');
 
     // Capture screenshots for key viewports
     if (['1280x720', '390x844', '844x390'].includes(vp.name)) {

@@ -286,6 +286,29 @@ describe('music world state machine', () => {
     expect(state.selectedSongId).toBeNull();
   });
 
+  it('toggles drumMode cleanly without disrupting selected song progress or chord mode', () => {
+    let state = initialMusicState();
+    expect(state.drumMode).toBe(false);
+
+    state = updateMusicState(state, { type: 'SELECT_SONG', songId: 'hands' });
+    state = updateMusicState(state, { type: 'PRESS_KEY', key: 'G3' });
+    expect(state.stepIndex).toBe(1);
+
+    state = updateMusicState(state, { type: 'TOGGLE_DRUM_MODE' });
+    expect(state.drumMode).toBe(true);
+    expect(state.selectedSongId).toBe('hands');
+    expect(state.stepIndex).toBe(1);
+
+    state = updateMusicState(state, { type: 'TOGGLE_CHORD_MODE' });
+    expect(state.chordMode).toBe(true);
+    expect(state.drumMode).toBe(true);
+    expect(state.stepIndex).toBe(0);
+
+    state = updateMusicState(state, { type: 'TOGGLE_DRUM_MODE' });
+    expect(state.drumMode).toBe(false);
+    expect(state.chordMode).toBe(true);
+  });
+
   it('interrupts demo playback cleanly when any key is pressed', () => {
     let state = updateMusicState(initialMusicState(), { type: 'SELECT_SONG', songId: 'ode' });
     state = updateMusicState(state, { type: 'START_DEMO' });

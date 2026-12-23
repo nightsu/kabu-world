@@ -2,6 +2,7 @@ import { useEffect, useImperativeHandle, useRef, useState, type RefObject } from
 import { Alignment, Fit, Layout, useRive } from '@rive-app/react-webgl2';
 import AnimalPuppet, { type Puppets } from '../../components/AnimalPuppet';
 import { AnimalArt } from '../../components/SvgArtwork';
+import type { DrumPiece } from '../../lib/PianoEngine';
 import {
   initRiveRuntime,
   loadRiveBuffer,
@@ -11,6 +12,7 @@ import {
 import rabbitUrl from '../../assets/rive/rabbit.riv?url';
 import bearUrl from '../../assets/rive/bear.riv?url';
 import squirrelUrl from '../../assets/rive/squirrel.riv?url';
+import { StageMiniDrumArt } from './MusicArtwork';
 import { TIMBRE_BY_ID, type TimbreId } from './songs';
 
 // Optional pre-compiled music-stage.riv: discovered via glob so builds succeed cleanly
@@ -35,6 +37,7 @@ export function preloadMusicRiveAssets(): Promise<void> {
 
 export interface MusicStageController {
   notifyNoteHit: (pitch: number, clientX: number | null, clientY: number | null) => void;
+  notifyDrumHit: (piece: DrumPiece) => void;
   triggerCelebration: () => void;
 }
 
@@ -269,6 +272,7 @@ function MusicStageVectorBackdrop({ isCelebrating }: { isCelebrating: boolean })
 
 interface MusicStageRiveProps {
   timbre: TimbreId;
+  drumMode: boolean;
   isPlaying: boolean;
   isDemoMode: boolean;
   isCelebrating: boolean;
@@ -280,6 +284,7 @@ interface MusicStageRiveProps {
 
 export function MusicStageRive({
   timbre,
+  drumMode,
   isPlaying,
   isDemoMode,
   isCelebrating,
@@ -293,9 +298,12 @@ export function MusicStageRive({
   const [lastPitch, setLastPitch] = useState(0.5);
   const [hitCounter, setHitCounter] = useState(0);
   const [floatingNotes, setFloatingNotes] = useState<FloatingNote[]>([]);
+  const [activeDrumPiece, setActiveDrumPiece] = useState<DrumPiece | null>(null);
 
   const puppetsRef = useRef<Puppets>({});
   const noteIdRef = useRef(1);
+  const drumPulseTimerRef = useRef(0);
+  const lastBearGrooveMsRef = useRef(0);
   const prevCelebRef = useRef(celebrationCount);
 
   useEffect(() => {
@@ -317,6 +325,13 @@ export function MusicStageRive({
       active = false;
     };
   }, []);
+
+  useEffect(
+    () => () => {
+      if (drumPulseTimerRef.current) window.clearTimeout(drumPulseTimerRef.current);
+    },
+    [],
+  );
 
   useImperativeHandle(
     controllerRef,
@@ -341,6 +356,25 @@ export function MusicStageRive({
           window.setTimeout(() => {
             setFloatingNotes((prev) => prev.filter((item) => item.id !== id));
           }, 900);
+        }
+      },
+      notifyDrumHit: (piece: DrumPiece) => {
+        if (!reducedMotion) {
+          setActiveDrumPiece(piece);
+          if (drumPulseTimerRef.current) window.clearTimeout(drumPulseTimerRef.current);
+          drumPulseTimerRef.current = window.setTimeout(() => {
+            drumPulseTimerRef.current = 0;
+            setActiveDrumPiece(null);
+          }, 150);
+
+          // Let Bear gently groove along on main kick/snare hits without spamming Rive triggers
+          if (piece === 'kick' || piece === 'snare') {
+            const now = performance.now();
+            if (now - lastBearGrooveMsRef.current >= 900) {
+              lastBearGrooveMsRef.current = now;
+              puppetsRef.current.bear?.play('onFidget');
+            }
+          }
         }
       },
       triggerCelebration: () => {
@@ -385,7 +419,9 @@ export function MusicStageRive({
 
       {/* Bandmates: Bear (low), Rabbit (mid), Squirrel (high) */}
       <div className="music-bandmates" aria-hidden="true">
-        <div className="music-bandmate music-bandmate-bear">
+        <div
+          className={`music-bandmate music-bandmate-bear ${drumMode && activeDrumPiece ? 'is-drumming' : ''}`}
+        >
           <div className="music-bandmate-fallback">
             <AnimalArt animal="bear" happy={isCelebrating} />
           </div>
@@ -399,6 +435,11 @@ export function MusicStageRive({
             reducedMotion={reducedMotion}
             puppets={puppetsRef.current}
           />
+          {drumMode && (
+            <div className="music-stage-drum-kit" data-stage-drum-kit>
+              <StageMiniDrumArt activePiece={activeDrumPiece} />
+            </div>
+          )}
         </div>
 
         <div className="music-bandmate music-bandmate-rabbit">
