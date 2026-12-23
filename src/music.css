@@ -452,9 +452,22 @@
 }
 
 .piano-led-pip.is-goal {
-  background: #ffd866;
+  background: var(--pip-color);
   opacity: 0.95;
-  box-shadow: 0 0 8px rgba(255, 216, 102, 0.8);
+  box-shadow: 0 0 9px color-mix(in srgb, var(--pip-color) 85%, transparent);
+  animation: piano-led-goal-breathe 1.55s ease-in-out infinite;
+}
+
+@keyframes piano-led-goal-breathe {
+  0%,
+  100% {
+    opacity: 0.52;
+    box-shadow: 0 0 4px color-mix(in srgb, var(--pip-color) 50%, transparent);
+  }
+  50% {
+    opacity: 1;
+    box-shadow: 0 0 10px color-mix(in srgb, var(--pip-color) 92%, transparent);
+  }
 }
 
 .piano-led-pip.is-lit {
@@ -616,10 +629,17 @@
 
 .piano-key-white.is-target,
 .piano-key-white.is-target-preview {
-  background: linear-gradient(180deg, #f5f0e3 0%, #fffef8 14%, #fdf7e4 82%, #f8ecc7 100%);
+  background: linear-gradient(
+    180deg,
+    #f3ede1 0%,
+    #fffef9 14%,
+    color-mix(in srgb, var(--key-rainbow) 9%, #fcf8ee) 78%,
+    color-mix(in srgb, var(--key-rainbow) 18%, #efe5d3) 100%
+  );
   box-shadow:
-    inset 0 -9px 0 #e2cea0,
-    inset 0 0 0 1.5px rgba(235, 178, 62, 0.42);
+    inset 0 -9px 0 color-mix(in srgb, var(--key-rainbow) 36%, #ddd0b9),
+    inset 0 0 0 1.5px color-mix(in srgb, var(--key-rainbow) 45%, transparent),
+    inset 1px 0 0 rgba(255, 255, 255, 0.85);
 }
 
 .piano-key-white.is-target::after,
@@ -635,42 +655,67 @@
 
 .piano-key-white.is-target-preview::after {
   background:
-    radial-gradient(circle at 50% 60%, rgba(255, 214, 96, 0.48) 0%, rgba(255, 214, 96, 0) 76%),
-    linear-gradient(180deg, rgba(255, 232, 148, 0.24) 0%, rgba(255, 210, 86, 0.48) 100%);
+    radial-gradient(
+      ellipse 120% 58% at 50% 92%,
+      color-mix(in srgb, var(--key-rainbow) 46%, transparent) 0%,
+      transparent 78%
+    ),
+    linear-gradient(
+      180deg,
+      transparent 28%,
+      color-mix(in srgb, var(--key-rainbow) 16%, transparent) 68%,
+      color-mix(in srgb, var(--key-rainbow) 38%, transparent) 100%
+    );
   box-shadow:
-    inset 0 -9px 0 rgba(226, 182, 74, 0.65),
-    inset 0 0 0 2px rgba(240, 178, 52, 0.65);
+    inset 0 -9px 0 color-mix(in srgb, var(--key-rainbow) 54%, #cbb9a2),
+    inset 0 0 0 2px color-mix(in srgb, var(--key-rainbow) 68%, #7a5c3e);
   animation: piano-key-breathe-soft 1.55s ease-in-out infinite;
 }
 
 .piano-key-white.is-target::after {
   background:
-    radial-gradient(circle at 50% 60%, rgba(255, 206, 68, 0.72) 0%, rgba(255, 206, 68, 0) 76%),
-    linear-gradient(180deg, rgba(255, 226, 122, 0.42) 0%, rgba(255, 198, 58, 0.78) 100%);
+    radial-gradient(
+      ellipse 135% 64% at 50% 90%,
+      color-mix(in srgb, var(--key-rainbow) 68%, transparent) 0%,
+      transparent 78%
+    ),
+    linear-gradient(
+      180deg,
+      transparent 16%,
+      color-mix(in srgb, var(--key-rainbow) 24%, transparent) 58%,
+      color-mix(in srgb, var(--key-rainbow) 62%, transparent) 100%
+    );
   box-shadow:
-    inset 0 -9px 0 #dfa930,
-    inset 0 0 0 3px #f0ab24,
-    0 0 22px rgba(255, 198, 58, 0.65);
+    inset 0 -9px 0 color-mix(in srgb, var(--key-rainbow) 76%, #6e4e32),
+    inset 0 0 0 2.6px color-mix(in srgb, var(--key-rainbow) 82%, #5c3d24),
+    0 0 18px var(--key-glow);
   animation: piano-key-breathe 1.55s ease-in-out infinite;
+}
+
+.piano-key-white.is-target .piano-rainbow-strip {
+  opacity: 1;
+  box-shadow:
+    inset 0 -2px 0 rgba(0, 0, 0, 0.08),
+    0 0 10px var(--key-glow);
 }
 
 @keyframes piano-key-breathe-soft {
   0%,
   100% {
-    opacity: 0.1;
+    opacity: 0.18;
   }
   50% {
-    opacity: 0.78;
+    opacity: 0.7;
   }
 }
 
 @keyframes piano-key-breathe {
   0%,
   100% {
-    opacity: 0.12;
+    opacity: 0.28;
   }
   50% {
-    opacity: 1;
+    opacity: 0.96;
   }
 }
 
@@ -820,7 +865,7 @@
   width: clamp(22px, 3.6vw, 34px);
   height: clamp(22px, 3.6vw, 34px);
   display: block;
-  filter: drop-shadow(0 3px 5px rgba(186, 122, 24, 0.35));
+  filter: drop-shadow(0 2px 4px rgba(58, 42, 26, 0.22));
 }
 
 .piano-repeat-dots {
@@ -854,7 +899,7 @@
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  border: 1.5px solid rgba(240, 178, 50, 0.75);
+  border: 2px solid color-mix(in srgb, var(--key-rainbow) 86%, #6e4e32);
   transform: translate(-50%, -50%) scale(0.8);
   animation: piano-hit-ring 280ms cubic-bezier(0.23, 1, 0.32, 1) forwards;
 }
@@ -1173,6 +1218,7 @@
   .piano-target-star,
   .piano-key-white.is-target::after,
   .piano-key-white.is-target-preview::after,
+  .piano-led-pip.is-goal,
   .music-floating-note,
   .piano-trail-dot,
   .ms-celebration-stars {

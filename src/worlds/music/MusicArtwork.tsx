@@ -431,12 +431,30 @@ export function ReplayIcon() {
 export function TargetKeyStar() {
   return (
     <svg viewBox="0 0 36 36" className="piano-target-star" aria-hidden="true">
+      {/* Soft cream sticker outline so the warm-gold star pops cleanly on yellow & cool keys alike */}
       <path
-        d="M18 4l3.9 8.1 8.9 1.3-6.4 6.3 1.5 8.8L18 24.3l-7.9 4.2 1.5-8.8-6.4-6.3 8.9-1.3Z"
-        fill="#FFD859"
-        stroke="#C4831D"
-        strokeWidth="2.2"
+        d="M18 4.4l3.8 7.8 8.6 1.25-6.2 6.05 1.46 8.55L18 24l-7.66 4.05 1.46-8.55-6.2-6.05 8.6-1.25Z"
+        fill="none"
+        stroke="#FFFDF6"
+        strokeWidth="4.6"
         strokeLinejoin="round"
+      />
+      <path
+        d="M18 4.4l3.8 7.8 8.6 1.25-6.2 6.05 1.46 8.55L18 24l-7.66 4.05 1.46-8.55-6.2-6.05 8.6-1.25Z"
+        fill="#FFD85C"
+        stroke="#B87A1E"
+        strokeWidth="1.9"
+        strokeLinejoin="round"
+      />
+      {/* Gentle inner specular highlight */}
+      <path
+        d="M18 8.6l1.7 3.6 3.9.55-2.8 2.75"
+        fill="none"
+        stroke="#FFF6CF"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        opacity="0.85"
       />
     </svg>
   );
