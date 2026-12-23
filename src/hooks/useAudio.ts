@@ -7,6 +7,7 @@ import {
   type FlybyDirection,
   type SfxKind,
 } from '../lib/SoundEffects';
+import { AudioContextManager } from '../lib/audioContextManager';
 import { recordingUrls } from '../assets/recordings';
 
 export function useAudio() {
@@ -18,65 +19,109 @@ export function useAudio() {
     }
   });
   const [speaking, setSpeaking] = useState<SpeakingState | null>(null);
-  const context = useRef<AudioContext | null>(null);
+  const managerRef = useRef<AudioContextManager | null>(null);
   const player = useRef<VoicePlayer | null>(null);
   const sfxEngine = useRef<SoundEffects | null>(null);
   const chimeVersion = useRef(0);
   const notes = useRef(new Set<OscillatorNode>());
   const hasInteracted = useRef(false);
+  const decodedContextRef = useRef<AudioContext | null>(null);
+  const rawVoiceBytes = useRef(new Map<string, ArrayBuffer>());
   const decodedBuffers = useRef(new Map<string, AudioBuffer>());
   const pendingDecodes = useRef(new Map<string, Promise<AudioBuffer | null>>());
 
-  const ensureVoiceContext = useCallback((): AudioContext | null => {
-    if (typeof window === 'undefined' || typeof AudioContext === 'undefined') return null;
-    try {
-      if (context.current && context.current.state === 'closed') {
-        context.current = null;
-        decodedBuffers.current.clear();
-        pendingDecodes.current.clear();
-      }
-      context.current ??= new AudioContext();
-      if (context.current.state !== 'running') {
-        void context.current.resume().catch(() => {});
-      }
-      return context.current;
-    } catch {
-      return null;
-    }
+  const getManager = useCallback((): AudioContextManager => {
+    managerRef.current ??= new AudioContextManager();
+    return managerRef.current;
   }, []);
 
+  const syncVoiceBufferContext = useCallback((ctx: AudioContext) => {
+    if (decodedContextRef.current && decodedContextRef.current !== ctx) {
+      decodedBuffers.current.clear();
+      pendingDecodes.current.clear();
+    }
+    decodedContextRef.current = ctx;
+  }, []);
+
+  const ensureVoiceContext = useCallback((): AudioContext | null => {
+    const mgr = getManager();
+    const ctx = mgr.getContext();
+    if (!ctx) return null;
+    syncVoiceBufferContext(ctx);
+    return ctx;
+  }, [getManager, syncVoiceBufferContext]);
+
+  const ensureAudioRunning = useCallback(
+    (fromUserGesture = true): Promise<AudioContext | null> => {
+      if (fromUserGesture) {
+        hasInteracted.current = true;
+      }
+      return getManager()
+        .ensureRunning({ fromUserGesture })
+        .then((ctx) => {
+          if (ctx) syncVoiceBufferContext(ctx);
+          return ctx;
+        });
+    },
+    [getManager, syncVoiceBufferContext],
+  );
+
+  const getBusEpoch = useCallback((): number => {
+    return getManager().getBusEpoch();
+  }, [getManager]);
+
+  const onAudioRecovery = useCallback(
+    (listener: (ctx: AudioContext, busEpoch: number) => void): (() => void) => {
+      return getManager().onRecovery(listener);
+    },
+    [getManager],
+  );
+
   const decodeVoiceBuffer = useCallback(
-    async (id: string, url: string): Promise<AudioBuffer | null> => {
+    async (id: string, url: string, targetCtx?: AudioContext): Promise<AudioBuffer | null> => {
+      const audio = targetCtx ?? ensureVoiceContext();
+      if (!audio) return null;
+      syncVoiceBufferContext(audio);
+
       const cached = decodedBuffers.current.get(id);
       if (cached) return cached;
       const pending = pendingDecodes.current.get(id);
       if (pending) return pending;
-      const audio = ensureVoiceContext();
-      if (!audio) return null;
-      const job = fetch(url)
-        .then((res) => (res.ok ? res.arrayBuffer() : null))
-        .then((bytes) => (bytes ? audio.decodeAudioData(bytes) : null))
-        .then((buffer) => {
-          if (buffer) decodedBuffers.current.set(id, buffer);
+
+      const job = (async () => {
+        try {
+          let bytes = rawVoiceBytes.current.get(id);
+          if (!bytes) {
+            const res = await fetch(url);
+            if (!res.ok) return null;
+            bytes = await res.arrayBuffer();
+            rawVoiceBytes.current.set(id, bytes);
+          }
+          // Slice a copy because WebKit's `decodeAudioData` detaches the input ArrayBuffer!
+          const buffer = await audio.decodeAudioData(bytes.slice(0));
+          if (buffer && decodedContextRef.current === audio) {
+            decodedBuffers.current.set(id, buffer);
+          }
           return buffer;
-        })
-        .catch(() => null)
-        .finally(() => {
+        } catch {
+          return null;
+        } finally {
           pendingDecodes.current.delete(id);
-        });
+        }
+      })();
+
       pendingDecodes.current.set(id, job);
       return job;
     },
-    [ensureVoiceContext],
+    [ensureVoiceContext, syncVoiceBufferContext],
   );
 
   const playVoiceFallback = useCallback(
     async (id: string, url: string, onEnded: () => void): Promise<(() => void) | null> => {
-      const audio = ensureVoiceContext();
-      if (!audio) return null;
       try {
-        await audio.resume();
-        const buffer = await decodeVoiceBuffer(id, url);
+        const audio = await ensureAudioRunning(false);
+        if (!audio) return null;
+        const buffer = await decodeVoiceBuffer(id, url, audio);
         if (!buffer) return null;
         const source = audio.createBufferSource();
         const gain = audio.createGain();
@@ -104,7 +149,7 @@ export function useAudio() {
         return null;
       }
     },
-    [decodeVoiceBuffer, ensureVoiceContext],
+    [decodeVoiceBuffer, ensureAudioRunning],
   );
 
   const getPlayer = useCallback(() => {
@@ -118,9 +163,12 @@ export function useAudio() {
   }, [playVoiceFallback]);
 
   const getSfx = useCallback(() => {
-    sfxEngine.current ??= new SoundEffects();
+    sfxEngine.current ??= new SoundEffects({
+      getContext: () => ensureVoiceContext(),
+      ensureRunning: () => ensureAudioRunning(false),
+    });
     return sfxEngine.current;
-  }, []);
+  }, [ensureAudioRunning, ensureVoiceContext]);
 
   const preload = useCallback(
     (ids: readonly string[]) => {
@@ -142,31 +190,31 @@ export function useAudio() {
   const speak = useCallback(
     (text: string) => {
       hasInteracted.current = true;
-      ensureVoiceContext();
+      void ensureAudioRunning(true);
       if (!enabled) return;
       getPlayer().speak(text);
     },
-    [enabled, ensureVoiceContext, getPlayer],
+    [enabled, ensureAudioRunning, getPlayer],
   );
 
   const speakById = useCallback(
     (id: string, options?: { restart?: boolean; onlyIfIdle?: boolean }) => {
       hasInteracted.current = true;
-      ensureVoiceContext();
+      void ensureAudioRunning(true);
       if (!enabled) return;
       getPlayer().speakById(id, options);
     },
-    [enabled, ensureVoiceContext, getPlayer],
+    [enabled, ensureAudioRunning, getPlayer],
   );
 
   const playSfx = useCallback(
     (kind: SfxKind) => {
       hasInteracted.current = true;
-      ensureVoiceContext();
+      void ensureAudioRunning(true);
       if (!enabled) return;
       getSfx().play(kind);
     },
-    [enabled, ensureVoiceContext, getSfx],
+    [enabled, ensureAudioRunning, getSfx],
   );
 
   const setAmbient = useCallback(
@@ -203,13 +251,10 @@ export function useAudio() {
     for (const note of notes.current) note.stop();
     notes.current.clear();
     try {
-      const audio = ensureVoiceContext();
-      if (!audio) return;
       const version = chimeVersion.current;
-      void audio
-        .resume()
-        .then(() => {
-          if (version !== chimeVersion.current) return;
+      void ensureAudioRunning(true)
+        .then((audio) => {
+          if (!audio || version !== chimeVersion.current) return;
           [523.25, 659.25, 783.99].forEach((frequency, i) => {
             const oscillator = audio.createOscillator();
             const gain = audio.createGain();
@@ -231,19 +276,17 @@ export function useAudio() {
     } catch {
       /* Audio is optional; a silent device is still fully playable. */
     }
-  }, [enabled, ensureVoiceContext]);
+  }, [enabled, ensureAudioRunning]);
 
   useEffect(
     () => () => {
       player.current?.stop();
       sfxEngine.current?.dispose();
-      if (context.current) {
-        const closing = context.current;
-        context.current = null;
-        decodedBuffers.current.clear();
-        pendingDecodes.current.clear();
-        void closing.close().catch(() => {});
-      }
+      decodedBuffers.current.clear();
+      pendingDecodes.current.clear();
+      decodedContextRef.current = null;
+      managerRef.current?.dispose();
+      managerRef.current = null;
     },
     [],
   );
@@ -254,6 +297,7 @@ export function useAudio() {
 
   const toggle = useCallback(() => {
     hasInteracted.current = true;
+    void ensureAudioRunning(true);
     player.current?.stop();
     sfxEngine.current?.setAmbient('none');
     sfxEngine.current?.stopFlyby(0.15);
@@ -269,7 +313,7 @@ export function useAudio() {
       }
       return next;
     });
-  }, []);
+  }, [ensureAudioRunning]);
 
   return useMemo(
     () => ({
@@ -281,6 +325,9 @@ export function useAudio() {
       speakById,
       stopVoice,
       ensureAudioContext: ensureVoiceContext,
+      ensureAudioRunning,
+      getBusEpoch,
+      onAudioRecovery,
       playSfx,
       setAmbient,
       playFlyby,
@@ -290,7 +337,10 @@ export function useAudio() {
     [
       chime,
       enabled,
+      ensureAudioRunning,
       ensureVoiceContext,
+      getBusEpoch,
+      onAudioRecovery,
       playFlyby,
       playSfx,
       preload,

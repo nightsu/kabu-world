@@ -139,9 +139,19 @@ export interface AccompanimentProgress {
   isLastStep: boolean;
 }
 
+export interface PianoEngineOptions {
+  /** Single-flight recovery / unlock helper (handles wedged iOS 'interrupted' contexts) */
+  ensureRunning?: () => Promise<AudioContext | null>;
+  /** Monotonic epoch bumped on iPad rotation or post-FaceTime recovery to rebuild DSP nodes */
+  getBusEpoch?: () => number;
+}
+
 export class PianoEngine {
   private readonly getContext: () => AudioContext | null;
+  private readonly ensureRunningFn?: () => Promise<AudioContext | null>;
+  private readonly getBusEpochFn?: () => number;
   private busContext: AudioContext | null = null;
+  private busEpoch = -1;
   private sampleContext: AudioContext | null = null;
   private disposed = false;
   private masterGain: GainNode | null = null;
@@ -151,6 +161,13 @@ export class PianoEngine {
   private reverbReturn: GainNode | null = null;
   private timbreBuses: Partial<Record<TimbreId, TimbreBusChain>> = {};
 
+  /** Context-independent compressed MP3 bytes so a recreated AudioContext decodes in ~2ms offline */
+  private readonly rawSampleBytes: Record<TimbreId, Map<string, ArrayBuffer>> = {
+    piano: new Map(),
+    violin: new Map(),
+    guitar: new Map(),
+    ukulele: new Map(),
+  };
   private readonly decodedSamples: Record<TimbreId, Map<string, AudioBuffer>> = {
     piano: new Map(),
     violin: new Map(),
@@ -158,6 +175,8 @@ export class PianoEngine {
     ukulele: new Map(),
   };
   private readonly preloadPromises: Partial<Record<TimbreId, Promise<void>>> = {};
+  private resumePromise: Promise<AudioContext | null> | null = null;
+  private resumePromiseCtx: AudioContext | null = null;
 
   private readonly voices: ActiveVoice[] = [];
   private readonly lastTriggerMs = new Map<KeyId, number>();
@@ -170,8 +189,10 @@ export class PianoEngine {
   private activeArpeggio: ArpeggioRunner | null = null;
   private accompanimentListener: ((progress: AccompanimentProgress | null) => void) | null = null;
 
-  constructor(getContext: () => AudioContext | null) {
+  constructor(getContext: () => AudioContext | null, options?: PianoEngineOptions) {
     this.getContext = getContext;
+    this.ensureRunningFn = options?.ensureRunning;
+    this.getBusEpochFn = options?.getBusEpoch;
   }
 
   setAccompanimentListener(
@@ -355,19 +376,75 @@ export class PianoEngine {
     this.sampleContext = ctx;
   }
 
-  private ensureBus(): {
+  private resumeContextOnce(ctx: AudioContext): Promise<AudioContext | null> {
+    if (this.ensureRunningFn) {
+      return this.ensureRunningFn();
+    }
+    if (this.resumePromise && this.resumePromiseCtx === ctx) {
+      return this.resumePromise;
+    }
+    const job = ctx.resume().then(
+      () => {
+        if (this.resumePromise === job) {
+          this.resumePromise = null;
+          this.resumePromiseCtx = null;
+        }
+        const latest = this.getContext() ?? ctx;
+        return (latest.state as string) === 'closed' ? null : latest;
+      },
+      () => {
+        if (this.resumePromise === job) {
+          this.resumePromise = null;
+          this.resumePromiseCtx = null;
+        }
+        return null;
+      },
+    );
+    this.resumePromise = job;
+    this.resumePromiseCtx = ctx;
+    return job;
+  }
+
+  /** Force a clean rebuild of Master / Compressor / Limiter / Convolver on the next note or immediately */
+  refreshBus(): void {
+    if (this.disposed) return;
+    this.busEpoch = -1;
+    const ctx = this.getContext();
+    if (ctx && (ctx.state as string) === 'running') {
+      this.ensureBus(ctx);
+      if (this.decodedSamples.piano.size === 0) {
+        void this.preloadSamples();
+      }
+    }
+  }
+
+  private ensureBus(explicitCtx?: AudioContext): {
     ctx: AudioContext;
     dryDestination: AudioNode;
     reverbInput: AudioNode | null;
   } | null {
     if (this.disposed) return null;
-    const ctx = this.getContext();
-    if (!ctx || ctx.state === 'closed') return null;
-    if (ctx.state !== 'running') {
-      void ctx.resume().catch(() => {});
-    }
+    const ctx = explicitCtx ?? this.getContext();
+    if (!ctx || (ctx.state as string) === 'closed') return null;
     this.syncSampleContext(ctx);
-    if (this.busContext !== ctx || !this.masterGain || !this.compressor) {
+    const targetEpoch = this.getBusEpochFn ? this.getBusEpochFn() : 0;
+    if (
+      this.busContext !== ctx ||
+      this.busEpoch !== targetEpoch ||
+      !this.masterGain ||
+      !this.compressor
+    ) {
+      // Stop any voices wired into the previous bus/context before tearing it down
+      if (this.voices.length > 0) {
+        const staleVoices = this.voices.splice(0, this.voices.length);
+        for (const v of staleVoices) {
+          try {
+            v.stop(0.01);
+          } catch {
+            /* ignore */
+          }
+        }
+      }
       this.clearTimbreBuses();
       this.reverbNode?.disconnect();
       this.reverbReturn?.disconnect();
@@ -379,6 +456,7 @@ export class PianoEngine {
       this.limiter = null;
 
       this.busContext = ctx;
+      this.busEpoch = targetEpoch;
       this.masterGain = ctx.createGain();
       this.masterGain.gain.value = 0.78;
       this.compressor = ctx.createDynamicsCompressor();
@@ -417,7 +495,7 @@ export class PianoEngine {
   preloadTimbre(timbre: TimbreId): Promise<void> {
     if (this.disposed) return Promise.resolve();
     const ctx = this.getContext();
-    if (!ctx || ctx.state === 'closed') return Promise.resolve();
+    if (!ctx || (ctx.state as string) === 'closed') return Promise.resolve();
     this.syncSampleContext(ctx);
 
     const existing = this.preloadPromises[timbre];
@@ -426,6 +504,7 @@ export class PianoEngine {
     const anchors = INSTRUMENT_ANCHORS[timbre];
     const urls = instrumentSampleUrls[timbre];
     const cache = this.decodedSamples[timbre];
+    const byteCache = this.rawSampleBytes[timbre];
 
     const promise = Promise.allSettled(
       anchors.map(async ({ name }) => {
@@ -433,10 +512,16 @@ export class PianoEngine {
         const url = urls[name];
         if (!url) return;
         try {
-          const response = await fetch(url);
-          if (!response.ok) return;
-          const bytes = await response.arrayBuffer();
-          const buffer = await ctx.decodeAudioData(bytes);
+          let bytes = byteCache.get(name);
+          if (!bytes) {
+            const response = await fetch(url);
+            if (!response.ok) return;
+            bytes = await response.arrayBuffer();
+            byteCache.set(name, bytes);
+          }
+          // Slice a fresh copy so `rawSampleBytes` stays intact across AudioContext recreations
+          // even when WebKit's `decodeAudioData` detaches the passed-in ArrayBuffer!
+          const buffer = await ctx.decodeAudioData(bytes.slice(0));
           if (this.sampleContext === ctx && !this.disposed) {
             cache.set(name, buffer);
           }
@@ -907,9 +992,10 @@ export class PianoEngine {
       arpeggioSteps?: number;
       leadNotes?: readonly (KeyId | null)[];
     },
+    explicitCtx?: AudioContext,
   ): void {
     if (!this.enabled || this.disposed) return;
-    const bus = this.ensureBus();
+    const bus = this.ensureBus(explicitCtx);
     if (!bus) return;
     const { ctx, dryDestination, reverbInput } = bus;
 
@@ -966,20 +1052,27 @@ export class PianoEngine {
     }
     this.lastTriggerMs.set(keyId, nowMs);
 
-    const bus = this.ensureBus();
-    if (!bus) return;
+    const ctx = this.getContext();
+    if (!ctx || (ctx.state as string) === 'closed') return;
 
-    // On iOS/Safari, HTMLAudioElement voice lines (e.g. welcome / song completion cheers)
-    // or page transitions can leave AudioContext in 'suspended' or 'interrupted'.
-    // Resume inside the user gesture and fire the note once the context is awake.
-    if (bus.ctx.state !== 'running') {
-      void bus.ctx
-        .resume()
-        .then(() => {
-          this.triggerNoteOnBus(keyId, timbre, options);
+    // On iOS/iPadOS Safari, HTMLAudioElement voice lines, FaceTime calls, or screen rotation
+    // can leave AudioContext in 'suspended'/'interrupted' or require a bus/clock check.
+    // Use single-flight resume (or AudioContextManager.ensureRunning) so we never spam
+    // concurrent `.resume()` calls or build DSP nodes on a dead/wedged context!
+    if ((ctx.state as string) !== 'running') {
+      void this.resumeContextOnce(ctx)
+        .then((readyCtx) => {
+          if (!readyCtx || this.disposed || !this.enabled) return;
+          this.triggerNoteOnBus(keyId, timbre, options, readyCtx);
         })
         .catch(() => {});
       return;
+    }
+
+    // If an external AudioContextManager is wired in, let it run any post-rotation /
+    // post-interruption bus refresh & clock health check synchronously when already running.
+    if (this.ensureRunningFn) {
+      void this.ensureRunningFn().catch(() => {});
     }
 
     this.triggerNoteOnBus(keyId, timbre, options);
@@ -1090,6 +1183,8 @@ export class PianoEngine {
     this.limiter = null;
     this.busContext = null;
     this.sampleContext = null;
+    this.resumePromise = null;
+    this.resumePromiseCtx = null;
   }
 
   private removeVoice(id: number): void {

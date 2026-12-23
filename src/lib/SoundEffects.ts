@@ -38,8 +38,12 @@ export type FlybyDirection = 'ltr' | 'rtl';
  */
 export class SoundEffects {
   private context: AudioContext | null = null;
+  private readonly getExternalContext?: () => AudioContext | null;
+  private readonly ensureExternalRunning?: () => Promise<AudioContext | null>;
   private noiseBuffer: AudioBuffer | null = null;
+  private noiseBufferCtx: AudioContext | null = null;
   private cleaningBuffer: AudioBuffer | null = null;
+  private cleaningBufferCtx: AudioContext | null = null;
   private ambientMode: AmbientMode = 'none';
   private ambientSource: AudioBufferSourceNode | null = null;
   private ambientGain: GainNode | null = null;
@@ -49,9 +53,23 @@ export class SoundEffects {
   private flybyStop: ((fadeSec?: number) => void) | null = null;
   private voiceDucked = false;
 
+  constructor(options?: {
+    getContext?: () => AudioContext | null;
+    ensureRunning?: () => Promise<AudioContext | null>;
+  }) {
+    this.getExternalContext = options?.getContext;
+    this.ensureExternalRunning = options?.ensureRunning;
+  }
+
   private ensureContext(): AudioContext | null {
+    if (this.getExternalContext) {
+      return this.getExternalContext();
+    }
     if (typeof window === 'undefined' || typeof AudioContext === 'undefined') return null;
     try {
+      if (this.context && (this.context.state as string) === 'closed') {
+        this.context = null;
+      }
       this.context ??= new AudioContext();
       return this.context;
     } catch {
@@ -59,8 +77,24 @@ export class SoundEffects {
     }
   }
 
+  private ensureRunningContext(): Promise<AudioContext | null> {
+    if (this.ensureExternalRunning) {
+      return this.ensureExternalRunning();
+    }
+    const audio = this.ensureContext();
+    if (!audio) return Promise.resolve(null);
+    return audio
+      .resume()
+      .then(() => audio)
+      .catch(() => null);
+  }
+
   private getNoiseBuffer(audio: AudioContext): AudioBuffer {
-    if (this.noiseBuffer && this.noiseBuffer.sampleRate === audio.sampleRate) {
+    if (
+      this.noiseBuffer &&
+      this.noiseBufferCtx === audio &&
+      this.noiseBuffer.sampleRate === audio.sampleRate
+    ) {
       return this.noiseBuffer;
     }
     const length = audio.sampleRate * 2;
@@ -78,127 +112,141 @@ export class SoundEffects {
       data[i] = Math.max(-1, Math.min(1, (b0 + b1 + b2 + white * 0.08) * 0.6));
     }
     this.noiseBuffer = buffer;
+    this.noiseBufferCtx = audio;
     return buffer;
   }
 
   play(kind: SfxKind) {
+    if (this.ensureExternalRunning) {
+      void this.ensureExternalRunning()
+        .then((audio) => {
+          if (!audio) return;
+          this.dispatchPlay(audio, kind);
+        })
+        .catch(() => {});
+      return;
+    }
     const audio = this.ensureContext();
     if (!audio) return;
     void audio
       .resume()
       .then(() => {
-        const now = audio.currentTime;
-        switch (kind) {
-          case 'eat':
-            this.playCrunch(audio, now);
-            this.playCrunch(audio, now + 0.14, 0.8);
-            break;
-          case 'drink':
-            this.playBubble(audio, now, 360, 610);
-            this.playBubble(audio, now + 0.09, 440, 740);
-            this.playBubble(audio, now + 0.19, 520, 860);
-            break;
-          case 'basket':
-            this.playWoodTap(audio, now, 280, 0.05);
-            this.playWoodTap(audio, now + 0.07, 360, 0.035);
-            break;
-          case 'umbrella':
-            this.playBubble(audio, now, 980, 1480, 0.028);
-            this.playBubble(audio, now + 0.08, 780, 1180, 0.022);
-            break;
-          case 'giggle':
-            this.playBubble(audio, now, 660, 920, 0.024);
-            this.playBubble(audio, now + 0.08, 760, 1080, 0.022);
-            break;
-          case 'shutter':
-            this.playShutterClick(audio, now, 0.11);
-            this.playShutterClick(audio, now + 0.055, 0.095);
-            break;
-          case 'boop':
-            this.playBubble(audio, now, 420, 790, 0.036);
-            this.playBubble(audio, now + 0.09, 680, 940, 0.024);
-            break;
-          case 'earFlop':
-            this.playWoodTap(audio, now, 340, 0.032);
-            this.playBubble(audio, now + 0.07, 520, 740, 0.022);
-            break;
-          case 'tailWhoosh':
-            this.playCrunch(audio, now, 0.65);
-            this.playBubble(audio, now + 0.08, 460, 700, 0.022);
-            break;
-          case 'cloudPuff':
-            this.playCloudPuff(audio, now);
-            break;
-          case 'hop':
-            this.playBubble(audio, now, 390, 620, 0.022);
-            this.playBubble(audio, now + 0.11, 460, 720, 0.018);
-            break;
-          case 'step':
-            this.playWoodTap(audio, now, 175, 0.032);
-            this.playWoodTap(audio, now + 0.16, 155, 0.028);
-            break;
-          case 'rainbow':
-            [523.25, 587.33, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
-              this.playBubble(audio, now + idx * 0.075, freq * 0.98, freq, 0.015);
-            });
-            break;
-          case 'countdown3':
-            this.playCountdownTick(audio, now, 523.25, 0.085);
-            break;
-          case 'countdown2':
-            this.playCountdownTick(audio, now, 587.33, 0.092);
-            break;
-          case 'countdown1':
-            this.playCountdownTick(audio, now, 659.25, 0.1);
-            break;
-          case 'stamp':
-            this.playWoodTap(audio, now, 440, 0.03);
-            this.playBubble(audio, now + 0.04, 620, 920, 0.022);
-            break;
-          case 'radarBeep':
-            this.playRadarProximityAlert(audio, now);
-            break;
-          case 'robotBrake':
-            this.playRobotServoBrake(audio, now);
-            break;
-          case 'estopSlap':
-            this.playEstopMushroomSlap(audio, now);
-            break;
-          case 'turnSignal':
-            this.playWoodTap(audio, now, 620, 0.022);
-            this.playWoodTap(audio, now + 0.18, 620, 0.018);
-            break;
-          case 'elevatorDing':
-            this.playBubble(audio, now, 784, 790, 0.03);
-            this.playBubble(audio, now + 0.14, 1046.5, 1052, 0.032);
-            break;
-          case 'doorSlide':
-            this.playCloudPuff(audio, now);
-            this.playBubble(audio, now + 0.08, 480, 740, 0.018);
-            break;
-          case 'waterFill':
-            this.playBubble(audio, now, 340, 520, 0.026);
-            this.playBubble(audio, now + 0.09, 440, 680, 0.026);
-            this.playBubble(audio, now + 0.18, 560, 860, 0.024);
-            break;
-          case 'waterDrain':
-            this.playBubble(audio, now, 620, 380, 0.024);
-            this.playBubble(audio, now + 0.1, 460, 290, 0.022);
-            break;
-          case 'chargeReady':
-            [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
-              this.playBubble(audio, now + idx * 0.08, freq * 0.98, freq, 0.024);
-            });
-            break;
-        }
+        this.dispatchPlay(audio, kind);
       })
       .catch(() => {});
+  }
+
+  private dispatchPlay(audio: AudioContext, kind: SfxKind) {
+    const now = audio.currentTime;
+    switch (kind) {
+      case 'eat':
+        this.playCrunch(audio, now);
+        this.playCrunch(audio, now + 0.14, 0.8);
+        break;
+      case 'drink':
+        this.playBubble(audio, now, 360, 610);
+        this.playBubble(audio, now + 0.09, 440, 740);
+        this.playBubble(audio, now + 0.19, 520, 860);
+        break;
+      case 'basket':
+        this.playWoodTap(audio, now, 280, 0.05);
+        this.playWoodTap(audio, now + 0.07, 360, 0.035);
+        break;
+      case 'umbrella':
+        this.playBubble(audio, now, 980, 1480, 0.028);
+        this.playBubble(audio, now + 0.08, 780, 1180, 0.022);
+        break;
+      case 'giggle':
+        this.playBubble(audio, now, 660, 920, 0.024);
+        this.playBubble(audio, now + 0.08, 760, 1080, 0.022);
+        break;
+      case 'shutter':
+        this.playShutterClick(audio, now, 0.11);
+        this.playShutterClick(audio, now + 0.055, 0.095);
+        break;
+      case 'boop':
+        this.playBubble(audio, now, 420, 790, 0.036);
+        this.playBubble(audio, now + 0.09, 680, 940, 0.024);
+        break;
+      case 'earFlop':
+        this.playWoodTap(audio, now, 340, 0.032);
+        this.playBubble(audio, now + 0.07, 520, 740, 0.022);
+        break;
+      case 'tailWhoosh':
+        this.playCrunch(audio, now, 0.65);
+        this.playBubble(audio, now + 0.08, 460, 700, 0.022);
+        break;
+      case 'cloudPuff':
+        this.playCloudPuff(audio, now);
+        break;
+      case 'hop':
+        this.playBubble(audio, now, 390, 620, 0.022);
+        this.playBubble(audio, now + 0.11, 460, 720, 0.018);
+        break;
+      case 'step':
+        this.playWoodTap(audio, now, 175, 0.032);
+        this.playWoodTap(audio, now + 0.16, 155, 0.028);
+        break;
+      case 'rainbow':
+        [523.25, 587.33, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+          this.playBubble(audio, now + idx * 0.075, freq * 0.98, freq, 0.015);
+        });
+        break;
+      case 'countdown3':
+        this.playCountdownTick(audio, now, 523.25, 0.085);
+        break;
+      case 'countdown2':
+        this.playCountdownTick(audio, now, 587.33, 0.092);
+        break;
+      case 'countdown1':
+        this.playCountdownTick(audio, now, 659.25, 0.1);
+        break;
+      case 'stamp':
+        this.playWoodTap(audio, now, 440, 0.03);
+        this.playBubble(audio, now + 0.04, 620, 920, 0.022);
+        break;
+      case 'radarBeep':
+        this.playRadarProximityAlert(audio, now);
+        break;
+      case 'robotBrake':
+        this.playRobotServoBrake(audio, now);
+        break;
+      case 'estopSlap':
+        this.playEstopMushroomSlap(audio, now);
+        break;
+      case 'turnSignal':
+        this.playWoodTap(audio, now, 620, 0.022);
+        this.playWoodTap(audio, now + 0.18, 620, 0.018);
+        break;
+      case 'elevatorDing':
+        this.playBubble(audio, now, 784, 790, 0.03);
+        this.playBubble(audio, now + 0.14, 1046.5, 1052, 0.032);
+        break;
+      case 'doorSlide':
+        this.playCloudPuff(audio, now);
+        this.playBubble(audio, now + 0.08, 480, 740, 0.018);
+        break;
+      case 'waterFill':
+        this.playBubble(audio, now, 340, 520, 0.026);
+        this.playBubble(audio, now + 0.09, 440, 680, 0.026);
+        this.playBubble(audio, now + 0.18, 560, 860, 0.024);
+        break;
+      case 'waterDrain':
+        this.playBubble(audio, now, 620, 380, 0.024);
+        this.playBubble(audio, now + 0.1, 460, 290, 0.022);
+        break;
+      case 'chargeReady':
+        [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+          this.playBubble(audio, now + idx * 0.08, freq * 0.98, freq, 0.024);
+        });
+        break;
+    }
   }
 
   setVoiceDucking(ducked: boolean) {
     if (this.voiceDucked === ducked) return;
     this.voiceDucked = ducked;
-    const audio = this.context;
+    const audio = this.getExternalContext ? this.getExternalContext() : this.context;
     if (audio && this.ambientMode === 'robotHum' && this.ambientGain) {
       const volume = this.ambientGain.gain;
       volume.cancelScheduledValues(audio.currentTime);
@@ -222,10 +270,19 @@ export class SoundEffects {
 
   playFlyby(kind: AircraftKind, durationSec: number, direction: FlybyDirection) {
     this.stopFlyby(0.12);
-    const audio = this.ensureContext();
-    if (!audio) return;
     const session = ++this.flybySession;
     const safeDuration = Math.max(4, durationSec);
+    if (this.ensureExternalRunning) {
+      void this.ensureExternalRunning()
+        .then((audio) => {
+          if (!audio || session !== this.flybySession) return;
+          this.startFlybyNodes(audio, session, kind, safeDuration, direction);
+        })
+        .catch(() => {});
+      return;
+    }
+    const audio = this.ensureContext();
+    if (!audio) return;
     void audio
       .resume()
       .then(() => {
@@ -249,26 +306,22 @@ export class SoundEffects {
     this.stopAmbientLoop();
     if (mode === 'none') return;
 
-    const audio = this.ensureContext();
-    if (!audio) return;
     if (mode === 'rain') {
-      void audio
-        .resume()
-        .then(() => {
-          if (this.ambientMode !== 'rain') return;
-          this.startRain(audio);
+      void this.ensureRunningContext()
+        .then((activeAudio) => {
+          if (!activeAudio || this.ambientMode !== 'rain') return;
+          this.startRain(activeAudio);
         })
         .catch(() => {});
     } else if (mode === 'robotHum') {
-      void audio
-        .resume()
-        .then(() => {
-          if (this.ambientMode !== 'robotHum') return;
-          this.startRobotHum(audio);
+      void this.ensureRunningContext()
+        .then((activeAudio) => {
+          if (!activeAudio || this.ambientMode !== 'robotHum') return;
+          this.startRobotHum(activeAudio);
         })
         .catch(() => {});
     } else if (mode === 'sun') {
-      this.scheduleBird(audio);
+      this.scheduleBird();
     }
   }
 
@@ -650,7 +703,11 @@ export class SoundEffects {
   private startRobotHum(audio: AudioContext) {
     if (this.ambientSource) return;
     const noise = this.getNoiseBuffer(audio);
-    if (!this.cleaningBuffer || this.cleaningBuffer.sampleRate !== audio.sampleRate) {
+    if (
+      !this.cleaningBuffer ||
+      this.cleaningBufferCtx !== audio ||
+      this.cleaningBuffer.sampleRate !== audio.sampleRate
+    ) {
       const buffer = audio.createBuffer(1, noise.length, audio.sampleRate);
       const airflow = noise.getChannelData(0);
       const mix = buffer.getChannelData(0);
@@ -664,6 +721,7 @@ export class SoundEffects {
         mix[i] = Math.max(-1, Math.min(1, drone + airflow[i]! * 0.78 * brushSwish));
       }
       this.cleaningBuffer = buffer;
+      this.cleaningBufferCtx = audio;
     }
     const source = audio.createBufferSource();
     source.buffer = this.cleaningBuffer;
@@ -727,20 +785,19 @@ export class SoundEffects {
     }
   }
 
-  private scheduleBird(audio: AudioContext) {
+  private scheduleBird() {
     this.stopBirdLoop();
     const delay = 5500 + Math.random() * 5500;
     this.birdTimer = window.setTimeout(() => {
       if (this.ambientMode !== 'sun') return;
-      void audio
-        .resume()
-        .then(() => {
-          if (this.ambientMode !== 'sun') return;
+      void this.ensureRunningContext()
+        .then((audio) => {
+          if (!audio || this.ambientMode !== 'sun') return;
           const now = audio.currentTime;
           const base = 2200 + Math.random() * 600;
           this.playBubble(audio, now, base, base * 1.24, 0.009);
           this.playBubble(audio, now + 0.14, base * 1.12, base * 1.38, 0.008);
-          this.scheduleBird(audio);
+          this.scheduleBird();
         })
         .catch(() => {});
     }, delay);
@@ -762,5 +819,9 @@ export class SoundEffects {
       void this.context.close().catch(() => {});
       this.context = null;
     }
+    this.noiseBuffer = null;
+    this.noiseBufferCtx = null;
+    this.cleaningBuffer = null;
+    this.cleaningBufferCtx = null;
   }
 }

@@ -79,7 +79,10 @@ export default function MusicWorld({
   }, []);
 
   const ensureEngine = useCallback((): PianoEngine => {
-    engineRef.current ??= new PianoEngine(() => audio.ensureAudioContext());
+    engineRef.current ??= new PianoEngine(() => audio.ensureAudioContext(), {
+      ensureRunning: () => audio.ensureAudioRunning(true),
+      getBusEpoch: () => audio.getBusEpoch(),
+    });
     return engineRef.current;
   }, [audio]);
 
@@ -99,7 +102,13 @@ export default function MusicWorld({
       void engine.preloadSamples();
     }
 
+    const unsubscribeRecovery = audio.onAudioRecovery(() => {
+      if (!engineRef.current) return;
+      engineRef.current.refreshBus();
+    });
+
     return () => {
+      unsubscribeRecovery();
       if (hitTimerRef.current) window.clearTimeout(hitTimerRef.current);
       engine.setAccompanimentListener(null);
       engine.dispose();
@@ -488,6 +497,9 @@ export default function MusicWorld({
               reducedMotion={reducedMotion}
               onNoteOn={handleNoteOn}
               onNoteOff={handleNoteOff}
+              onUnlockAudio={() => {
+                void audio.ensureAudioRunning(true);
+              }}
             />
             <div className="piano-cheek piano-cheek-right" aria-hidden="true" />
           </div>

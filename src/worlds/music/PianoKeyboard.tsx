@@ -49,6 +49,7 @@ interface PianoKeyboardProps {
     meta: { clientX: number | null; clientY: number | null; fromGlissando: boolean },
   ) => void;
   onNoteOff: (key: KeyId) => void;
+  onUnlockAudio?: () => void;
 }
 
 export function PianoKeyboard({
@@ -61,6 +62,7 @@ export function PianoKeyboard({
   reducedMotion,
   onNoteOn,
   onNoteOff,
+  onUnlockAudio,
 }: PianoKeyboardProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const trackerRef = useRef(new KeyPressTracker());
@@ -310,6 +312,8 @@ export function PianoKeyboard({
   };
 
   const handlePointerEnd = (e: ReactPointerEvent<HTMLDivElement>) => {
+    // Ensure iOS/iPadOS WebKit receives an explicit audio unlock / recovery nudge on finger lift
+    onUnlockAudio?.();
     const source = `ptr:${e.pointerId}`;
     const released = trackerRef.current.release(source);
     if (released) {
@@ -340,6 +344,7 @@ export function PianoKeyboard({
       onPointerUp={handlePointerEnd}
       onPointerCancel={handlePointerEnd}
       onLostPointerCapture={handlePointerEnd}
+      onTouchEnd={() => onUnlockAudio?.()}
     >
       {/* 11 White Keys */}
       <div className="piano-white-layer">

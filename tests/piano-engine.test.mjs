@@ -398,4 +398,87 @@ describe('PianoEngine acoustic chain', () => {
       vi.unstubAllGlobals();
     }
   });
+
+  it('deduplicates concurrent resume() calls, reuses cached MP3 bytes without re-fetching, and rebuilds DSP bus on iPad rotation or FaceTime recovery', async () => {
+    const mockFetch = vi.fn().mockResolvedValue({
+      ok: true,
+      arrayBuffer: async () => new ArrayBuffer(32),
+    });
+    vi.stubGlobal('fetch', mockFetch);
+
+    try {
+      const first = createMockAudioContext();
+      let activeCtx = first.ctx;
+      let busEpoch = 1;
+
+      const engine = new PianoEngine(() => activeCtx, {
+        getBusEpoch: () => busEpoch,
+      });
+
+      await engine.preloadTimbre('piano');
+      const initialFetchCalls = mockFetch.mock.calls.length;
+      expect(initialFetchCalls).toBe(INSTRUMENT_ANCHORS.piano.length);
+      expect(engine.getDecodedSampleCount('piano')).toBe(INSTRUMENT_ANCHORS.piano.length);
+
+      // 1. Multi-touch chord tap while 'interrupted' must call ctx.resume() ONLY ONCE (single-flight)
+      first.ctx.state = 'interrupted';
+      let resolveResume;
+      first.ctx.resume = vi.fn(
+        () =>
+          new Promise((resolve) => {
+            resolveResume = () => {
+              first.ctx.state = 'running';
+              resolve(undefined);
+            };
+          }),
+      );
+
+      engine.noteOn('C4', 'piano');
+      engine.noteOn('E4', 'piano');
+      engine.noteOn('G4', 'piano');
+      expect(first.ctx.resume).toHaveBeenCalledTimes(1);
+
+      resolveResume();
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(first.created.sources).toHaveLength(3);
+
+      // 2. iPad screen rotation bumps busEpoch while keeping the same AudioContext:
+      // refreshBus() must disconnect the old Convolver/Compressor chain and build a fresh bus
+      const oldConvolver = first.created.convolvers[0];
+      expect(oldConvolver.disconnect).not.toHaveBeenCalled();
+      busEpoch += 1;
+      engine.refreshBus();
+      expect(oldConvolver.disconnect).toHaveBeenCalledTimes(1);
+      expect(first.created.convolvers).toHaveLength(2);
+
+      // 3. Post-FaceTime AudioContext replacement: re-decodes offline from cached raw ArrayBuffers
+      // with ZERO network fetch() calls, even if WebKit detached previous ArrayBuffer copies!
+      const second = createMockAudioContext();
+      second.ctx.decodeAudioData = vi.fn(async (buf) => {
+        // Simulate WebKit detaching/mutating the passed buffer without corrupting rawSampleBytes
+        expect(buf.byteLength).toBe(32);
+        return {
+          numberOfChannels: 2,
+          length: 44100,
+          sampleRate: 44100,
+          duration: 1,
+          getChannelData: () => new Float32Array(64),
+        };
+      });
+      activeCtx = second.ctx;
+      busEpoch += 1;
+
+      await engine.preloadTimbre('piano');
+      expect(mockFetch.mock.calls.length).toBe(initialFetchCalls);
+      expect(engine.getDecodedSampleCount('piano')).toBe(INSTRUMENT_ANCHORS.piano.length);
+
+      engine.noteOn('C4', 'piano');
+      expect(second.created.sources).toHaveLength(1);
+
+      engine.dispose();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });
